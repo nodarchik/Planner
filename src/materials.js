@@ -43,7 +43,7 @@ export function buildMaterials() {
     tile: T('tile', 1.2, { normalScale: .5 }),
     marfil: T('marfil', 1.2, { normalScale: .3 }),
     onyxWave: T('onyxWave', 3.3, { normalScale: 1 }), // onyx wave relief tile 33.3 x 55 cm, portrait (scan = 3 x 2 tiles, 0.999 x 1.10 m)
-    kitkat: T('kitkat', .3, { normalScale: 1, clearcoat: .5, clearcoatRoughness: .08 }), // glossy sand finger mosaic, 2.3 x 15 cm fingers (scan = 13 x 2 fingers, 0.30 x 0.30 m)
+    kitkat: T('kitkat', .3, { normalScale: 1, clearcoat: .5, clearcoatRoughness: .08 }), // glossy lake-green finger mosaic, 2.3 x 15 cm fingers (scan = 13 x 2 fingers, 0.30 x 0.30 m)
     pulpis: P({ color: 0xbcac9a, roughness: .65 }), // CL KER Pulpis Beige Matt 60 x 120; flat colour until the photo map loads (and in the single-file build)
     woodTile: P({ color: 0xad7a48, roughness: .5 }), // wood-look porcelain planks; this flat colour stays until the photo map loads (and in the single-file build)
     concrete: T('micro', 3, { color: 0xd8d2c8, normalScale: .6 }),

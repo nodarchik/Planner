@@ -1,5 +1,5 @@
 """Build public/assets/textures/kitkat_{map,nor,rough}.webp from a generated 2048 px sheet of vertical finger tiles (13 columns x 2 rows).
-Usage: python3 tools/make_kitkat.py <sheet.png> — one repeat = 0.30 x 0.30 m (tiles 2.3 x 15 cm); the sheet's own joints are filled and redrawn as one uniform ~1.5 mm grout line at every joint, colour pulled towards sand/cream."""
+Usage: python3 tools/make_kitkat.py <sheet.png> [#rrggbb] — optional glaze colour (default #5A8A80 lake green; 'sand' keeps the sheet's own colour); one repeat = 0.30 x 0.30 m (tiles 2.3 x 15 cm); the sheet's own joints are filled and redrawn as one uniform ~1.5 mm grout line at every joint, colour pulled towards sand/cream."""
 import sys, numpy as np
 from PIL import Image
 N = 2048; NC, NR = 13, 2; G = 5              # sheet size, columns, rows, half grout width in px
@@ -14,14 +14,20 @@ def fill(img, axis, centres, half):          # replace the band around each join
 cx = [i * N / NC for i in range(NC)]; cy = [i * N / NR for i in range(NR)]
 col = fill(fill(col, 1, cx, 9), 0, cy, 9)
 lum = col @ np.array([.299, .587, .114], np.float32)
-col = lum[..., None] + (col - lum[..., None]) * .74           # less saturated
-col = col * np.array([1.0, 1.02, 1.05], np.float32)           # slightly towards cream
+arg = sys.argv[2] if len(sys.argv) > 2 else '#5A8A80'
+if arg == 'sand':
+    col = lum[..., None] + (col - lum[..., None]) * .74       # less saturated
+    col = col * np.array([1.0, 1.02, 1.05], np.float32)       # slightly towards cream
+else:
+    base = np.array([int(arg[i:i + 2], 16) for i in (1, 3, 5)], np.float32)
+    rel = (lum - lum.mean()) / (lum.std() + 1e-6)             # tile-to-tile shade variation from the sheet
+    col = np.clip(base * (1 + .09 * rel[..., None]), 0, 255)
 x = (np.arange(N) + .5); y = (np.arange(N) + .5)
 dx = np.abs((x[:, None] - np.array(cx)[None, :] + N / 2) % N - N / 2).min(1)   # distance to nearest vertical joint
 dy = np.abs((y[:, None] - np.array(cy)[None, :] + N / 2) % N - N / 2).min(1)
 D = np.minimum(dx[None, :], dy[:, None])
 grout = D < G
-col[grout] = (228, 218, 198)
+col[grout] = (222, 216, 206) if arg != 'sand' else (228, 218, 198)
 lum = col @ np.array([.299, .587, .114], np.float32)
 def blur(a, s):
     fy = np.fft.fftfreq(a.shape[0])[:, None]; fx = np.fft.fftfreq(a.shape[1])[None, :]
