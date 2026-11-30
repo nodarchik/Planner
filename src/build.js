@@ -4,7 +4,8 @@ import { clampables, markShadows, movables, scene, state, world } from './scene.
 import { emissives, pruneMaterials, textured } from './materials.js';
 import { disposeMaterial, disposeObject } from './dispose.js';
 import { coveLights, fitShadow, nightLights, syncLights } from './lighting.js';
-import { plan, refreshGeom } from './plan/plan.js';
+import { plan, refreshGeom, frameSpec } from './plan/plan.js';
+import { wallSpec } from './plan/footprints.js';
 import { buildArchitecture } from './arch/shell.js';
 import { buildItem, buildItems, itemGroups, itemObjects } from './items/index.js';
 import { applyLook, syncPreset } from './ui/style.js';
@@ -31,7 +32,8 @@ function finish(root) {
 }
 function dress(it) { // per-item look and resize factors [x, height, y] stored in the plan
   for (const g of itemGroups.get(it.id) || []) { applyLook(g, it.look);
-    if (it.resize) { g.scale.set(...it.resize); g.position.y = g.userData.minY0 * (1 - it.resize[1]); } }
+    if (it.resize) { g.scale.set(...it.resize); g.position.y = g.userData.minY0 * (1 - it.resize[1]);
+      const sp = wallSpec(it, { frameSpec }); if (sp) { const k = sp.axis === 'x' ? 'z' : 'x'; g.position[k] -= (1 - it.resize[k === 'z' ? 2 : 0]) * sp.dir * g.userData.size[k] / 2; } } } // wall items keep the back face where it was
 }
 export function buildAll() {
   applyBindings(); // validates meta.bindings first: a bad list throws before the scene is touched

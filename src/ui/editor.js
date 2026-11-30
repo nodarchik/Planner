@@ -4,7 +4,9 @@ import * as THREE from 'three';
 import { V2, V3, camera, controls, markShadows, renderer, scene, stage, state, world } from '../scene.js';
 import { M } from '../materials.js';
 import { DESIGNS } from '../catalog.js';
-import { PUBLISHED, plan, setPlan, wallAxis, wallRect } from '../plan/plan.js';
+import { PUBLISHED, plan, setPlan, wallAxis, wallRect, frameSpec } from '../plan/plan.js';
+import { wallSpec, footprints } from '../plan/footprints.js';
+import { planGeom } from '../plan/geom.js';
 import { applyPatch, describe, diffPlan, isEmpty } from '../plan/patch.js';
 import { openPicker } from './picker.js';
 import { PRODUCTS, ensureProducts } from '../plan/products.js';
@@ -36,7 +38,7 @@ function updateBar() { const n = describe(PUBLISHED, plan).length; $('changeCoun
   if ($('chatundo')) $('chatundo').disabled = !undoStack.length; }
 // run a change: opts.item = rebuild only that item, opts.none = already applied to the scene, otherwise rebuild everything
 const badProducts = () => plan.items.filter(i => i.type === 'product' && !PRODUCTS.has(i.product)).map(i => `${i.id}: ${i.product}`).join(', ');
-export function edit(fn, opts = {}) { pushUndo(snapshot()); redoStack.length = 0; const nb = JSON.stringify(plan.meta.bindings), nbad = badProducts(); fn(); const bad = badProducts(); if (bad && bad !== nbad) throw new Error(`unknown product id (${bad}); use an id from the shop product list`); if (JSON.stringify(plan.meta.bindings) !== nb) validateBindings(); persist(); // strict check only when the edit touched the bindings
+export function edit(fn, opts = {}) { pushUndo(snapshot()); redoStack.length = 0; const nb = JSON.stringify(plan.meta.bindings), nbad = badProducts(); fn(); const bad = badProducts(); if (bad && bad !== nbad) throw new Error(`unknown product id (${bad}); find a valid id with find_products`); if (JSON.stringify(plan.meta.bindings) !== nb) validateBindings(); persist(); // strict check only when the edit touched the bindings
   if (opts.none) return; if (opts.item) rebuildItem(opts.item); else buildAll(); reselect(); }
 // like edit(), for changes that may be invalid: on any error the plan is put back and the message is returned
 export function tryEdit(fn) { const before = snapshot(); try { edit(fn); return null; } catch (e) { if (undoStack[undoStack.length - 1] === before) undoStack.pop(); try { restore(before); } catch (e2) { console.error(e2); } return String((e && e.message) || e); } }
@@ -128,7 +130,7 @@ function renderPanel() { const isItem = sel.kind === 'item', obj = isItem ? item
     else { const t = document.createElement('textarea'); t.rows = 2; t.value = JSON.stringify(f.v); t.onkeydown = stopNonEsc; t.onchange = () => { try { apply(f.p, JSON.parse(t.value)); } catch (e) { t.value = JSON.stringify(f.v); } }; row.appendChild(t); }
     box.appendChild(row); }
   $('selactions').hidden = !isItem; $('selparts').textContent = '';
-  if (isItem) { const g = (itemGroups.get(sel.id) || [])[0]; if (g) { renderParts(g, sel.id); renderSize(g, obj); } $('sizebox').hidden = !g || !catalog;
+  if (isItem) { const g = (itemGroups.get(sel.id) || [])[0]; if (g) { renderParts(g, sel.id); renderSize(g, obj); } $('sizebox').hidden = !g;
     $('rotL').disabled = $('rotR').disabled = !(catalog || obj.type === 'product' || (obj.type === 'bed' && obj.pos)); }
   else { $('sizebox').hidden = true; renderWallControls(obj); } }
 function renderWallControls(w) {
@@ -153,11 +155,36 @@ function renderWallControls(w) {
     grp.append(h, chips); host.appendChild(grp);
   });
 }
-// catalog pieces have fixed designs: W × D × H scales them
-function renderSize(g, it) { const s = g.userData.size, sc = it.resize || [1, 1, 1]; [['szW', s.x * sc[0]], ['szD', s.z * sc[2]], ['szH', s.y * sc[1]]].forEach(([id, v]) => { $(id).value = v.toFixed(2); }); }
-[['szW', 0, 'x'], ['szD', 2, 'z'], ['szH', 1, 'y']].forEach(([id, k, ax]) => { const el = $(id); el.onkeydown = ev => { if (ev.key !== 'Escape') ev.stopPropagation(); };
-  el.onchange = () => { if (!sel || sel.kind !== 'item') return; const it = itemOf(sel.id), g = (itemGroups.get(sel.id) || [])[0], v = parseFloat(el.value); if (!g || !(v > .04)) return;
-    const ratio = Math.min(4, Math.max(.2, v / g.userData.size[ax])); edit(() => { const sc = it.resize ? [...it.resize] : [1, 1, 1]; if ($('szLock').checked) { const f = ratio / sc[k]; sc[0] *= f; sc[1] *= f; sc[2] *= f; } else sc[k] = ratio; it.resize = sc.map(n => +n.toFixed(4)); }, { item: it.id }); }; });
+// W × D × H in metres for any built item: width/depth run along/out from the wall for wall items; native keys (to, depth, height, size, rect) first, else the "resize" factor of that axis
+const wallSw = it => { const sp = wallSpec(it, { frameSpec }); return !!sp && sp.axis === 'y'; };
+const rectOk = it => Array.isArray(it.rect) && it.rect.length === 4 && it.rect.every(Number.isFinite);
+const r3 = v => Math.round(v * 1000) / 1000, clampSc = v => +Math.min(4, Math.max(.2, v)).toFixed(4);
+function meas(it, g) { const s = g.userData.size.toArray(), sc = it.resize || [1, 1, 1], sw = wallSw(it), iw = sw ? 2 : 0, id = sw ? 0 : 2; return { s, sc, iw, id }; }
+function dims(it, g) { const { s, sc, iw, id } = meas(it, g), v = { W: s[iw] * sc[iw], D: s[id] * sc[id], H: s[1] * sc[1] };
+  if (it.type === 'bed' && Array.isArray(it.size)) { v.W = it.size[0]; v.D = it.size[1]; } else if (rectOk(it)) { v.W = it.rect[2] - it.rect[0]; v.D = it.rect[3] - it.rect[1]; }
+  return { v, s, sc, iw, id }; }
+// the plan key that sets one axis, if the builder takes one: get/set its value, undo puts the old raw value back; exact = the key is the size itself
+function native(it, k) { const wall = !!wallSpec(it, { frameSpec }); if (it.glb) return null; // a glb body has its own fixed size: only resize overrides it
+  if (it.type === 'bed' && Array.isArray(it.size) && k !== 'H') { const j = k === 'W' ? 0 : 1; return { exact: true, get: () => it.size[j], set: v => { it.size[j] = r2(v); } }; }
+  if (rectOk(it) && k !== 'H') { const a = k === 'W' ? 0 : 1; return { exact: true, get: () => it.rect[a + 2] - it.rect[a], set: v => { const c = (it.rect[a] + it.rect[a + 2]) / 2; it.rect[a] = r2(c - v / 2); it.rect[a + 2] = r2(c + v / 2); } }; }
+  if (k === 'W' && wall) { const o = it.to, sg = Math.sign(it.to - it.from) || 1; return { get: () => Math.abs(o - it.from), set: v => { it.to = r3(it.from + sg * v); }, undo: () => { it.to = o; } }; }
+  const key = k === 'D' && wall ? 'depth' : k === 'H' ? 'height' : null; if (key && it[key] !== undefined) { const o = it[key]; return { get: () => o, set: v => { it[key] = r3(v); }, undo: () => { it[key] = o; } }; }
+  return null; }
+function renderSize(g, it) { const { v } = dims(it, g); ['W', 'D', 'H'].forEach(k => { $('sz' + k).value = v[k].toFixed(2); }); }
+const storeScale = (it, sc) => { if (sc.every(n => n === 1)) delete it.resize; else it.resize = sc.map(n => +n.toFixed(4)); };
+['W', 'D', 'H'].forEach(k => { const el = $('sz' + k); el.onkeydown = ev => { if (ev.key !== 'Escape') ev.stopPropagation(); };
+  el.onchange = () => { if (!sel || sel.kind !== 'item') return; const it = itemOf(sel.id), g = (itemGroups.get(sel.id) || [])[0], val = parseFloat(el.value); if (!g || !(val > .04)) return;
+    const cur = dims(it, g).v, r = val / cur[k], base = meas(it, g), tried = [], idx = { W: base.iw, D: base.id, H: 1 };
+    edit(() => { const sc = it.resize ? [...it.resize] : [1, 1, 1];
+      for (const a of $('szLock').checked ? ['W', 'D', 'H'] : [k]) { const t = a === k ? val : cur[a] * r, i = idx[a]; if (!(t > 0) || !isFinite(t) || !(base.s[i] > 0)) continue; // a size of 0 cannot be scaled
+        const n = native(it, a); if (n) { n.set(n.exact ? t : n.get() * t / base.s[i]); sc[i] = 1; } else sc[i] = clampSc(t / base.s[i]); if (!n || !n.exact) tried.push({ n, i, t }); }
+      storeScale(it, sc); }, { item: it.id });
+    if (it.glb) return; // the glb swap lands later and sets the size: base.s already is the model's
+    for (let pass = 0; pass < 2; pass++) { // measure the rebuilt item: a key the builder ignores or pads, or a body that changed, falls back to resize
+      const g2 = (itemGroups.get(it.id) || [])[0]; if (!g2) return; const m = meas(it, g2), sc = it.resize ? [...it.resize] : [1, 1, 1]; let miss = false;
+      for (const f of tried) { if (Math.abs(m.s[f.i] * sc[f.i] - f.t) <= .005) continue; miss = true;
+        if (f.n) { f.n.undo(); f.n = null; sc[f.i] = clampSc(f.t / base.s[f.i]); } else sc[f.i] = clampSc(f.t / m.s[f.i]); }
+      if (!miss) return; storeScale(it, sc); persist(); rebuildItem(it.id); reselect(); } }; });
 $('szReset').onclick = () => { if (sel && sel.kind === 'item' && itemOf(sel.id).resize) edit(() => { delete itemOf(sel.id).resize; }, { item: sel.id }); };
 
 /* ---------- actions ---------- */
@@ -227,7 +254,7 @@ if ($('planSlot')) $('planSlot').onchange = async () => {
   }
 };
 
-window.__editor = { plan, select, edit, tryEdit, undo, redo, moveWall, describe: () => describe(PUBLISHED, plan) }; // for tools/ scripts and the console
+window.__editor = { model: id => { const g = (itemGroups.get(id) || [])[0]; return g && g.userData.model; }, footprint: id => { const f = footprints(plan, planGeom(plan)).find(f => f.id === id); return f && f.rects[0]; }, box: id => { const bb = new THREE.Box3(); (itemGroups.get(id) || []).forEach(g => bb.expandByObject(g)); return [...bb.min.toArray(), ...bb.max.toArray()]; }, plan, select, edit, tryEdit, undo, redo, moveWall, describe: () => describe(PUBLISHED, plan) }; // for tools/ scripts and the console
 
 /* ---------- shared 3D guides & tape measure (pre-allocated to avoid buffer/VAO churn) ---------- */
 function makeGuideLine(color, order) {

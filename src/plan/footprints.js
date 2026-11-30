@@ -13,29 +13,34 @@ const SIZE = {
 const SEATS = new Set(['chair', 'stool', 'deskchair', 'vanityStool']);
 const sq = ([x, y], s) => [x - s / 2, y - s / 2, x + s / 2, y + s / 2];
 
+// frame of an item attached to a wall (or an axis line), else null; G needs frameSpec
+export const wallSpec = (it, G) => (it.wall || it.axis) && Number.isFinite(it.from) && Number.isFinite(it.to) && it.type !== 'bed' ? G.frameSpec(it) : null;
+
 export function footprints(plan, G) {
   const out = [], put = (it, rects, extra = {}) => out.push({ id: it.id, name: it.label || it.name || it.type, type: it.type, kind: SEATS.has(it.type) ? 'seat' : 'solid', rects, ...extra });
-  const dirOf = sp => sp.axis === 'x' ? [0, sp.dir] : [sp.dir, 0];
+  const done = new Set(), dirOf = sp => sp.axis === 'x' ? [0, sp.dir] : [sp.dir, 0];
   for (const it of plan.items) {
     const t = it.type;
-    if (SIZE[t]) { const v = SIZE[t][Math.min(it.variant || 0, SIZE[t].length - 1)], [x, y] = it.pos, W = it.opts && it.opts.W || v[0];
-      const round = Math.abs(W - v[1]) < .1; // near-square pieces occupy the same floor at any angle; a rotated bounding box would overstate them
+    if (SIZE[t]) { const rs = it.resize || [1, 1, 1], v = SIZE[t][Math.min(it.variant || 0, SIZE[t].length - 1)].map((n, i) => n * rs[i * 2]), [x, y] = it.pos, W = (it.opts && it.opts.W || v[0] / rs[0]) * rs[0];
+      const round = !it.resize && Math.abs(W - v[1]) < .1; // near-square pieces occupy the same floor at any angle; a rotated bounding box would overstate them
       const th = round ? 0 : (it.lookAt ? Math.atan2(-(it.lookAt[0] - x), -(it.lookAt[1] - y)) : -(it.rot || 0) * Math.PI / 180), c = Math.cos(th), s = Math.sin(th);
       const world = (lx, ly) => [x + lx * c + ly * s, y - lx * s + ly * c];
       const box = (a, b, e, f) => { const p = [world(a, b), world(e, b), world(e, f), world(a, f)]; return bbox(p); };
       const rects = [box(-W / 2, -v[1] / 2, W / 2, v[1] / 2)];
       if (t === 'sofa' && (it.variant === 4 || it.variant === 6)) rects.push(it.variant === 6 ? box(W / 2 - .9, -1.65, W / 2, -.45) : box(-W / 2, -1.65, -W / 2 + .9, -.45));
-      put(it, rects, t === 'desk' ? { front: world(0, 1).map((p, i) => Math.round(p - [x, y][i])) } : {}); continue; }
+      done.add(it.id); put(it, rects, t === 'desk' ? { front: world(0, 1).map((p, i) => Math.round(p - [x, y][i])) } : {}); continue; }
     if (t === 'bed') { const [w, l] = it.size, an = it.anchor; if (!an) { put(it, [sq(it.pos, Math.max(w, l))]); continue; }
       const sp = G.frameSpec({ wall: an.wall, side: an.side, offset: an.gap || 0, from: an.offset - w / 2, to: an.offset + w / 2 });
       put(it, [G.frameRect(sp, 0, 0, w, l + .17)], { bed: { sp, w, l } }); continue; }
-    if (t === 'parts') { if (it.solid === false || !Array.isArray(it.parts)) continue; const [x, y] = it.pos, th = -(it.rot || 0) * Math.PI / 180, c = Math.cos(th), s = Math.sin(th), pts = [];
+    if (t === 'parts') { if (it.solid === false || !Array.isArray(it.parts)) continue; const [x, y] = it.pos, th = -(it.rot || 0) * Math.PI / 180, c = Math.cos(th), s = Math.sin(th), pts = [], rs = it.resize || [1, 1, 1], ext = [1e9, 1e9, -1e9, -1e9];
+      for (const p of it.parts) if (p.pos && p.size) { const r = p.shape === 'cyl' || p.shape === 'sphere', hw = r ? p.size[0] : p.size[0] / 2, hd = r ? p.size[0] : p.size[1] / 2; ext[0] = Math.min(ext[0], p.pos[0] - hw); ext[1] = Math.min(ext[1], p.pos[1] - hd); ext[2] = Math.max(ext[2], p.pos[0] + hw); ext[3] = Math.max(ext[3], p.pos[1] + hd); }
+      const px = (ext[0] + ext[2]) / 2, py = (ext[1] + ext[3]) / 2; // drawn scale pivot: bbox centre of all parts
       for (const p of it.parts) { if (!p.pos || !p.size || (p.pos[2] || 0) + (p.size[2] ?? p.size[1] ?? 2 * p.size[0]) + (it.h || 0) < .05) continue; const round = p.shape === 'cyl' || p.shape === 'sphere', hw = round ? p.size[0] : p.size[0] / 2, hd = round ? p.size[0] : p.size[1] / 2, a = -(p.rot && p.rot[2] || 0) * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a);
-        for (const [u, v] of [[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd]]) { const lx = p.pos[0] + u * ca + v * sa, ly = p.pos[1] - u * sa + v * ca; pts.push([x + lx * c + ly * s, y - lx * s + ly * c]); } }
-      if (pts.length) put(it, [bbox(pts)]); continue; }
-    if (t === 'product') { const s = productSize(it); if (!s) continue; const [x, y] = it.pos, th = it.lookAt ? Math.atan2(-(it.lookAt[0] - x), -(it.lookAt[1] - y)) : -(it.rot || 0) * Math.PI / 180, c = Math.cos(th), sn = Math.sin(th);
+        for (const [u, v] of [[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd]]) { let lx = p.pos[0] + u * ca + v * sa, ly = p.pos[1] - u * sa + v * ca; if (it.resize) { lx = px + (lx - px) * rs[0]; ly = py + (ly - py) * rs[2]; } pts.push([x + lx * c + ly * s, y - lx * s + ly * c]); } }
+      if (pts.length) put(it, [bbox(pts)]); done.add(it.id); continue; }
+    if (t === 'product') { const s0 = productSize(it); if (!s0) continue; const s = it.resize ? { ...s0, w: s0.w * it.resize[0], d: s0.d * it.resize[2] } : s0; const [x, y] = it.pos, th = it.lookAt ? Math.atan2(-(it.lookAt[0] - x), -(it.lookAt[1] - y)) : -(it.rot || 0) * Math.PI / 180, c = Math.cos(th), sn = Math.sin(th);
       const pts = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => [x + a * s.w / 2 * c + b * s.d / 2 * sn, y - a * s.w / 2 * sn + b * s.d / 2 * c]);
-      out.push({ id: it.id, name: it.label || s.p.title, type: t, kind: SEAT_KINDS.has(s.kind) ? 'seat' : 'solid', rects: [bbox(pts)], ...(TUCK_KINDS.has(s.kind) ? { tuck: true } : {}) }); continue; }
+      done.add(it.id); out.push({ id: it.id, name: it.label || s.p.title, type: t, kind: SEAT_KINDS.has(s.kind) ? 'seat' : 'solid', rects: [bbox(pts)], ...(TUCK_KINDS.has(s.kind) ? { tuck: true } : {}) }); continue; }
     if (t === 'nightstand') { put(it, [sq(it.pos, .45)]); continue; }
     if (t === 'vanityStool') { put(it, [sq(it.pos, .36)]); continue; }
     if (t === 'planter') { put(it, [sq(it.pos, it.plant === 'olive' ? .6 : 2 * (it.pot ? it.pot[0] : .2))]); continue; }
@@ -49,8 +54,15 @@ export function footprints(plan, G) {
     if (t === 'shower' && it.variant === 'strip') { const sp = G.alongRoom(it.room, it.along); out.push({ id: it.id, name: it.label || it.name, type: t, kind: 'zone', rects: [G.frameRect(sp, 0, 0, sp.len, it.width)] }); continue; }
     if (t === 'tvWall') { const sp = G.frameSpec(it), c = sp.len / 2; put(it, [G.frameRect(sp, c - .85, 0, c + .85, .44)]); continue; }
     if (it.depth !== undefined && it.from !== undefined && (it.wall || it.axis) && it.depth >= .2 && !['wallArt', 'wallPanel'].includes(t)) {
-      const sp = G.frameSpec(it); out.push({ id: it.id, name: it.label || it.name || t, type: t, kind: t === 'shower' ? 'zone' : 'solid', rects: [G.frameRect(sp, 0, 0, sp.len, sp.depth)], front: dirOf(sp), sp, doors: it.doors }); }
+      done.add(it.id); const sp = G.frameSpec(it), rs = it.resize || [1, 1, 1], su = rs[sp.axis === 'x' ? 0 : 2], sd = rs[sp.axis === 'x' ? 2 : 0]; out.push({ id: it.id, name: it.label || it.name || t, type: t, kind: t === 'shower' ? 'zone' : 'solid', rects: [G.frameRect(sp, sp.len * (1 - su) / 2, 0, sp.len * (1 + su) / 2, sp.depth * sd)], front: dirOf(sp), sp, doors: it.doors }); }
     // everything else (rugs, lights, curtains, wall décor, countertop appliances, niche shelves, sliding door) does not occupy floor
   }
+  const byId = new Map(plan.items.map(i => [i.id, i])); // resize for the remaining types: scale about the centre of the footprint
+  for (const f of out) { const it = byId.get(f.id), rs = it && it.resize; if (!rs || done.has(f.id) || it.type === 'bed') continue;
+    const [a, b, c, d] = bbox(f.rects.flatMap(([x1, y1, x2, y2]) => [[x1, y1], [x2, y2]])), cx = (a + c) / 2, cy = (b + d) / 2;
+    const sp = wallSpec(it, G), ax = sp ? (sp.axis === 'x' ? 0 : 1) : 0, su = sp ? rs[ax * 2] : rs[0], sd = sp ? rs[2 - ax * 2] : rs[2]; // wall items: width along the wall, depth out from it, back edge fixed
+    const k = sp ? 1 - ax : 1, pv = sp ? (sp.dir > 0 ? (ax ? a : b) : (ax ? c : d)) : cy; // pivot of the out axis (the back edge for wall items)
+    f.rects = f.rects.map(([x1, y1, x2, y2]) => { const r = [x1, y1, x2, y2]; if (!sp) return [cx + (x1 - cx) * rs[0], cy + (y1 - cy) * rs[2], cx + (x2 - cx) * rs[0], cy + (y2 - cy) * rs[2]];
+      const al = ax === 0 ? cx : cy; r[ax] = al + (r[ax] - al) * su; r[ax + 2] = al + (r[ax + 2] - al) * su; r[k] = pv + (r[k] - pv) * sd; r[k + 2] = pv + (r[k + 2] - pv) * sd; return r; }); }
   return out;
 }
