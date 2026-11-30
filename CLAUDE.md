@@ -71,10 +71,10 @@ The owner can make the same edits in the page (Edit plan) and paste the "Copy ch
 - Replies: blunt, short, no filler, no questions, no offers. State what changed and stop.
 - Only the **Soft classic** layout exists.
 - Design language: greige walls (#E9DDCC), picture-frame mouldings + chair rail, light-oak chevron floor, rounded-shoulder arches, fluted rounded corners, coffered ceilings with LED cove, brass, travertine, cream lacquer, bouclé.
-- Dimensions are in metres, shown to 2 decimals. Walk-in closet units: 0.30 m deep maximum.
+- Dimensions are in metres, shown to 2 decimals. Walk-in closet units: 0.50 m deep maximum.
 
 ## Coordinate system
-Plan coordinates `(x, y)` in metres, x → east, y → south, origin at the NW interior corner of bedroom 1. three.js mapping: plan x → world X, plan y → world Z, height → world Y. Ceiling height `H` = 2.80.
+Plan coordinates `(x, y)` in metres, x → east, y → south, origin at (0, 0); the NW interior corner of bedroom 1 is at (0, −0.15). three.js mapping: plan x → world X, plan y → world Z, height → world Y. Ceiling height `H` = 2.80.
 
 | Room | x | y | Notes |
 |---|---|---|---|
@@ -92,16 +92,18 @@ Plan coordinates `(x, y)` in metres, x → east, y → south, origin at the NW i
 | East balcony (main) | 14.52–15.97 | −0.15–7.15 | off studio and office |
 
 ## Current furniture plan (Soft classic)
-- **Bedroom 1**: bed 1.60 × 2.00, headboard on the closet partition (x 2.89), faces west to the balcony; nightstands (2.65, 0.44) and (2.65, 2.74); beauty table x 0.6–1.7 on the south wall + 0.40 m organiser x 1.72–2.12 (3 drawers, 2 open shelves, h 1.27).
-- **B1 closet**: east unit x 4.29–4.59, north unit y 0.02–0.32, west shelves x 2.99–3.24; face-out hanging; aisle 1.05.
-- **Bedroom 2**: bed headboard on south wall (cx 1.55); hinged wardrobe x 2.95–5.06, y 6.53–7.13, h 2.60; desk at (2.9, 4.43) on the north wall.
-- **Bathroom**: tub x 4.69–5.44, y 0.48–2.18; walk-in shower x 6.29–7.07, y 0–1.45; WC x 5.70–6.06 on the shaft; double vanity x 6.62–7.065, y 1.50–2.75.
-- **Corridor**: washer + dryer tower y 2.89–3.60 and wardrobe y 3.60–4.38, both x 6.43–7.07.
-- **Hall**: stone console, plaster artwork, brass sconce on the east wall. No wardrobe (it blocked the entrance).
-- **Studio**: corner kitchen NW + bar x 8.86–9.35, y 0.2–1.95 with 3 stools; sofa 2.70 (chaise R) at (12.2, 0.47); rect coffee table (12.65, 1.6); dining table (9.9, 3.87) against the partition; TV wall on the south partition x 11.05–13.55.
-- **Office**: built-in desk x 10.88–13.62, y 6.45–7.13, 2 chairs.
-- **Guest shower room**: shower strip x 7.06–7.86 full depth, glass wall along x 7.86 with a door at each end; WC on south wall x 8.18–8.54; basin on east wall y 7.75–8.20.
-- **East balcony**: sofa x 13.92–14.72, y 0.15–1.75; dining for 4 at (14.85, 3.6); herb garden y 6.72–7.05; 2 lounge chairs at y 6.0.
+- **Bedroom 1**: bed 1.80 × 2.00 (label says 160), headboard on the closet partition (x 2.95), faces west to the balcony; nightstands (2.60, 0.21) and (2.60, 2.53); beauty table x 0.60–1.70, y 3.35–3.81 on the south wall + 0.40 m organiser x 1.72–2.12, vanity stool (1.15, 3.05).
+- **B1 closet**: east units depth 0.50 (x 4.35–4.85), north unit depth 0.30, west units depth 0.30 (x 3.05–3.35); drawer units under the rail, top shelf at 2.42; face-out hanging; aisle 1.00.
+- **Kids room**: king bed 1.80 × 2.00, headboard on south wall (cx 1.58), nightstands (0.30, 6.90) and (2.75, 6.90); hinged wardrobe x 4.10–5.55, y 6.55–7.15, h 2.60, 3 doors; kids desk (4.20, 4.28).
+- **Bathroom**: freestanding oval tub 1.70 × 0.70, x 4.95–5.65, y −0.01–1.69; WC x 4.95–5.50, y 1.79–2.15; walk-in shower 0.90 × 0.99 in the NE corner (x ~6.92 east of the shaft); double vanity 1.27 × 0.55, x 6.82–7.37, y 0.98–2.25.
+- **Corridor**: washer + dryer tower y 2.39–3.10 and wardrobe y 3.11–3.95 (2.60 h), both x 6.59–7.37 (depth 0.78); robot vacuum niche at (6.98, 4.18).
+- **Hall**: stone console x 9.15–9.45, y 5.48–6.28, plaster artwork and brass sconce on the east wall; entrance wardrobe 1.09 × 0.40 at (7.21, 6.95); chandelier.
+- **Kitchen**: walnut kitchen NW (north run 1.69 × 0.58, west run 1.99 × 0.58), fridge housing and oven tower on the west wall (x 7.52–8.12, y 2.43–3.64), open shelves at the arch; bar x 8.82–9.42, y 0.21–2.15 with 4 stools; track light over the bar.
+- **Studio**: product sofa (chaise R) at (12.67, 0.97); coffee table (13.10, 1.52); dining table 1.40 at (10.25, 3.66) with 4 chairs; TV wall on the south wall x 11.75–14.25.
+- **Office**: built-in desk x 11.47–14.27, y 6.47–7.15, 2 chairs; black wardrobe x 9.86–11.45, y 6.14–6.64 (h 2.80); arched plaster niche on the north wall at x ~12.82.
+- **Guest shower room**: shower 0.80 × 0.80 in the SW corner (x 7.58–8.38), glass wall east, fixed panel + glass door on the north side; WC on south wall x 8.68–9.04; basin 0.72 × 0.45 on east wall y 7.46–8.18.
+- **West balcony**: 2 lounge chairs (−1.03, 2.15) and (−1.03, 3.35) with side table; children's play corner at (−0.90, 6.10); planters.
+- **East balcony**: terrace sofa x 14.57–15.37, y 0.06–1.66; coffee table (15.65, 0.95); dining for 4 at (15.25, 3.60); herb garden y 6.72–7.05; 2 lounge chairs at y 5.35 and 6.30.
 
 ## Code map (`src/`)
 - `plan/` — `palace1.json` (the apartment), `schema.json`, `plan.js` (working copy `plan`, `PUBLISHED`, wall/face/frame lookups), `geom.js` (pure geometry), `frame.js` (local frame for wall-attached builders: `u` along the wall, `d` out from it; works on all four wall directions), `footprints.js` + `checks.js` (automatic checks), `patch.js` (diff / patch / change summary), `walk.js` (walk collision: `walkSolids`, `moveCircle`; `geom.js` `solids()` / `pointInPoly`)
