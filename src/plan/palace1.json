@@ -62,7 +62,7 @@
     {"id": "hall", "name": "Hall", "poly": [[5.65, 4.35], [7.37, 4.35], [7.37, 4.4], [9.45, 4.4], [9.45, 7.15], [7.58, 7.15], [7.58, 7.15], [5.65, 7.15]], "skirting": true, "labelAt": [7.57, 4.98], "ceiling": {"type": "tray", "rect": [5.65, 4.4, 9.45, 7.15], "border": 0.18, "radius": 0.25}, "spots": [], "wallColor": "#D2C4B2"},
     {"id": "studio", "name": "Living + dining", "poly": [[9.455, -0.15], [14.27, -0.15], [14.27, 4.21], [9.455, 4.21]], "skirting": true, "labelAt": [12.5, 3.3], "ceiling": {"type": "tray", "rect": [9.455, -0.15, 14.27, 4.21], "border": 0.245, "radius": 0.6}, "spots": []},
     {"id": "office", "name": "Office", "poly": [[9.55, 4.4], [14.27, 4.4], [14.27, 7.15], [11.47, 7.15], [11.47, 6.64], [9.84, 6.64], [9.84, 7.15], [9.55, 7.15]], "skirting": true, "labelAt": [11.2, 4.95], "ceiling": {"type": "tray", "rect": [9.55, 4.4, 14.27, 7.15], "border": 0.3, "radius": 0.45}, "spots": []},
-    {"id": "wc", "name": "Guest shower room", "short": "WC", "poly": [[7.58, 7.41], [9.32, 7.41], [9.32, 8.93], [7.58, 8.93]], "wallFinish": "marfil", "wallFinishSkip": ["N"], "labelAt": [8.46, 8.17], "spots": []},
+    {"id": "wc", "name": "Guest shower room", "short": "WC", "poly": [[7.58, 7.41], [9.32, 7.41], [9.32, 8.93], [7.58, 8.93]], "wallFinish": "marfil", "wallFinishBy": {"E": "onyxWave", "S": "onyxWave"}, "wallFinishSkip": ["N"], "labelAt": [8.46, 8.17], "spots": []},
     {"id": "balconyW", "name": "West balcony", "short": "Balcony", "poly": [[-1.8, -0.09], [-0.25, -0.15], [-0.25, 7.15], [-1.8, 7.13]], "labelAt": [-1.03, 4.6], "outdoor": true, "area": 11.315},
     {"id": "balconyE", "name": "East balcony", "short": "Balcony", "poly": [[14.52, -0.15], [15.97, -0.09], [15.97, 7.13], [14.52, 7.15]], "labelAt": [15.25, 4.6], "outdoor": true, "area": 10.585},
     {"id": "kitchenArea", "name": "Kitchen", "poly": [[7.52, -0.15], [9.455, -0.15], [9.455, 4.21], [7.52, 4.21]], "skirting": true, "labelAt": [8.45, 3.3], "ceiling": {"type": "tray", "rect": [7.52, -0.15, 9.455, 4.21], "border": 0.245, "radius": 0.6}, "spots": []}
@@ -232,6 +232,9 @@
     {"id": "light-strip-office-4", "type": "light", "pos": [12.6, 5.59], "h": 2.72, "lm": 350, "k": 3000},
     {"id": "light-strip-office-5", "type": "light", "pos": [13.28, 5.59], "h": 2.72, "lm": 350, "k": 3000},
     {"id": "strip-wc", "type": "parts", "name": "LED strip (Guest shower room)", "label": "LED strip", "pos": [8.46, 8.17], "rot": 0, "solid": false, "parts": [{"shape": "box", "pos": [0, 0, 2.784], "size": [0.028, 0.84, 0.016], "material": "opal"}]},
+    {"id": "shower-wc-wall", "type": "parts", "pos": [7.98, 8.53], "rot": 0, "solid": false, "parts": [{"shape": "box", "pos": [0, 0.39, 0], "size": [0.8, 0.01, 2.8], "material": "marfil"}]},
+    {"id": "led-mirror-wc", "type": "parts", "name": "Shower room · mirror LED", "label": "LED strip above the basin mirror", "pos": [9.295, 7.82], "rot": 0, "solid": false, "parts": [{"shape": "box", "pos": [0, 0, 2.0], "size": [0.02, 0.6, 0.012], "material": "led", "color": "#ffc27a"}]},
+    {"id": "light-mirror-wc", "type": "light", "pos": [9.2, 7.82], "h": 2.0, "lm": 120, "k": 2700},
     {"id": "light-strip-wc-1", "type": "light", "pos": [8.46, 7.945], "h": 2.72, "lm": 525, "k": 3000},
     {"id": "light-strip-wc-2", "type": "light", "pos": [8.46, 8.395], "h": 2.72, "lm": 525, "k": 3000},
     {"id": "light-rail-dining", "type": "light", "pos": [10.25, 3.76], "h": 2.72, "lm": 1050, "k": 2700},
