@@ -61,6 +61,7 @@ export const state = {
   leaveMove: null,
   walk: false,
   teleport: null,
+  resumeWalk: null, // set by ui/walk.js: Photo calls it on exit when it was started from Walk
   leaveWalk: null, // set by ui/walk.js: Photo, Cut and Edit plan switching on call it
   planVer: 0, // bumped on every rebuild; walk collision data follows it
   sel: null,

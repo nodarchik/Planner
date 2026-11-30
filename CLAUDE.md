@@ -8,7 +8,7 @@ Interactive, photoreal-leaning 3D model of one real apartment ("Palace 1", Tbili
 - Vite + vanilla ES modules, three 0.160 + three-gpu-pathtracer. Procedural geometry and textures, plus CC0 Poly Haven assets in `public/assets/` (13 models, scanned normal/roughness maps, sky HDRI; sources in `assets/CREDITS.md`). Every asset has a procedural fallback.
 - **The apartment is data: `src/plan/palace1.json`** (rooms, walls with openings, blocks, items, views). Code in `src/` builds whatever the file says. A layout or furniture request is an edit to that file, not to code.
 - Photo render (path tracer), stills hook, lamps in lumens, cabinet bevels and pulls, shadow and orbit performance work are done (PLAN.md Phases 6–8 status).
-- **Walk mode** (Phase 9, done): `Walk` button, eye height 1.60, 1.4 m/s (Shift 2.5), radius 0.25, collision from plan data; Esc or the button leaves, view change teleports, Photo/Cut/Edit plan and walk switch each other off.
+- **Walk mode** (Phase 9, done): `Walk` button, eye height 1.60, 1.4 m/s (Shift 2.5), radius 0.25, collision from plan data; Esc or the button leaves, view change teleports, Photo/Cut/Edit plan and walk switch each other off. `P` (or the Photo button, labelled "Take photo (P)" while walking) renders from the walk pose with the walk FOV; leaving Photo walks on from the same spot (scripted `__still` does not resume).
 - `PLAN.md` — the refactor + realism plan and its status.
 - `legacy/palace-apartment.html` — the original single-file app (Claude artifact version 22). Reference only; do not edit.
 - `baseline/*.png` — 13 reference screenshots (12 views day + `top_night`) of the current plan with models, scanned maps and sky loaded. Recapture them after any intended visual change.
