@@ -87,8 +87,9 @@ function mover(it) {
 // moving a wall along its normal: junction endpoints, room outlines and ceiling trays on its faces follow; attached items follow through their wall reference
 function moveWall(w, d) { const ax = wallAxis(w), [x1, y1, x2, y2] = wallRect(w), k = ax === 'x' ? 1 : 0, faces = ax === 'x' ? [y1, y2] : [x1, x2], lo = (ax === 'x' ? x1 : y1) - .3, hi = (ax === 'x' ? x2 : y2) + .3;
   const on = p => faces.some(f => Math.abs(p[k] - f) < 1e-6) && p[1 - k] > lo && p[1 - k] < hi;
-  for (const o of plan.walls) { if (o === w) continue; for (const e of ['from', 'to']) if (on(o[e])) o[e][k] = r2(o[e][k] + d); }
-  for (const r of plan.rooms) { for (const p of r.poly) if (on(p)) p[k] = r2(p[k] + d);
+  for (const o of plan.walls) { if (o === w || wallAxis(o) === ax) continue; for (const e of ['from', 'to']) if (on(o[e])) o[e][k] = r2(o[e][k] + d); } // collinear walls stay
+  for (const r of plan.rooms) { const n = r.poly.length, mv = r.poly.map((p, i) => on(p) && [r.poly[(i + n - 1) % n], r.poly[(i + 1) % n]].every(q => q[k] !== p[k] || on(q))); // a corner whose edge along the face leaves the wall stays
+    r.poly.forEach((p, i) => { if (mv[i]) p[k] = r2(p[k] + d); });
     const c = r.ceiling && r.ceiling.rect; if (c) for (const i of ax === 'x' ? [1, 3] : [0, 2]) if (faces.some(f => Math.abs(c[i] - f) < 1e-6)) c[i] = r2(c[i] + d); }
   w.from[k] = r2(w.from[k] + d); w.to[k] = r2(w.to[k] + d); }
 
