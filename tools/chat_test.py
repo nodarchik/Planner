@@ -1,5 +1,5 @@
 """Test of the in-app assistant with a mocked /api/chat (no Claude API call). Usage: python3 tools/chat_test.py <url>  (exit 1 on failure)"""
-import asyncio, sys, os, json
+import asyncio, sys, os, json, re
 from playwright.async_api import async_playwright
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from launch import launch
@@ -11,7 +11,10 @@ async def main():
     queue = []   # scripted responses for the second half of the test (after the first 6 calls)
     async def mock(route):
         body = json.loads(route.request.post_data); calls.append(body)
-        if len(calls) > 6 and queue: await route.fulfill(json=queue.pop(0)); return
+        if len(calls) > 6 and queue:
+            q = queue.pop(0)
+            if q.get('_fail'): await route.fulfill(status=500, json={'error': 'boom'}); return
+            await route.fulfill(json=q); return
         if len(calls) == 3: await asyncio.sleep(.5)   # keeps the turn in flight long enough to look at the model select
         if len(calls) == 3:   # second request: floor by index, meta add, view state
             content = [{"type": "tool_use", "id": "u1", "name": "apply_changes", "input": {"summary": "floor + meta", "changes": [
@@ -42,14 +45,15 @@ async def main():
     async with async_playwright() as p:
         b = await launch(p)
         pg = await b.new_page(viewport={'width': 1200, 'height': 720}); errs = []
-        pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' and '404' not in m.text else None); pg.on('pageerror', lambda e: errs.append('PAGE: ' + str(e)))
+        pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' and '404' not in m.text and 'status of 500' not in m.text else None); pg.on('pageerror', lambda e: errs.append('PAGE: ' + str(e)))
         await pg.route('**/api/chat', mock)
         await pg.goto(sys.argv[1]); await pg.wait_for_selector('#loader[hidden]', state='attached', timeout=240000)
+        pub = await pg.evaluate("({ to: __editor.plan.items.find(i => i.id === 'wardrobe-b2').to, floor: __editor.plan.floors[0].rect[2], preset: __editor.plan.meta.style.preset })") # published values before any edit
         await pg.click('#chatBtn'); check('panel opens', await pg.evaluate("!document.getElementById('chatpanel').hidden"))
         await pg.fill('#chatinput', 'make the B2 wardrobe 1.65 wide'); await pg.click('#chatsend')
         await pg.wait_for_function("[...document.querySelectorAll('#chatlog .msg.bot')].some(m => m.textContent.includes('1.65'))", timeout=120000)
         check('two requests', len(calls) == 2, len(calls))
-        first = calls[0]['messages'][0]['content']; check('first message carries plan and catalog', '"wardrobe-b2"' in first and 'Furniture catalog' in first and first.rstrip().endswith('1.65 wide'))
+        first = calls[0]['messages'][0]['content']; check('first message carries plan index and catalog', 'wardrobe-b2|wardrobe|' in first and 'Plan without items' in first and 'Furniture catalog' in first and first.rstrip().endswith('1.65 wide'))
         check('plan edited', await pg.evaluate("__editor.plan.items.find(i => i.id === 'wardrobe-b2').to") == 4.6)
         check('default request names Haiku 5.5', calls[0].get('model') == 'claude-haiku-5-5' and await pg.evaluate("document.getElementById('chatmodel').value") == 'claude-haiku-5-5')
         check('select offers the four labelled models', await pg.evaluate("[...document.getElementById('chatmodel').options].map(o => o.textContent).join('|')") == 'Haiku 5.5 (fast)|Sonnet 5.5|Opus 5.5|Fable 5.2 (most capable)')
@@ -57,7 +61,7 @@ async def main():
         check('no label inside the API messages', 'Haiku 5.5 (fast)' not in json.dumps(calls[1]['messages']))
         last = calls[1]['messages'][-1]; res = last['content']
         check('both tool results in one user message', last['role'] == 'user' and [r['tool_use_id'] for r in res] == ['t1', 't2'])
-        check('valid batch reported with checks', 'wardrobe-b2: to 5.06' in res[0]['content'] and 'checks_not_passing' in res[0]['content'], res[0]['content'][:120])
+        check('valid batch reported with checks', f"wardrobe-b2: to {pub['to']:.2f}" in res[0]['content'] and 'checks_not_passing_count' in res[0]['content'] and '"checks_not_passing":' not in res[0]['content'] and 'new_checks_not_passing' in res[0]['content'], res[0]['content'][:200])
         check('invalid batch rejected, plan unchanged', res[1].get('is_error') is True and 'no-such-item' in res[1]['content'])
         check('assistant content echoed unchanged', calls[1]['messages'][1]['content'][1]['id'] == 't1')
         check('one undo step restores', await pg.evaluate("(__editor.undo(), __editor.describe().length)") == 0)
@@ -88,7 +92,7 @@ async def main():
         check('meta removal survives reload', await pg.evaluate("'lights' in __editor.plan.meta") is False)
         check('floor edit survives reload', await pg.evaluate("__editor.plan.floors[0].rect[2]") == 4.5)
         await pg.evaluate("document.getElementById('resetPlan').click()")
-        check('reset restores published floor', await pg.evaluate("__editor.plan.floors[0].rect[2]") == 4.59)
+        check('reset restores published floor', await pg.evaluate("__editor.plan.floors[0].rect[2]") == pub['floor'])
         check('no page errors before recovery step', not errs, errs[:5])
         errs.clear()
         # ---- parts item, view extras, history, style preset, ceiling and cut (scripted turns) ----
@@ -122,12 +126,66 @@ async def main():
         r = await turn(ac(setp('tp1', 'solid', False)), ac(setp('tp1', 'look', {"oakFurn": {"fin": "Walnut", "color": "#7a5236"}})))
         check('solid false and look accepted, no footprint', not any(x.get('is_error') for x in r) and await pf(10.3, 2.6), [x['content'][:100] for x in r])
         # shop products: first message lists them; a valid id is placed, an unknown id is rejected and rolled back
-        check('context lists shop products', 'Shop products' in first and '|cornerSofa|' in first)
+        check('context has the product count and kinds, not the list', 'Shop products' in first and 'find_products' in first and re.search(r'\d{3} products, kinds: .*cornerSofa', first) and '|cornerSofa|' not in first)
+        def idx_of(t): return [l.split('|') for l in t.split('\n') if re.match(r'^[\w-]+\|\w+\|\w+\|', l) and l.count('|') == 4], re.findall(r'Items of room "(\w+)" in full', t)
+        lines, focus = idx_of(first)
+        check('first message (overview view, no focus room): the index only, no item in full', len(lines) > 100 and len({l[0] for l in lines}) == len(lines) and focus == [] and '[[ROOM ' not in first and '"id":"wardrobe-b2"' not in first and 'Plan without items' in first)
+        check('first message: the real plan keeps its parts arrays', await pg.evaluate("Array.isArray(__editor.plan.items.find(i => i.id === 'chandelier-hall').parts)") and '"items"' not in first.split('Items, one line each')[0].split('Plan without items:')[1])
         pid = await pg.evaluate("__products.list().find(p => p.kind === 'cornerSofa').id")
         r = await turn(ac(add({"id": "shop1", "type": "product", "product": pid, "pos": [10.3, 2.6], "rot": 90, "chaise": "L"})), ac(add({"id": "shop2", "type": "product", "product": 99999999, "pos": [10.3, 2.6]})))
         check('assistant places a shop product', not r[0].get('is_error') and await pg.evaluate("__editor.plan.items.some(i => i.id === 'shop1' && i.type === 'product')"), r[0]['content'][:150])
         check('unknown product id is rejected and rolled back', r[1].get('is_error') is True and 'unknown product' in r[1]['content'] and await pg.evaluate("!__editor.plan.items.some(i => i.id === 'shop2')"), r[1]['content'][:150])
         check('shop product blocks walking', not await pf(10.3, 2.6))
+        # find_products, get_items, list_checks, marker rejection
+        half = {"op": "set", "list": "items", "id": "chandelier-hall", "path": "parts", "value_json": json.dumps("<9 parts omitted, call get_items>")}
+        r = await turn(('find_products', {"query": "sofa", "kind": "cornerSofa", "limit": 3}), ('find_products', {"query": "", "limit": 99}), ('find_products', {"query": "zzzqqq"}), ('get_items', {"ids": ["chandelier-hall", "nope-id"]}), ('get_items', {"ids": []}),
+                       ac(half), ac(add({"id": "tp9", "type": "parts", "pos": [10.3, 2.6], "parts": "<1 parts omitted, call get_items>"})),
+                       ('history', {"action": "redo"}), ('apply_changes', {"summary": "t", "changes": [], "list_checks": True}), ('history', {"action": "redo"}), ac(setp('tp1', 'pos', [10.4, 2.6])), ('find_products', {"query": "", "kind": "nokind"}))
+        fp = r[0]['content'].split('\n'); check('find_products: count, format and limit', not r[0].get('is_error') and fp[0].startswith(f"{await pg.evaluate('__products.list().filter(p => p.kind === \"cornerSofa\" && /sofa/i.test(p.title + p.kind + p.id)).length')} matches, showing 3") and len(fp) == 4 and fp[1].count('|') == 4 and '|cornerSofa|' in fp[1], r[0]['content'][:200])
+        check('find_products: bad limit rejected, no match reported', r[1].get('is_error') is True and 'limit' in r[1]['content'] and r[2]['content'].startswith('0 matches'), [r[1]['content'], r[2]['content']])
+        gi = json.loads(r[3]['content']); check('get_items returns full items and unknown ids', not r[3].get('is_error') and gi['unknown_ids'] == ['nope-id'] and len(gi['items']) == 1 and len(gi['items'][0]['parts']) > 3 and r[4].get('is_error') is True, r[3]['content'][:150])
+        check('a string parts value is rejected and the plan keeps its parts', r[5].get('is_error') is True and 'parts' in r[5]['content'] and r[6].get('is_error') is True and await pg.evaluate("Array.isArray(__editor.plan.items.find(i => i.id === 'chandelier-hall').parts) && !__editor.plan.items.some(i => i.id === 'tp9')"), [r[5]['content'][:120], r[6]['content'][:120]])
+        lc = json.loads(r[8]['content']); u0, u1 = json.loads(r[7]['content'])['undo_left'], json.loads(r[9]['content'])['undo_left']; check('empty apply_changes with list_checks returns the full list and adds no undo step', not r[8].get('is_error') and u0 == u1 and lc['applied'] == [] and isinstance(lc['checks_not_passing'], list) and len(lc['checks_not_passing']) == lc['checks_not_passing_count'], r[8]['content'][:160])
+        check('find_products with an unknown kind lists the valid kinds', 'Valid kinds:' in r[11]['content'] and 'cornerSofa' in r[11]['content'], r[11]['content'][-120:])
+        nc = json.loads(r[10]['content']); check('apply_changes without list_checks has the count and no list', 'checks_not_passing' not in nc and isinstance(nc['checks_not_passing_count'], int) and 'new_checks_not_passing' in nc, r[10]['content'][:160])
+        await turn(ac(setp('tp1', 'pos', [10.3, 2.6])))
+        # room loading: get_room / get_plan, focus rooms attached once
+        r = await turn(('get_room', {"room": "bed1"}), ('get_room', {"room": "nowhere"}), ('get_plan', {}))
+        check('get_room returns the room items with long parts as marker', not r[0].get('is_error') and '"id":"chandelier-bed1"' in r[0]['content'] and 'parts omitted, call get_items>' in r[0]['content'] and '"id":"wardrobe-b2"' not in r[0]['content'], r[0]['content'][:120])
+        check('unknown room is an error that lists the valid ids', r[1].get('is_error') is True and all(x in r[1]['content'] for x in ['bed1', 'studio', 'balconyE', 'other']), r[1]['content'])
+        check('get_plan returns the whole slim plan', not r[2].get('is_error') and '"id":"wardrobe-b2"' in r[2]['content'] and '"id":"chandelier-bed1"' in r[2]['content'] and 'parts omitted' in r[2]['content'] and json.loads(r[2]['content'])['items'])
+        ctr = lambda rid: pg.evaluate("(id => { const r = __editor.plan.rooms.find(r => r.id === id).poly, x = r.map(p => p[0]), y = r.map(p => p[1]); return [(Math.min(...x) + Math.max(...x)) / 2, (Math.min(...y) + Math.max(...y)) / 2]; })('%s')" % rid)
+        async def look(rid):
+            x, y = await ctr(rid); await turn(vs(walk=False), vs(camera={"cam": [x, 6, y + 4], "target": [x, 0.5, y]}))
+        async def user_msg(tag):
+            start = len(calls); queue.append({"content": [{"type": "text", "text": f'msg-{tag}'}], "stop_reason": "end_turn"})
+            if await pg.evaluate("document.getElementById('chatpanel').hidden"): await pg.click('#chatBtn')
+            await pg.fill('#chatinput', 'plain ' + tag); await pg.click('#chatsend')
+            await pg.wait_for_function(f"[...document.querySelectorAll('#chatlog .msg.bot')].some(m => m.textContent.includes('msg-{tag}'))", timeout=120000)
+            return calls[start]['messages'][-1]['content']
+        await look('office'); m1 = await user_msg('a')
+        check('get_plan marked every room as sent: no room block on the next message', '[[ROOM' not in m1, m1[:100])
+        await pg.reload(); await pg.wait_for_selector('#loader[hidden]', state='attached', timeout=240000)
+        m = await user_msg('b'); n_room = lambda t: t.count('[[ROOM ')
+        allm = json.dumps(calls[-1]['messages']); reads = [x['content'] for q in calls[-1]['messages'] if q['role'] == 'user' and isinstance(q['content'], list) for x in q['content'] if x.get('type') == 'tool_result' and x['content'] == '[older plan copy removed]']
+        check('a resync (after a reload) leaves one plan copy: old context and plan-reading results are replaced', '[[CONTEXT]]' in m and n_room(m) == 0 and allm.count('[[CONTEXT]]') == 1 and len(reads) >= 2 and '[older plan copy removed]' in allm, (allm.count('[[CONTEXT]]'), len(reads)))
+        await look('bath'); m2 = await user_msg('c')
+        check('a new focus room is attached once, in full', n_room(m2) == 1 and 'Items of room "bath" in full' in m2, m2[:100])
+        m3 = await user_msg('d'); await look('office'); m4 = await user_msg('e'); await look('bath'); m5 = await user_msg('f')
+        check('rooms already sent are not attached again (a first visit attaches once)', '[[ROOM' not in m3 and n_room(m4) == 1 and 'room "office"' in m4 and '[[ROOM' not in m5, [m3[:60], m4[:60], m5[:60]])
+        # old tool results: check lists and product lists compacted after 2 user turns, every tool_use still answered
+        last = calls[-1]['messages']; flat = json.dumps(last)
+        uses = [b['id'] for x in last if x['role'] == 'assistant' and isinstance(x['content'], list) for b in x['content'] if b.get('type') == 'tool_use']; res = [b['tool_use_id'] for x in last if x['role'] == 'user' and isinstance(x['content'], list) for b in x['content'] if b.get('type') == 'tool_result']
+        cons = [x['content'] for q in last if q['role'] == 'user' and isinstance(q['content'], list) for x in q['content'] if x.get('type') == 'tool_result' and isinstance(x['content'], str)]
+        full_lists = [c for c in cons if c.startswith('{') and isinstance(json.loads(c).get('checks_not_passing'), list) and json.loads(c)['checks_not_passing']]
+        check('old results below the batch threshold are left alone (compaction itself: chat_unit_test), every tool_use still has its result', 'entries omitted]' not in flat and '[product list omitted]' not in flat and sorted(uses) == sorted(res), (len(uses), len(res), len(full_lists)))
+        # a failed request rolls the sent-room set back: the room is attached again on the retry; New chat empties the set
+        await look('bed2'); k0 = len(calls); queue.append({'_fail': True})
+        await pg.fill('#chatinput', 'plain fail'); await pg.click('#chatsend'); await pg.wait_for_timeout(800); await pg.wait_for_function("!document.getElementById('chatsend').disabled", timeout=60000)
+        mf = calls[k0]['messages'][-1]['content']; mr = await user_msg('retry')
+        check('failed request: the room was attached, and attached again on the retry', 'room "bed2"' in mf and n_room(mr) == 1 and 'room "bed2"' in mr, [mf[:60], mr[:60]])
+        await pg.click('#chatnew'); mn = await user_msg('fresh')
+        check('after New chat the first message carries the context and the focus room again', '[[CONTEXT]]' in mn and 'room "bed2"' in mn and len(calls[-1]['messages']) == 1, mn[:60])
         # view extras
         r = await turn(vs(focal=35, fstop=2.8, dims=True, furniture=True, labels=False), vs(focal=30), vs(dims="yes"), vs(camera={"cam": [1, 2], "target": [0, 0, 0]}))
         check('focal, fstop and overlays set', not r[0].get('is_error') and await pg.evaluate("[focal.value, fstop.value, tdim.getAttribute('aria-pressed'), tfur.getAttribute('aria-pressed'), tlab.getAttribute('aria-pressed')].join()") == '35,2.8,true,true,false', r[0]['content'])
@@ -170,13 +228,13 @@ async def main():
         await pg.reload(); await pg.wait_for_selector('#loader[hidden]', state='attached', timeout=240000)
         check('preset survives reload', await pg.evaluate("[__editor.plan.meta.style.preset, document.getElementById('style').value].join()") == 'nordic,nordic')
         await pg.evaluate("document.getElementById('resetPlan').click()")
-        check('reset brings the published preset back', await pg.evaluate("[__editor.plan.meta.style.preset, document.getElementById('style').value].join()") == 'soft,soft')
+        check('reset brings the published preset back', await pg.evaluate("[__editor.plan.meta.style.preset, document.getElementById('style').value].join()") == f"{pub['preset']},{pub['preset']}")
         await turn(vs(style="nordic")); await turn(('history', {"action": "undo"}))
-        check('undo restores the preset', await pg.evaluate("[__editor.plan.meta.style.preset, document.getElementById('style').value].join()") == 'soft,soft')
+        check('undo restores the preset', await pg.evaluate("[__editor.plan.meta.style.preset, document.getElementById('style').value].join()") == f"{pub['preset']},{pub['preset']}")
         r = await turn(vs(style="neon"))
         check('unknown style rejected', r[0].get('is_error') is True)
-        await pg.evaluate("document.getElementById('style').value = 'luxe'; document.getElementById('style').dispatchEvent(new Event('change'))")
-        check('the editor select still leaves the plan alone', await pg.evaluate("__editor.plan.meta.style.preset") == 'soft')
+        await pg.evaluate("p => { const e = document.getElementById('style'); e.value = [...e.options].find(o => o.value !== p).value; e.dispatchEvent(new Event('change')); }", pub['preset'])
+        check('the editor select still leaves the plan alone', await pg.evaluate("__editor.plan.meta.style.preset") == pub['preset'])
         # ceiling, cut, notes
         w0 = await pg.evaluate("__wallTop()")
         r = await turn(ac({"op": "set", "list": "meta", "id": "", "path": "ceiling", "value_json": "3.2"}))
@@ -271,6 +329,7 @@ async def main():
         ph = await b.new_page(viewport={'width': 1200, 'height': 720}); pb = []
         async def pmock(route): pb.append(json.loads(route.request.post_data)); await route.fulfill(json={"content": [{"type": "text", "text": "Seen."}], "stop_reason": "end_turn"})
         await ph.route('**/api/chat', pmock); await ph.goto(sys.argv[1]); await ph.wait_for_selector('#loader[hidden]', state='attached', timeout=240000); await ph.click('#chatBtn')
+        await ph.evaluate("(() => { const v = document.getElementById('view'); v.value = 'bed2'; v.dispatchEvent(new Event('change')); })()"); await ph.wait_for_timeout(2500)
         await ph.set_input_files('#chatfile', paths[:2]); await ph.wait_for_function("document.querySelectorAll('#chatthumbs .chatthumb').length === 2", timeout=15000)
         check('attached photos show as thumbnails above the input', not await ph.evaluate("document.getElementById('chatthumbs').hidden"))
         await ph.click('#chatthumbs .chatthumb:nth-child(2) button'); check('a thumbnail can be removed', await ph.evaluate("document.querySelectorAll('#chatthumbs .chatthumb').length") == 1)
@@ -278,17 +337,22 @@ async def main():
         await ph.wait_for_function("[...document.querySelectorAll('#chatlog .msg.bot')].some(m => m.textContent.includes('Seen.'))", timeout=60000)
         c0 = pb[0]['messages'][0]['content']; imgs = [x for x in c0 if x['type'] == 'image']
         check('request carries image blocks then the text block', isinstance(c0, list) and len(imgs) == 2 and c0[-1]['type'] == 'text' and 'like these photos' in c0[-1]['text'] and 'Furniture catalog' in c0[-1]['text'], [x['type'] for x in c0])
+        t0 = c0[-1]['text']; plines, pfocus = idx_of(t0)
+        check('first message with a focus room (bed2 view): index, that room in full, no full item of another room', pfocus == ['bed2'] and t0.count('[[ROOM ') == 1 and len(plines) > 100 and all(f'"id":"{l[0]}"' in t0 for l in plines if l[2] == 'bed2') and not any(f'"id":"{l[0]}"' in t0 for l in plines if l[2] != 'bed2'), pfocus)
         im0 = Image.open(io.BytesIO(base64.b64decode(imgs[0]['source']['data'])))
         check('photos are JPEG, long edge at most 1568 px, body under the server cap', imgs[0]['source']['media_type'] == 'image/jpeg' and im0.format == 'JPEG' and max(im0.size) == 1568 and len(json.dumps(pb[0]['messages'])) < 3_500_000, (im0.format, im0.size))
         check('a photo line names the file', any(x['type'] == 'text' and x['text'].startswith('[photo: p') for x in c0))
         check('the log line has thumbnails and the input strip is empty', await ph.evaluate("document.querySelectorAll('#chatlog .msg.user .thumbs img').length") == 2 and await ph.evaluate("document.getElementById('chatthumbs').hidden"))
         await ph.fill('#chatinput', 'and now?'); await ph.click('#chatsend'); await ph.wait_for_function("document.querySelectorAll('#chatlog .msg.bot').length === 2", timeout=60000)
-        check('follow-up in the same session still carries the earlier photos', sum(1 for m in pb[1]['messages'] if isinstance(m['content'], list) for x in m['content'] if x['type'] == 'image') == 2)
+        check('follow-up: the answered turn\'s photos are replaced by text, the photo lines stay', sum(1 for m in pb[1]['messages'] if isinstance(m['content'], list) for x in m['content'] if x['type'] == 'image') == 0 and json.dumps(pb[1]['messages']).count('[photo not kept]') == 2 and '[photo: p' in json.dumps(pb[1]['messages']))
+        sv = json.loads(await ph.evaluate("localStorage.getItem('palace1-chat-history-v1')")); ms = sv.get('messages') or sv['data']['messages']
+        check('stored conversation is valid: starts with the user, alternates, every tool_use answered', ms[0]['role'] == 'user' and all(ms[i]['role'] == ('user' if i % 2 == 0 else 'assistant') for i in range(len(ms))) and ms[-1]['role'] == 'assistant')
         await ph.wait_for_timeout(300); st = await ph.evaluate("localStorage.getItem('palace1-chat-history-v1')")
         check('stored conversation has no photo data, only [photo: name] lines', st and '"image"' not in st and 'base64' not in st.replace('data:image/jpeg;base64,', '') and '[photo: p' in st and 'like these photos' in st)
         await ph.reload(); await ph.wait_for_selector('#loader[hidden]', state='attached', timeout=240000); await ph.click('#chatBtn'); await ph.wait_for_timeout(500)
         check('thumbnails come back after a reload', await ph.evaluate("document.querySelectorAll('#chatlog .msg.user .thumbs img').length") == 2)
         await ph.fill('#chatinput', 'after reload'); await ph.click('#chatsend'); await ph.wait_for_function("document.querySelectorAll('#chatlog .msg.bot').length === 3", timeout=60000)
+        check('after a reload (resync) the conversation holds one plan copy', json.dumps(pb[2]['messages']).count('[[CONTEXT]]') == 1 and '[older plan copy removed]' in json.dumps(pb[2]['messages']))
         check('after a reload the model gets the old turn as text only', not any(x['type'] == 'image' for m in pb[2]['messages'] if isinstance(m['content'], list) for x in m['content']) and '[photo: p' in json.dumps(pb[2]['messages'][0]) and isinstance(pb[2]['messages'][0]['content'], str))
         await ph.set_input_files('#chatfile', paths); await ph.wait_for_timeout(1500)
         check('at most 4 photos per message', await ph.evaluate("document.querySelectorAll('#chatthumbs .chatthumb').length") == 4 and 'At most 4 photos' in await ph.evaluate("document.getElementById('chatlog').innerText"))
@@ -303,9 +367,9 @@ async def main():
         noise = []
         for n in range(3):
             f = os.path.join(tmp, f'noise{n}.png'); Image.frombytes('RGB', (1600, 1200), os.urandom(1600 * 1200 * 3)).save(f); noise.append(f)
-        k = len(pb); await ph.set_input_files('#chatfile', noise); await ph.wait_for_function("document.querySelectorAll('#chatthumbs .chatthumb').length === 3", timeout=30000)
+        k = len(pb); cnt0 = json.dumps(pb).count('photo not kept'); await ph.set_input_files('#chatfile', noise); await ph.wait_for_function("document.querySelectorAll('#chatthumbs .chatthumb').length === 3", timeout=30000)
         await ph.fill('#chatinput', 'too many big photos'); await ph.click('#chatsend'); await ph.wait_for_function("document.getElementById('chatlog').innerText.includes('too large to send')", timeout=30000)
-        check('over the cap: not sent, a note asks for fewer or smaller photos, nothing replaced', len(pb) == k and 'photo not kept' not in json.dumps(pb))
+        check('over the cap: not sent, a note asks for fewer or smaller photos, nothing replaced', len(pb) == k and json.dumps(pb).count('photo not kept') == cnt0)
         check('over the cap: the text and the 3 thumbnails are back in the input, no user line left', await ph.evaluate("document.getElementById('chatinput').value") == 'too many big photos' and await ph.evaluate("document.querySelectorAll('#chatthumbs .chatthumb').length") == 3 and 'too many big photos' not in await ph.evaluate("document.getElementById('chatlog').innerText") and not await ph.evaluate("document.getElementById('chatsend').disabled"))
         check('no page errors with photos', not errs, errs[:5])
         await ph.close()

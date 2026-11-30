@@ -51,6 +51,33 @@ export function dropPhotos(h, cap = 3.4e6) {
   const keep = h.findLastIndex(plain);
   for (let i = 0; i < h.length && JSON.stringify(h).length > cap; i++) if (i !== keep && Array.isArray(h[i].content) && h[i].content.some(b => b.type === 'image')) { h = h.slice(); h[i] = { ...h[i], content: h[i].content.map(b => b.type === 'image' ? { type: 'text', text: '[photo not kept]' } : b) }; }
   return JSON.stringify(h).length > cap ? null : h; }
+// Old-message rewrites, each done once at the moment a new user message is sent (never inside a tool loop); every tool_use keeps its tool_result, only text is replaced.
+export const PLAN_GONE = '[older plan copy removed]', PHOTO_GONE = '[photo not kept]';
+const toolNames = h => { const m = new Map(); for (const x of h) if (x.role === 'assistant' && Array.isArray(x.content)) for (const b of x.content) if (b && b.type === 'tool_use') m.set(b.id, b.name); return m; };
+const mapBlocks = (h, f) => h.map(m => { if (!Array.isArray(m.content)) return m; let ch = false; const c = m.content.map(b => { const n = f(b); if (n !== b) ch = true; return n; }); return ch ? { ...m, content: c } : m; });
+// check lists of apply_changes results and find_products lists, in turns older than the last `keep` user turns; done in one batch, only when it saves at least COMPACT_MIN chars (a rewrite breaks the cached prefix)
+export const COMPACT_MIN = 8000;
+export function compactOld(h, keep = 2) {
+  const starts = h.map((m, i) => plain(m) ? i : -1).filter(i => i >= 0); if (starts.length <= keep) return h;
+  const cut = starts[starts.length - keep], names = toolNames(h);
+  const slim = b => { const n = names.get(b.tool_use_id); if (b.type !== 'tool_result' || b.is_error || typeof b.content !== 'string') return b;
+    if (n === 'find_products') { const i = b.content.indexOf('\n'); return i < 0 || b.content.endsWith('[product list omitted]') ? b : { ...b, content: b.content.slice(0, i) + '\n[product list omitted]' }; }
+    if (n === 'apply_changes') { let j; try { j = JSON.parse(b.content); } catch (e) { return b; } let ch = false;
+      for (const k of ['new_checks_not_passing', 'checks_not_passing']) if (Array.isArray(j[k]) && j[k].length) { j[k] = `[${j[k].length} entries omitted]`; ch = true; }
+      return ch ? { ...b, content: JSON.stringify(j) } : b; }
+    return b; };
+  const old = h.slice(0, cut), next = mapBlocks(old, slim);
+  return JSON.stringify(old).length - JSON.stringify(next).length < COMPACT_MIN ? h : [...next, ...h.slice(cut)]; }
+// photos of answered turns become text
+export const dropOldPhotos = h => mapBlocks(h, b => b && b.type === 'image' ? { type: 'text', text: PHOTO_GONE } : b);
+// full resync: every earlier plan-carrying payload goes (context + plan blocks, attached room blocks, plan-reading results)
+const COPY = /\[\[CONTEXT\]\][\s\S]*?\[\[\/CONTEXT\]\]|\[\[ROOM [^\]]*\]\][\s\S]*?\[\[\/ROOM\]\]/g, READS = new Set(['get_items', 'get_room', 'get_plan']);
+export function dropPlanCopies(h) {
+  const names = toolNames(h);
+  return mapBlocks(h.map(m => typeof m.content === 'string' && m.role === 'user' && COPY.test((COPY.lastIndex = 0, m.content)) ? { ...m, content: m.content.replace(COPY, PLAN_GONE) } : m), b => {
+    if (b.type === 'text' && COPY.test((COPY.lastIndex = 0, b.text))) return { ...b, text: b.text.replace(COPY, PLAN_GONE) };
+    if (b.type === 'tool_result' && !b.is_error && typeof b.content === 'string' && READS.has(names.get(b.tool_use_id)) && b.content !== PLAN_GONE) return { ...b, content: PLAN_GONE };
+    return b; }); }
 // drop the oldest whole turns (cut at a plain user message) once the conversation nears the server limits; returns the same list if nothing to cut
 export function trim(h) {
   if (h.length <= MAX_MSGS && size(h) <= MAX_BYTES) return h;

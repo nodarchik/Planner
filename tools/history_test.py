@@ -92,7 +92,7 @@ async def main():
             await pg.wait_for_timeout(300)
         async def reload(pg):
             await pg.reload(); await pg.wait_for_selector('#loader[hidden]', state='attached', timeout=240000); await pg.click('#chatBtn'); await pg.wait_for_timeout(500)
-        plan_in = lambda m: '"wardrobe-b2"' in m['content'] and 'Furniture catalog' in m['content']
+        plan_in = lambda m: 'wardrobe-b2|wardrobe|' in m['content'] and 'Plan without items' in m['content'] and 'Furniture catalog' in m['content']
 
         a = await page(); keep['a'] = a.context; check('fresh start: empty transcript, no history stored', await a.evaluate(LOG) == '' and store['rev'] == 0)
         await ask(a, 'EDIT the floor', 'Editing.')
@@ -107,7 +107,7 @@ async def main():
         check('restored transcript equals the live one', await a.evaluate(LOG) == before)
         n = len(calls); await ask(a, 'after reload', 'Done: after reload')
         m = calls[n][-1]; check('first request after a reload carries the full current plan', plan_in(m) and 'outdated' in m['content'] and m['content'].rstrip().endswith('after reload'))
-        check('older turns are still sent', len(calls[n]) > 3 and calls[n][0]['content'].startswith('Furniture catalog'))
+        check('older turns are still sent', len(calls[n]) > 3 and calls[n][0]['content'].startswith('[older plan copy removed]') and 'Request:' in calls[n][0]['content'])
         n = len(calls); await ask(a, 'next', 'Done: next')
         check('the following request is a normal one (no full plan again)', not plan_in(calls[n][-1]))
 
