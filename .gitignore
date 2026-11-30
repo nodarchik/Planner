@@ -9,4 +9,4 @@ dist-single/
 .venv/
 .DS_Store
 renders/
-.env*
+__pycache__/
