@@ -32,25 +32,31 @@ async def main():
         check('start is free floor', await ev('__walk.free(...__walk.pos)'), await ev('__walk.pos'))
         # walls and windows stop the body at its radius
         await ev('__walk.setPos(1.2, 2.2)'); x, y = await go(-1.0, 2.2); check('window stops at radius', abs(x - 0.25) < .03, (x, y))
-        await ev('__walk.setPos(7.5, 6.2)'); x, y = await go(7.5, 8.0); check('wall stops at radius', abs(y - (7.13 - .25)) < .03, (x, y))
+        plan = await ev('JSON.parse(JSON.stringify(__editor.plan))'); W = {w['id']: w for w in plan['walls']}  # coordinates below come from the plan
+        wn = W['w-wc-north']; wx = (wn['openings'][0]['at'] + wn['openings'][0]['w'] + wn['to'][0]) / 2; wy = wn['from'][1]  # wall piece east of the wc door
+        await ev(f'__walk.setPos({wx}, {wy - 1})'); x, y = await go(wx, wy + .8); check('wall stops at radius', abs(y - (wy - .25)) < .03, (x, y))
         await ev('__walk.setPos(5.7, 6.4)'); x, y = await go(5.7, 10.0); check('entrance door leads nowhere: stops at the wall', 7.0 < y < 7.5, (x, y))
         # hall -> corridor -> bedroom 1 through the doors
-        await ev('__walk.setPos(5.7, 6.4)')
-        for w in [(5.4, 4.9), (5.4, 3.45), (4.9, 3.45), (3.9, 3.45), (2.0, 3.45)]: x, y = await go(*w)
-        check('hall to bedroom 1 through the corridor and its door', abs(x - 2.0) < .1 and abs(y - 3.45) < .2, (x, y)); await ev('__walk.look(Math.PI / 2, 0)'); await shot(pg, 'walk_bed1')
+        be = W['w-b1-east-s']; dy = be['openings'][0]['at'] + be['openings'][0]['w'] / 2; dx = be['from'][0]  # centre of the bedroom 1 door
+        await ev('__walk.setPos(5.9, 6.4)')
+        for w in [(5.9, 4.9), (5.9, dy), (dx + .6, dy), (3.9, dy), (2.0, dy)]: x, y = await go(*w)
+        check('hall to bedroom 1 through the corridor and its door', abs(x - 2.0) < .1 and abs(y - dy) < .2, (x, y)); await ev('__walk.look(Math.PI / 2, 0)'); await shot(pg, 'walk_bed1')
         # east balcony: through the balcony door, then stop at its edge
-        await ev('__walk.setPos(12.5, 2.085)')
-        for w in [(13.3, 2.085), (14.4, 2.085)]: x, y = await go(*w)
-        check('studio to east balcony through the door', abs(x - 14.4) < .1 and abs(y - 2.085) < .1, (x, y))
-        await ev('__walk.setPos(14.3, 5.1)'); x, y = await go(20, 5.1); check('balcony edge stops at radius', 15.5 < x < 15.7, (x, y)); await ev('__walk.look(-Math.PI / 2, 0)'); await shot(pg, 'walk_balcony')
+        we = W['w-east']; bd = we['openings'][1]; by = bd['at'] + bd['w'] / 2; bx = we['from'][0] + we['t'] + .5  # middle balcony door; a point 0.5 m on the balcony
+        await ev(f'__walk.setPos({we["from"][0] - 1.8}, {by})')
+        for w in [(we['from'][0] - 1.0, by), (bx, by)]: x, y = await go(*w)
+        check('studio to east balcony through the door', abs(x - bx) < .1 and abs(y - by) < .1, (x, y))
+        await ev('__walk.setPos(14.9, 4.635)'); x, y = await go(20, 4.635); check('balcony edge stops at radius', abs(x - (16.11 - .25)) < .03, (x, y)); await ev('__walk.look(-Math.PI / 2, 0)'); await shot(pg, 'walk_balcony')
         # furniture blocks; a plan edit rebuilds the collision data
         await ev('__walk.setPos(9.9, 2.5)'); x, y = await go(9.9, 4.1); check('dining table blocks', y < 3.8, (x, y)); await ev('__walk.look(Math.PI, 0)'); await shot(pg, 'walk_studio')
+        sy = W['w-studio-south']['from'][1]  # south wall of the studio
         await ev("__editor.edit(() => { __editor.plan.items.find(i => i.id === 'dining').pos[1] -= 2.0; }, { item: 'dining' })")
-        await ev('__walk.setPos(9.9, 2.5)'); x, y = await go(9.9, 4.1); check('plan edit updates collisions', y > 4.0, (x, y))
+        await ev('__walk.setPos(9.9, 2.5)'); x, y = await go(9.9, sy - .3); check('plan edit updates collisions', y > sy - .4, (x, y))
         await ev('__editor.undo()')
         # view change teleports
         await pg.select_option('#view', 'office'); await ev('__walk.step(1/60)'); x, y = await ev('__walk.pos')
-        check('view change teleports to the view position', abs(x - 9.3) < .5 and abs(y - 4.75) < .5 and await ev('__walk.on'), (x, y))
+        vc = plan['views']['office']['cam']
+        check('view change teleports to the view position', abs(x - vc[0]) < .5 and abs(y - vc[2]) < .5 and await ev('__walk.on'), (x, y))
         await pg.select_option('#view', 'top'); await ev('__walk.step(1/60)'); check('top view stays on free floor', await ev('__walk.free(...__walk.pos)'), await ev('__walk.pos'))
         await pg.select_option('#view', 'loggiaE'); await ev('__walk.step(1/60)'); x, y = await ev('__walk.pos'); check('east balcony view lands on the balcony', x > 13.87 and await ev('__walk.free(...__walk.pos)'), (x, y))
         await ev('__walk.setPos(14.32, 0.95)'); await ev('__walk.step(1/60)'); x, y = await ev('__walk.pos'); check('inside the terrace sofa: moved to free floor', await ev('__walk.free(...__walk.pos)') and abs(x - 14.32) + abs(y - .95) < 3, (x, y))
