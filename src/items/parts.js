@@ -21,6 +21,8 @@ function part(it, p, i, h) {
   else if (p.shape === 'rbox') me = RB(x - s[0] / 2, y - s[1] / 2, x + s[0] / 2, y + s[1] / 2, b, b + s[2], p.radius ?? .02, m, o);
   else if (p.shape === 'cyl') me = C(x, y, s[0], b, b + s[1], m, o);
   else me = S(x, y, b + s[0], s[0], m, o);
+  if (p.uvFrom) { const g = me.geometry, ps = g.attributes.position, n = g.attributes.normal, uv = g.attributes.uv, q = me.position; // tile grid: u from uvFrom[0] along the face, v from the part's base
+    for (let i = 0; i < ps.count; i++) uv.setXY(i, Math.abs(n.getX(i)) > .5 ? ps.getZ(i) + q.z - p.uvFrom[0] : ps.getX(i) + q.x - p.uvFrom[0], ps.getY(i) + q.y - b); uv.needsUpdate = true; }
   if (p.rot) me.rotation.set((p.rot[0] || 0) * RAD, -(p.rot[2] || 0) * RAD, (p.rot[1] || 0) * RAD, 'YXZ');
 }
 
