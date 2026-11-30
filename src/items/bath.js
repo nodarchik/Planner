@@ -43,7 +43,7 @@ export const bath = {
     glbSwap(it, group(it, () => { body(it, () => { F.RB(0, 0, L, D, .30, .44, .16, M.ceramic, { seg: 6 }); F.RB(.005, .03, L - .005, D - .01, .44, .455, .15, M.ceramic, { seg: 6 }); }); F.B(.10, 0, L - .10, .01, .9, 1.06, M.brass); }), sp); },
   // floating vanity with stone top; one mirror, basin and tap per basin
   vanity(it) { const { F, L, D, sp } = framed(it), n = it.basins, at = i => n === 1 ? L / 2 : .32 + i * (L - .64) / (n - 1);
-    glbSwap(it, group(it, () => { body(it, () => { F.RB(0, .005, L, D - .04, .45, .82, .015, M.walnut); for (let i = 0; i < n; i++) F.RB(i * L / n + (i ? .0015 : .003), D - .04, (i + 1) * L / n - (i < n - 1 ? .0015 : .003), D - .02, .453, .817, .004, M.walnut); // one front per basin, 3 mm gaps F.B(0, 0, L, D, .83, .85, M.quartz);
+    glbSwap(it, group(it, () => { body(it, () => { F.RB(0, .005, L, D - .04, .45, .82, .015, M.walnut); for (let i = 0; i < n; i++) F.RB(i * L / n + (i ? .0015 : .003), D - .04, (i + 1) * L / n - (i < n - 1 ? .0015 : .003), D - .02, .453, .817, .004, M.walnut); F.B(0, 0, L, D, .83, .85, M.quartz); // one front per basin, 3 mm gaps
       for (let i = 0; i < n; i++) { const u = at(i);
         F.lathe(BASIN, u, .23, .85, M.ceramic, { sd: .85, su: 1 }); F.tube([[u, 1.1, .005], [u, 1.1, .09], [u, 1.08, .12]], .01, M.brass);
         F.pulls(D - .02, [{ kind: 'bar', u, h: .74, len: .256 }]); } });
