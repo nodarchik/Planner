@@ -260,6 +260,12 @@
      "wallFinish": {
       "type": "string"
      },
+     "wallFinishBy": {
+      "type": "object",
+      "additionalProperties": {
+       "type": "string"
+      }
+     },
      "wallFinishSkip": {
       "type": "array",
       "items": {

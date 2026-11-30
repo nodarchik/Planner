@@ -33,6 +33,11 @@ export function roomRuns(room) {
   }
   return runs;
 }
+// wallFinishBy faces: tile grid starts at the run's far corner (south end of a N-S wall, west end of an E-W wall) and at the floor
+function tileFrom(me, r) { const g = me.geometry, p = g.attributes.position, n = g.attributes.normal, uv = g.attributes.uv;
+  for (let i = 0; i < p.count; i++) { if (r.axis === 'y' ? Math.abs(n.getX(i)) < .5 : Math.abs(n.getZ(i)) < .5) continue;
+    uv.setX(i, r.axis === 'y' ? r.b - (p.getZ(i) + me.position.z) : p.getX(i) + me.position.x - r.a); }
+  uv.needsUpdate = true; }
 const cut = (a, b, gaps, min) => { const out = []; let c = a; [...gaps].sort((p, q) => p[0] - q[0]).forEach(([g1, g2]) => { if (g1 - c > min) out.push([c, Math.min(g1, b)]); c = Math.max(c, g2); }); if (b - c > min) out.push([c, b]); return out; };
 
 function buildWall(w) {
@@ -77,9 +82,11 @@ export function buildArchitecture() {
   // per room: skirting or wall cladding on every wall-backed edge
   for (const room of plan.rooms) for (const r of roomRuns(room)) {
     if (room.skirting) for (const [a, b] of cut(r.a, r.b, r.gaps, .1)) skirt(r.axis, r.at, r.inSign, a, b, [], tinted('skirting', room.trimColor));
-    if ((room.wallFinish || room.wallColor) && !(room.wallFinishSkip || []).includes(r.side)) for (const [a, b] of cut(r.a, r.b, r.gaps, .01)) {
-      const t = r.at + r.inSign * .005, m = tinted(room.wallFinish || 'wall', room.wallColor);
-      r.axis === 'x' ? B(a, Math.min(r.at, t), b, Math.max(r.at, t), .008, H, m) : B(Math.min(r.at, t), a, Math.max(r.at, t), b, .008, H, m); } }
+    const fin = room.wallFinishBy?.[r.side] || room.wallFinish;
+    if ((fin || room.wallColor) && !(room.wallFinishSkip || []).includes(r.side)) for (const [a, b] of cut(r.a, r.b, r.gaps, .01)) {
+      const t = r.at + r.inSign * .005, m = tinted(fin || 'wall', room.wallColor);
+      const me = r.axis === 'x' ? B(a, Math.min(r.at, t), b, Math.max(r.at, t), .008, H, m) : B(Math.min(r.at, t), a, Math.max(r.at, t), b, .008, H, m);
+      if (room.wallFinishBy?.[r.side]) tileFrom(me, r); } }
   // picture-frame mouldings: listed ranges per wall face, minus openings (±0.05) and items that cover the wall
   for (const w of plan.walls) for (const [side, fin] of Object.entries(w.finish || {})) { if (!fin.panels) continue;
     const axis = wallAxis(w), at = faceCoord(w.id, side), s = side === 'S' || side === 'E' ? 1 : -1;
