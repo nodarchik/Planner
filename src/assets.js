@@ -7,7 +7,7 @@ import { rebuildPT } from './pathtracer.js';
 import { markShadows } from './scene.js';
 import { fastSync } from './fast.js';
 import { disposeObject } from './dispose.js';
-import { textured } from './materials.js';
+import { M, textured } from './materials.js';
 import { chevronFromScan, replaceScannedTexture } from './textures.js';
 
 const BASE = import.meta.env.BASE_URL;
@@ -83,4 +83,10 @@ export function upgradeMaterials(registry) { if (OFF) return; const tl = new THR
         if (set === 'oak') { begin(); chevronFromScan(t.image).then(c => { registry.filter(r => r.set === 'chevron').forEach(r => { r.material.map = c; r.material.needsUpdate = true; }); replaceScannedTexture('chevron', 'map', c); }).catch(e => console.warn('chevron scan not applied', e)).finally(end); }
         end(); }, undefined, () => { console.warn(`scan ${set}_${file} not loaded; keeping the procedural map`); end(); }); } }
 }
+// photo maps without a procedural set: material key → file and metres per repeat [along, up]
+const PHOTOS = { woodTile: { file: 'woodtile_map.webp', size: [.74, 1.2] }, pulpis: { file: 'pulpis_map.webp', size: [1.2, 2.4] } };
+export function upgradePhotos() { if (OFF) return; const tl = new THREE.TextureLoader();
+  for (const [key, { file, size: [w, h] }] of Object.entries(PHOTOS)) { begin();
+    tl.load(`${BASE}assets/textures/${file}`, t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1 / w, 1 / h); t.anisotropy = 8; t.colorSpace = THREE.SRGBColorSpace; t.userData = { shared: true };
+      M[key].map = t; M[key].color.set(0xffffff); M[key].needsUpdate = true; end(); }, undefined, () => { console.warn(`photo map ${file} not loaded; keeping the flat colour`); end(); }); } }
 export function loadSkyHDR() { if (OFF) return Promise.reject(new Error('assets are disabled in this build')); begin(); return new RGBELoader().loadAsync(`${BASE}assets/hdri/sky_2k.hdr`).finally(end); }

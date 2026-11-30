@@ -22,6 +22,12 @@ Rebuild them with `node tools/fetch_assets.mjs` and `node tools/fetch_textures.m
 | `wooden_bowl_01.glb` | Wooden Bowl 01 | Oliver Harries | https://polyhaven.com/a/wooden_bowl_01 |
 | `modern_ceiling_lamp_01.glb` | Modern Ceiling Lamp 01 | James Ray Cock | https://polyhaven.com/a/modern_ceiling_lamp_01 |
 
+## Owner's tile photo
+
+`public/assets/textures/woodtile_map.webp` (material `woodTile`): the owner's wood-look tile image, warmed slightly, turned to vertical grain, three planks per repeat (0.74 × 1.20 m). Source and licence not recorded.
+
+`public/assets/textures/pulpis_map.webp` (material `pulpis`): CL KER Pulpis Beige Matt 60 × 120, cut from the owner's shop photo, rectified, lighting evened; four 60 × 120 faces per 1.2 × 2.4 m repeat. Source and licence not recorded.
+
 ## Scanned maps (`public/assets/textures/<set>_map.webp` colour, `_nor.webp`, `_rough.webp`, 1k; colour re-scaled to the procedural map's mean, none for `boucle`)
 
 | Texture set | Asset | Authors | Source |
