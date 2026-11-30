@@ -187,6 +187,13 @@ export async function buildTextures() {
       o[0] = gap ? 214 : 232 * s; o[1] = gap ? 206 : 224 * s; o[2] = gap ? 192 : 208 * s;
       o[3] = gap ? -1 : wv * .5; o[4] = gap ? .9 : .4; }); }
   await yieldToMain();
+  // glossy sand finger mosaic, fingers 2.3 x 15 cm, thin grout; one 0.30 m texture holds 13 columns x 2 rows (the scan replaces it)
+  { const f = fbm([2, 4, 8, 16]);
+    SETS.kitkat = await makeSet(512, 2, (u, v, o) => {
+      const lu = (u * 13) % 1, lv = (v * 2) % 1, gap = lu < .035 || lu > .965 || lv < .006 || lv > .994, n = f(u, v), s = .94 + .08 * n + .05 * Math.sin(Math.floor(u * 13) * 2.7);
+      o[0] = gap ? 228 : 226 * s; o[1] = gap ? 218 : 208 * s; o[2] = gap ? 198 : 178 * s;
+      o[3] = gap ? -1 : .3 * lu * (1 - lu) * 4; o[4] = gap ? .9 : .2; }); }
+  await yieldToMain();
   // wool rug
   { const a = vnoise(90), b = vnoise(180), c = fbm([4, 8]);
     SETS.wool = await makeSet(512, 7, (u, v, o) => { const h = a(u, v) * .6 + b(u, v) * .4, m = c(u, v); const s = .82 + .14 * h + .06 * m;
