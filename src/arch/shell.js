@@ -73,7 +73,7 @@ export function buildArchitecture() {
       add(new THREE.BoxGeometry(len + .02, .06, .05), tinted('frame', st.frameTint), (ax + bx) / 2, .0, (ay + by) / 2, { rotY: -ang }); }
     const c = new THREE.CurvePath(); for (let k = 0; k < 3; k++) c.add(new THREE.LineCurve3(new V3(edge[k][0], 1.05, edge[k][1]), new V3(edge[k + 1][0], 1.05, edge[k + 1][1])));
     add(new THREE.TubeGeometry(c, 120, .022, 12, false), M.steel, 0, 0, 0); }
-  for (const w of plan.walls) buildLeaves(w);
+  for (const w of plan.walls) { const n = world.children.length; buildLeaves(w); world.children.slice(n).forEach(o => { o.userData.wall = w.id; }); } // leaves pick as their wall
   // per room: skirting or wall cladding on every wall-backed edge
   for (const room of plan.rooms) for (const r of roomRuns(room)) {
     if (room.skirting) for (const [a, b] of cut(r.a, r.b, r.gaps, .1)) skirt(r.axis, r.at, r.inSign, a, b, [], tinted('skirting', room.trimColor));

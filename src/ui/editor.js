@@ -43,8 +43,9 @@ export function edit(fn, opts = {}) { pushUndo(snapshot()); redoStack.length = 0
 // like edit(), for changes that may be invalid: on any error the plan is put back and the message is returned
 export function tryEdit(fn) { const before = snapshot(); try { edit(fn); return null; } catch (e) { if (undoStack[undoStack.length - 1] === before) undoStack.pop(); try { restore(before); } catch (e2) { console.error(e2); } return String((e && e.message) || e); } }
 function restore(json) { setPlan(JSON.parse(json)); persist(); buildAll(); reselect(); }
-function undo() { if (!undoStack.length) return; redoStack.push(snapshot()); restore(undoStack.pop()); }
-function redo() { if (!redoStack.length) return; pushUndo(snapshot()); restore(redoStack.pop()); }
+let drag = null;
+function undo() { if (drag?.op || !undoStack.length) return; redoStack.push(snapshot()); restore(undoStack.pop()); }
+function redo() { if (drag?.op || !redoStack.length) return; pushUndo(snapshot()); restore(redoStack.pop()); }
 // reset every edit back to the published plan (one undo step); false when there is nothing to reset
 export function resetPlan() { if (isEmpty(diffPlan(PUBLISHED, plan))) return false; pushUndo(snapshot()); redoStack.length = 0; sel = null; restore(JSON.stringify(PUBLISHED)); return true; }
 // undo / redo up to `steps` times, or reset; returns how many steps ran and what changed
@@ -92,6 +93,14 @@ function moveWall(w, d) { const ax = wallAxis(w), [x1, y1, x2, y2] = wallRect(w)
     r.poly.forEach((p, i) => { if (mv[i]) p[k] = r2(p[k] + d); });
     const c = r.ceiling && r.ceiling.rect; if (c) for (const i of ax === 'x' ? [1, 3] : [0, 2]) if (faces.some(f => Math.abs(c[i] - f) < 1e-6)) c[i] = r2(c[i] + d); }
   w.from[k] = r2(w.from[k] + d); w.to[k] = r2(w.to[k] + d); }
+
+// the opening of wall w under plan coordinate c along it (index), or -1
+const openingAt = (w, c) => (w.openings || []).findIndex(o => typeof o.at === 'number' && c >= o.at && c <= o.at + o.w);
+// new `at` for opening o of wall w after sliding by d from at0: grid-snapped, kept inside the wall and clear of its neighbours (0.05 m)
+const opOf = (w, o) => w && (o.oid ? w.openings.find(q => q.id === o.oid) : w.openings[o.i]);
+function slideOpening(w, o, d, free, at0) { const r = wallRect(w), ax = wallAxis(w), s = ax === 'x' ? r[0] : r[1], e = ax === 'x' ? r[2] : r[3], m = .05;
+  let lo = s + m, hi = e - m - o.w; for (const q of w.openings) { if (q === o || typeof q.at !== 'number') continue; if (q.at + q.w <= at0 + 1e-6) lo = Math.max(lo, q.at + q.w + m); else if (q.at >= at0 + o.w - 1e-6) hi = Math.min(hi, q.at - m - o.w); }
+  lo = Math.min(lo, at0); hi = Math.max(hi, at0); const v = at0 + d; return r2(Math.min(hi, Math.max(lo, free ? v : Math.round(v / GRID) * GRID))); }
 
 /* ---------- panel: every field of the selected item or wall is editable ---------- */
 const SIDES = ['N', 'S', 'E', 'W'], HIDE = new Set(['id', 'type', 'look', 'finish', 'bullnose', 'exterior']);
@@ -301,12 +310,11 @@ function pickPoint(ev) {
 }
 
 /* ---------- edit mode, dragging with snapping, keyboard ---------- */
-export function setMove(on) { if (on) { state.leaveWalk?.(); if (state.photo) setPhoto(false); ensureProducts(); } state.moveMode = on; $('move').setAttribute('aria-pressed', on); bar.hidden = !on;
+export function setMove(on) { if (on) { state.leaveWalk?.(); if (state.photo) setPhoto(false); ensureProducts(); } if (!on) cancelOp(); state.moveMode = on; $('move').setAttribute('aria-pressed', on); bar.hidden = !on;
   hintEl.textContent = on ? 'Click an item or wall to edit its values · drag to move (snaps to walls, items, 5 cm; Shift = free) · drag empty space to orbit' : 'W A S D move · Drag rotate · Right-drag pan · Scroll zoom';
   if (!on) { setMeasure(false); select(null); } updateBar(); renderer.domElement.style.cursor = ''; }
 state.leaveMove = () => setMove(false);
 $('move').onclick = () => setMove(!state.moveMode);
-let drag = null;
 function snapAxis(lo, hi, d, faces, free) { if (free) return { d: r2(d), snap: null };
   let best = null, snap = null; for (const f of faces) for (const e of [lo, hi]) { const c = f - (e + d); if (Math.abs(c) < SNAP && (best === null || Math.abs(c) < Math.abs(best))) { best = c; snap = f; } }
   return best !== null ? { d: d + best, snap } : { d: Math.round((lo + d) / GRID) * GRID - lo, snap: null }; }
@@ -314,7 +322,7 @@ function overlap2d(a, b) {
   const ox = Math.min(a[2], b[2]) - Math.max(a[0], b[0]), oz = Math.min(a[3], b[3]) - Math.max(a[1], b[1]);
   return [ox, oz];
 }
-stage.addEventListener('pointerdown', ev => { if (!state.moveMode || ev.button !== 0) return;
+stage.addEventListener('pointerdown', ev => { if (!state.moveMode || ev.button !== 0 || drag) return;
   if (measureMode) { const pt = pickPoint(ev); if (!pt) return; ev.stopPropagation();
     if (!measureStart) { measureStart = pt; m0.position.copy(pt); m0.visible = true; m1.visible = false; measureLine.visible = false; measureGroup.visible = true; $('changeCount').textContent = 'Measure: click 2nd point…'; }
     else { m1.position.copy(pt); m1.visible = true; setGuideLine(measureLine, measureStart.x, measureStart.y + .01, measureStart.z, pt.x, pt.y + .01, pt.z);
@@ -323,6 +331,9 @@ stage.addEventListener('pointerdown', ev => { if (!state.moveMode || ev.button !
     state.dirty = true; return; }
   const h = pick(ev); if (!h) return;
   ev.stopPropagation(); select({ kind: h.kind, id: h.id });
+  if (h.kind === 'wall') { const w = wallOf(h.id), ax = wallAxis(w), oi = openingAt(w, ax === 'x' ? h.point.x : h.point.z);
+    if (oi >= 0) { dragPlane.set(new V3(0, 1, 0), -h.point.y); ray.ray.intersectPlane(dragPlane, hitP); // an opening slides, the wall stays
+      drag = { id: ev.pointerId, start: hitP.clone(), objs: [], op: { wall: w.id, i: oi, oid: w.openings[oi].id, ax, at: w.openings[oi].at }, built: w.openings[oi].at, d: 0, moved: false }; controls.enabled = false; renderer.domElement.setPointerCapture(ev.pointerId); renderer.domElement.style.cursor = 'grabbing'; return; } }
   const objs = objectsOf(sel), bb = new THREE.Box3(); objs.forEach(o => { if (!o.isLight) bb.expandByObject(o); });
   let mv = null, axis = null; if (h.kind === 'item') { mv = mover(itemOf(h.id)); if (!mv) return; axis = mv.axis || null; } else axis = wallAxis(wallOf(h.id)) === 'x' ? 'y' : 'x';
   // faces to snap to and solid obstacles for live collision & clearance readout
@@ -339,6 +350,10 @@ stage.addEventListener('pointerdown', ev => { if (!state.moveMode || ev.button !
   controls.enabled = false; renderer.domElement.setPointerCapture(ev.pointerId); renderer.domElement.style.cursor = 'grabbing'; }, { capture: true });
 renderer.domElement.addEventListener('pointermove', ev => {
   if (drag && ev.pointerId === drag.id) { aim(ev); if (!ray.ray.intersectPlane(dragPlane, hitP)) return;
+    if (drag.op) { const o = drag.op, w = wallOf(o.wall), q = opOf(w, o), d = o.ax === 'x' ? hitP.x - drag.start.x : hitP.z - drag.start.z; if (!q || !state.moveMode) { cancelOp(); return; }
+      if (Math.abs(d) > .02) drag.moved = true;
+      const nat = slideOpening(w, q, d, ev.shiftKey, o.at); drag.d = r2(nat - o.at); // live preview: plan only, saved on release
+      if (q.at !== nat) { q.at = nat; const d0 = drag; d0.raf ||= requestAnimationFrame(() => { if (drag === d0) { d0.raf = 0; d0.built = q.at; buildAll(); reselect(); } }); } $('selpos').textContent = `${o.wall} · ${q.id || 'opening'} ${drag.d >= 0 ? '+' : ''}${drag.d.toFixed(2)} m`; return; }
     let dx = hitP.x - drag.start.x, dy = hitP.z - drag.start.z; if (Math.hypot(dx, dy) > .02) drag.moved = true;
     const sx = drag.axis === 'y' ? { d: 0, snap: null } : snapAxis(drag.bb.min.x, drag.bb.max.x, dx, drag.fx, ev.shiftKey);
     const sz = drag.axis === 'x' ? { d: 0, snap: null } : snapAxis(drag.bb.min.z, drag.bb.max.z, dy, drag.fy, ev.shiftKey);
@@ -361,15 +376,22 @@ renderer.domElement.addEventListener('pointermove', ev => {
     const extra = hit ? ` · overlaps ${hit}` : (clearMin < 2.5 ? ` · clear ${clearMin.toFixed(2)} m` : '');
     $('selpos').textContent = `${sel.id} · moved ${dx.toFixed(2)}, ${dy.toFixed(2)} m${extra}`; return; }
   if (state.moveMode && ev.pointerType === 'mouse' && !ev.buttons) renderer.domElement.style.cursor = measureMode ? 'crosshair' : (pick(ev) ? 'grab' : ''); });
+// ends an opening drag: original `at` back in the plan (one undo step on commit), scene rebuilt if it shows another position
+function stopOp(d, commit) { drag = null; cancelAnimationFrame(d.raf); controls.enabled = true; renderer.domElement.style.cursor = measureMode ? 'crosshair' : 'grab'; try { renderer.domElement.releasePointerCapture(d.id); } catch (e) {}
+  const w = wallOf(d.op.wall), q = opOf(w, d.op); if (q) q.at = d.op.at;
+  if (commit && q && d.moved && d.d) edit(() => { q.at = r2(d.op.at + d.d); }); else if (d.built !== d.op.at) { buildAll(); reselect(); } else if (sel) renderPanel(); }
+function cancelOp() { if (drag?.op) stopOp(drag, false); }
 function endDrag(ev) { if (!drag || ev.pointerId !== drag.id) return; const d = drag; drag = null; controls.enabled = true; renderer.domElement.style.cursor = measureMode ? 'crosshair' : 'grab';
   guideX.visible = guideZ.visible = false; state.dirty = true;
   try { renderer.domElement.releasePointerCapture(ev.pointerId); } catch (e) {}
+  if (d.op) { stopOp(d, true); return; }
   const dx = r2(d.dx), dy = r2(d.dy);
   if (d.moved && (dx || dy)) { if (sel.kind === 'item') edit(() => d.mv.move(dx, dy), { item: sel.id }); else edit(() => moveWall(wallOf(sel.id), d.axis === 'x' ? dx : dy)); }
   else { d.objs.forEach((o, i) => o.position.copy(d.home[i])); boxes.forEach(b => b.material.color.setHex(sel?.kind === 'wall' ? 0xc4552f : 0x2f6fd8)); markShadows(); } }
-renderer.domElement.addEventListener('pointerup', endDrag); renderer.domElement.addEventListener('pointercancel', endDrag);
+renderer.domElement.addEventListener('pointerup', endDrag); renderer.domElement.addEventListener('pointercancel', ev => { if (drag?.op) cancelOp(); else endDrag(ev); }); addEventListener('blur', cancelOp);
 addEventListener('keydown', ev => { if (!state.moveMode || ev.isComposing || ev.keyCode === 229 || document.querySelector('dialog:modal')) return;
   if (ev.key === 'Escape' && measureMode) { ev.preventDefault(); setMeasure(false); return; }
+  if (ev.key === 'Escape' && drag?.op) { ev.preventDefault(); cancelOp(); return; }
   if (ev.key === 'Escape' && sel) { ev.preventDefault(); select(null); $('move')?.focus(); return; }
   const act = document.activeElement, tag = act?.tagName || '';
   if (/INPUT|SELECT|TEXTAREA|BUTTON|SUMMARY|A/.test(tag) || act?.isContentEditable) return;
