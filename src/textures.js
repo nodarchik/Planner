@@ -180,7 +180,7 @@ export async function buildTextures() {
       o[3] = gap ? -1 : g(u, v) * .1; o[4] = gap ? .9 : .65 + .05 * n; }); }
   await yieldToMain();
   // onyx wave relief tile 55 × 33 cm, thin grout; one 3.3 m texture holds 6 × 10 tiles (the scan replaces it; waves are horizontal bands)
-  { const f = fbm([2, 4, 8, 16]), g = vnoise(256);
+  { const f = fbm([2, 4, 8, 16]);
     SETS.onyxWave = await makeSet(1024, 2, (u, v, o) => {
       const lu = (u * 6) % 1, lv = (v * 10) % 1, gap = lu < .006 || lu > .994 || lv < .01 || lv > .99;
       const wv = Math.sin((v * 10 * 3 + Math.sin(u * 6 * 2.2) * .5) * Math.PI * 2) * .5 + .5, n = f(u, v), s = .93 + .08 * wv + .04 * n;

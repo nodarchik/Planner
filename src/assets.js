@@ -77,7 +77,7 @@ const TURN = { deck: Math.PI / 2 }; // planks of the scan run across, the proced
 export function upgradeMaterials(registry) { if (OFF) return; const tl = new THREE.TextureLoader();
   for (const [set, size] of Object.entries(SCANS)) { const [sw, sh] = [].concat(size, size); const mats = registry.filter(r => r.set === set).map(r => r.material); if (!mats.length) continue;
     for (const [file, slot] of [['map', 'map'], ['nor', 'normalMap'], ['rough', 'roughnessMap']]) { if (SLOTS[set] && !SLOTS[set].includes(file)) continue; begin();
-      tl.load(`${BASE}assets/textures/${set}_${file}.webp`, t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1 / sw, 1 / sh); t.anisotropy = 8; t.userData = { shared: true };
+      tl.load(`${BASE}assets/textures/${set}_${file}.webp`, t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1 / sw, 1 / sh); t.anisotropy = 4; t.userData = { shared: true };
         if (slot === 'map') t.colorSpace = THREE.SRGBColorSpace; if (TURN[set]) { t.center.set(.5, .5); t.rotation = TURN[set]; }
         mats.forEach(m => { m[slot] = t; m.needsUpdate = true; }); replaceScannedTexture(set, slot, t);
         if (set === 'oak') { begin(); chevronFromScan(t.image).then(c => { registry.filter(r => r.set === 'chevron').forEach(r => { r.material.map = c; r.material.needsUpdate = true; }); replaceScannedTexture('chevron', 'map', c); }).catch(e => console.warn('chevron scan not applied', e)).finally(end); }
