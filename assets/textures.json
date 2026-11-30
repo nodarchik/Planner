@@ -1,8 +1,12 @@
 {
-  "plaster": { "id": "white_plaster_02", "size": 1.0 },
-  "boucle": { "id": "wool_boucle", "size": 0.31 },
-  "linen": { "id": "rough_linen", "size": 0.27 },
-  "velvet": { "id": "velour_velvet", "size": 0.28 },
-  "micro": { "id": "smooth_concrete_floor", "size": 2.0 },
-  "wood": { "id": "oak_veneer_01", "size": 1.83 }
+  "plaster": { "id": "white_plaster_02", "size": 2.0, "avg": [241, 236, 229], "k": 0.15 },
+  "boucle": { "id": "wool_boucle", "size": 0.31, "maps": ["nor", "rough"] },
+  "linen": { "id": "rough_linen", "size": 0.27, "avg": [250, 250, 250] },
+  "velvet": { "id": "velour_velvet", "size": 0.28, "avg": [242, 242, 242], "k": 0.6 },
+  "micro": { "id": "smooth_concrete_floor", "size": 2.0, "avg": [203, 192, 180], "k": 0.3 },
+  "wood": { "id": "oak_veneer_01", "size": 1.83, "avg": [226, 226, 226], "k": 0.6 },
+  "trav": { "id": "marble_01", "size": 1.2, "avg": [230, 212, 189], "w": 1, "crop": [70, 225, 230, 210] },
+  "oak": { "id": "wood_floor", "size": 1.7, "avg": [204, 165, 122], "w": 1, "maps": ["map"] },
+  "deck": { "id": "wood_floor_deck", "size": 1.8, "avg": [160, 125, 95], "k": 0.5, "rot": 90 },
+  "wool": { "id": "polar_fleece", "size": 0.273, "avg": [235, 235, 235] }
 }

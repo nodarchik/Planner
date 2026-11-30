@@ -66,6 +66,22 @@ async function makeSet(size, strength, fn, { skipMaps = false } = {}) {
     roughnessMap: skipMaps ? flatTex(215, 215, 215, false) : tex(rgh, false),
   };
 }
+let chevronPlank;
+const CHEVRON_PW = 4 / 14;
+// chevron layout; `plank(pid, across, along, o)` paints one plank pixel
+const chevronFn = plank => (u, v, o) => {
+  const x = u * 4, c = Math.floor(x), lx = x - c, d = Math.abs(lx - .5), q = (v * 4 + d) / CHEVRON_PW, id = Math.floor(q), across = q - id;
+  const along = (((v * 4 - d) * .25) % 1 + 1) % 1, pid = (id + c * 37) % 96;
+  const gap = across < .012 || across > .988 || d < .004 || lx < .004 || lx > .996;
+  if (gap) { o[0] = 120; o[1] = 96; o[2] = 72; o[3] = -1; o[4] = .9; } else plank(pid, across, along, o); };
+// chevron colour map with the grain of a scanned oak image (one random window of the scan per plank); the layout stays procedural
+export async function chevronFromScan(img) {
+  const N = 512, c = document.createElement('canvas'); c.width = c.height = N; const cx = c.getContext('2d'); cx.drawImage(img, 0, 0, N, N); const px = cx.getImageData(0, 0, N, N).data;
+  const k = [1.05, 1.1, 1.15], fr = n => n - Math.floor(n);
+  const set = await makeSet(1024, 6, chevronFn((pid, across, along, o) => { chevronPlank(pid, across, along, o);
+    const i = ((Math.floor(fr(along * .5 + pid * .61) * N) * N) + Math.floor((fr(pid * .37) * .85 + across * .08) * N)) * 4;
+    for (let j = 0; j < 3; j++) o[j] = px[i + j] * k[j] * o.tone; }), { skipMaps: true });
+  set.map.repeat.set(1 / 2.4, 1 / 2.4); return set.map; }
 const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
 const SETS = {};
 export async function buildTextures() {
@@ -140,16 +156,28 @@ export async function buildTextures() {
   await yieldToMain();
   // light oak chevron (Hungarian point): 4 columns per tile, 45° planks meeting on each column's centre line
   { const grain = vnoise(96, 3), fine = fbm([[256, 16], [512, 32]]), tone = []; for (let i = 0; i < 96; i++) tone.push(rand());
-    const PW = 4 / 14;
-    SETS.chevron = await makeSet(1024, 6, (u, v, o) => {
-      const x = u * 4, c = Math.floor(x), lx = x - c, d = Math.abs(lx - .5), q = (v * 4 + d) / PW, id = Math.floor(q), across = q - id;
-      const along = (((v * 4 - d) * .25) % 1 + 1) % 1, pid = (id + c * 37) % 96;
+    chevronPlank = (pid, across, along, o) => {
       const g = grain(((across * .3 + pid * .173) % 1 + 1) % 1, along), f = fine(((across * .5 + pid * .29) % 1 + 1) % 1, (along * 2) % 1);
       const t = .9 + .18 * tone[pid], sh = (.86 + .22 * g + .1 * f) * t;
-      const gap = across < .012 || across > .988 || d < .004 || lx < .004 || lx > .996;
-      o[0] = gap ? 120 : 214 * sh; o[1] = gap ? 96 : 182 * sh; o[2] = gap ? 72 : 140 * sh;
-      o[3] = gap ? -1 : (g * .3 + f * .25); o[4] = gap ? .9 : .5 + .2 * (1 - g);
-    }); }
+      o[0] = 214 * sh; o[1] = 182 * sh; o[2] = 140 * sh; o[3] = g * .3 + f * .25; o[4] = .5 + .2 * (1 - g); o.tone = t; };
+    SETS.chevron = await makeSet(1024, 6, chevronFn(chevronPlank)); }
+  await yieldToMain();
+  // ceramic wall tile 60 × 120 cm with thin grout; one 1.2 m texture holds two tiles side by side
+  { const f = fbm([3, 6, 12, 24, 48]), g = vnoise(256);
+    SETS.tile = await makeSet(1024, 1.5, (u, v, o) => {
+      const lu = (u * 2) % 1, gap = lu < .004 || lu > .996 || v < .003 || v > .997;
+      const n = f(u, v), m = g(u, v), s = .96 + .04 * n + .02 * m;
+      o[0] = gap ? 196 : 234 * s; o[1] = gap ? 188 : 226 * s; o[2] = gap ? 170 : 210 * s;
+      o[3] = gap ? -1 : m * .15; o[4] = gap ? .9 : .4 + .15 * n; }); }
+  await yieldToMain();
+  // CL KER Torla Marfil Matt porcelain 60 × 120 cm: cream, cloudy, thin white veins, thin grout; a 1.2 m texture holds two tiles side by side
+  { const f = fbm([2, 4, 8, 16, 48]), w = fbm([3, 5]), g = vnoise(256), vn = vnoise(5, 3), vn2 = vnoise(9, 5);
+    SETS.marfil = await makeSet(1024, 1.2, (u, v, o) => {
+      const lu = (u * 2) % 1, gap = lu < .004 || lu > .996 || v < .003 || v > .997;
+      const n = f(u, v), cl = w(u, v) - .5, a = Math.abs(vn(u + cl * .2, v + cl * .12) - .5), b = Math.abs(vn2(u + cl * .1, v + cl * .2) - .5);
+      const vein = Math.max(a < .010 ? 1 - a / .010 : 0, b < .006 ? (1 - b / .006) * .6 : 0), s = .97 + .1 * (n - .5) + .06 * cl + .02 * g(u, v);
+      o[0] = gap ? 198 : Math.min(255, (224 * s) * (1 - vein * .3) + 255 * vein * .3); o[1] = gap ? 188 : Math.min(255, (211 * s) * (1 - vein * .3) + 255 * vein * .3); o[2] = gap ? 170 : Math.min(255, (190 * s) * (1 - vein * .3) + 250 * vein * .3);
+      o[3] = gap ? -1 : g(u, v) * .1; o[4] = gap ? .9 : .65 + .05 * n; }); }
   await yieldToMain();
   // wool rug
   { const a = vnoise(90), b = vnoise(180), c = fbm([4, 8]);
