@@ -78,6 +78,7 @@ export function buildMaterials() {
     stoneware: T('micro', .4, { color: 0xd7cbbd, normalScale: .8 }),
     stonewareDark: T('micro', .4, { color: 0x6b5a4d, normalScale: .8 }),
     solidWhite: P({ color: 0xf6f4f0, roughness: .55 }),
+    quartz: P({ color: 0xece5d8, roughness: .3, clearcoat: .15, clearcoatRoughness: .3 }), // engineered quartz, warm white
     resin: P({ color: 0xf4f2ee, roughness: .28, clearcoat: .4, clearcoatRoughness: .2 }),
     water: P({ color: 0xd8eef0, roughness: .05, clearcoat: 1, transparent: true, opacity: .45, depthWrite: false }),
     mirror: P({ color: 0xf2f2f2, metalness: 1, roughness: .015 }),
