@@ -45,6 +45,7 @@ export function enter() {
   const t = controls.target; pitch = 0; keys.clear(); joy[0] = joy[1] = 0; state.anim = null; controls.enabled = false;
   if (free(t.x, t.z)) { pos = [t.x, t.z]; face([camera.position.x, camera.position.z], pos); if (Math.hypot(pos[0] - camera.position.x, pos[1] - camera.position.z) < .3) yaw = 0; dirty = true; place(); } else teleport('entrance');
 }
+export const walkPos = () => [...pos];
 // stand at plan point (x, y) looking yaw degrees (0 = north, clockwise from above, like item rot); enters walk mode; throws if the point is not free
 export const walkError = (x, y) => (free(x, y) ? null : `walk_to (${x}, ${y}) is inside a wall or a piece of furniture, or outside every room`);
 export function walkTo(x, y, yawDeg = 0) {

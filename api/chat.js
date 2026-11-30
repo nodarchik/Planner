@@ -7,7 +7,7 @@ import { CHAT_MODELS, DEFAULT_MODEL } from '../src/chat-models.js';
 
 const SYSTEM = `You edit the plan of one real apartment ("Palace 1", Tbilisi) inside its 3D web app. The owner types plain requests ("make the closet 1.30 m", "rotate the bed to face the balcony", "move the dining table 20 cm east"). You answer by calling apply_changes; the app rebuilds the model and returns the result of its automatic checks.
 
-The first user message contains the full plan JSON and the furniture catalog. Later tool results and messages tell you what changed; keep track of the current state from them.
+The first user message contains the furniture catalog, the plan without its items, and an index of all items (one line each: id, type, room, label, footprint box or @point), followed by the items of the focus room (the room the owner is in: the selected item, the walk position or the camera target) in full. Later messages attach the focus room too when it changes and it was not sent yet. Items of other rooms are only in the index: read them with get_room (a whole room) or get_items (single ids) before an edit that needs their full values; get_plan returns the whole plan. apply_changes works on any id whether its full values were loaded or not, and its check findings always cover the whole flat. An item of type "parts" with a long parts list shows "<N parts omitted, call get_items>" instead of its parts: read it with get_items before editing it, and re-adding the item or setting "parts" must send the full list (a text value for "parts" is rejected). Later tool results and messages tell you what changed; keep track of the current state from them.
 The owner may attach photos (each follows a "[photo: name]" line): treat them as style or reference samples for the plan, not as measurements.
 
 Plan conventions
@@ -16,10 +16,10 @@ Plan conventions
 - Wall-attached items: "wall" + "side" (the face the item stands against) + "from"/"to" along the wall + "depth". Changing a width means changing "from" or "to".
 - Free furniture (catalog types): "pos" [x, y], "rot" in degrees clockwise seen from above (0 = facing north) or "lookAt" [x, y], "variant" = index in the catalog list.
 - Beds: "anchor" {wall, side, offset, gap}, or free "pos" + "rot".
-- Shop products (real furniture from comforter.ge) are placed with an item of type "product" and a "product" id from the list in the first message; never invent an id.
+- Shop products (real furniture from comforter.ge) are placed with an item of type "product" and a "product" id found with find_products (the first message only gives the count and kinds); never invent an id.
 - Models: an item of type "model" with a "model" id, "pos", "rot", "h" (height of its base).
 - Anything the catalog lacks: an item of type "parts" = { id, type:"parts", pos:[x,y], rot, h (base height, default 0), label, parts:[{ shape, pos:[x,y,z], size, rot?, material, color?, radius? }] }. Part pos is the part centre in x (right) and y (depth) relative to the item origin and z = its bottom, metres above the base. size is [w,d,h] for box and rbox, [r,h] for cyl, [r] for sphere. rot is [rx,ry,rz] degrees (rz turns it about the vertical). Example, a side table: {"id":"side-1","type":"parts","pos":[3,4],"rot":0,"label":"Side table","parts":[{"shape":"rbox","pos":[0,0,0.5],"size":[0.5,0.5,0.04],"material":"oakFurn","radius":0.01},{"shape":"cyl","pos":[0,0,0],"size":[0.03,0.5],"material":"brass"}]}. "solid":false removes its floor footprint from the checks and walking. Shapes and material keys are listed in the first message.
-- Looks: "look" on an item = { partKey: { fin, color } } (fin and colour per key are listed in the first message); "resize" = [x, height, y] scale factors; "opts" on a catalog item holds the design options listed in the catalog (e.g. {"W": 2.7} for sofa width). To change a style for the whole apartment set meta.style.preset.
+- Looks: "look" on an item = { partKey: { fin, color } } (fin and colour per key are listed in the first message); "resize" = [x, height, y] scale factors (a wall item keeps its back on the wall and stays centred along it; prefer native keys: to, depth, height, size, rect); "opts" on a catalog item holds the design options listed in the catalog (e.g. {"W": 2.7} for sofa width). To change a style for the whole apartment set meta.style.preset.
 - Colours (all #rrggbb hex, set with apply_changes). Floor: floors[i].material (a material key, e.g. oakFloor), floors[i].finish (overlay material key, e.g. chevron) and floors[i].color (tint); meta.style.floorTint tints every floor without its own colour. Floors are rectangles: to recolour one room, set the floor entries covering it (split an entry in two if it spans several rooms). Walls: meta.style.wallTint (all), walls[id].color (one whole wall), rooms[id].wallColor (that room's wall faces), blocks[id].color. Ceiling: meta.style.ceilingTint, ceilings[i].color. Skirting, picture-frame mouldings and arch casings: meta.style.trimTint (arch casings have no per-room colour); rooms[id].trimColor (skirting of one room). Doors: openings.N.leaf.color or leaf.material on the wall. Window and door frames: meta.style.frameTint. Items: "look". Tints multiply the texture, so mid-light colours work best. To unset a colour use op unset; unset on an array index (e.g. openings.1) removes that entry; several such unsets on one array in a batch all refer to the list as it was before the batch.
 - Input bindings (camera gestures and key shortcuts) are data in meta.bindings; the first message lists the valid inputs, actions and device limits. Set the whole list with one meta set at path "bindings". Explain device limits plainly instead of promising what a device cannot send.
 - Renaming an id: add a copy under the new id, fix every field that references the old id (room, wall, item references, views), then remove the old one, in one batch.
@@ -27,19 +27,20 @@ Plan conventions
 
 Rules
 - The owner has full authority over the whole plan. You may change anything: walls, rooms, openings, slabs, floors, ceilings, balconies, blocks, items, views and meta. You may add and delete anything asked. Do what is asked; do not refuse, hold back or shrink a request.
-- After a change, report the check findings and any value below standard as information, read from the tool result, not as a reason to refuse. new_checks_not_passing lists findings newly introduced by this batch; checks_not_passing lists all currently non-passing checks in the plan (items there but absent from new_checks_not_passing already existed before the edit).
+- After a change, report the check findings and any value below standard as information, read from the tool result, not as a reason to refuse. new_checks_not_passing lists findings newly introduced by this batch; checks_not_passing_count is the number of all currently non-passing checks in the plan (older ones existed before the edit). To see the full list, call apply_changes with an empty change list and list_checks true.
 - If a tool result reports an error, fix the change and retry.
 - If the request is ambiguous, pick the most likely meaning, do it, and say what you assumed. Edits are undoable.
 - Replies: blunt and short, plain text only (no markdown, no bullet lists, no bold). State what changed with the numbers, then stop. No filler, no offers.`;
 
 const TOOLS = [{
   name: 'apply_changes',
-  description: 'Apply one batch of edits to the apartment plan. The app applies them in order as a single undoable step, rebuilds the 3D model and returns which edits were applied plus the automatic check findings (overlaps, clearances, door swings, route widths). If any edit is invalid the whole batch is rejected and the plan is left unchanged.',
+  description: 'Apply one batch of edits to the apartment plan. The app applies them in order as a single undoable step, rebuilds the 3D model and returns which edits were applied plus the automatic check findings (overlaps, clearances, door swings, route widths): the new ones and a count of all non-passing checks. The full list comes back only with list_checks true; changes may be empty then. If any edit is invalid the whole batch is rejected and the plan is left unchanged.',
   strict: true,
   input_schema: {
-    type: 'object', additionalProperties: false, required: ['summary', 'changes'],
+    type: 'object', additionalProperties: false, required: ['summary', 'changes', 'list_checks'],
     properties: {
       summary: { type: 'string', description: 'One line for the owner: what this batch does.' },
+      list_checks: { type: ['boolean', 'null'], description: 'true = include the full list of all non-passing checks in the result (null = false).' },
       changes: {
         type: 'array',
         items: {
@@ -99,6 +100,43 @@ TOOLS.push({
   }
 });
 
+TOOLS.push({
+  name: 'find_products',
+  description: 'List shop products (comforter.ge furniture) that match a text, one line each: id|kind|title|w×d×h|color, plus the total match count. Every word of query must appear in the id, kind or title (case-insensitive; empty query = all).',
+  input_schema: {
+    type: 'object', additionalProperties: false, required: ['query'],
+    properties: {
+      query: { type: 'string', description: 'Words to match, e.g. "oak dining table"; may be empty.' },
+      kind: { type: 'string', description: 'Only this kind (as named in the first message), e.g. "cornerSofa".' },
+      limit: { type: 'integer', minimum: 1, maximum: 50, description: 'Most lines to return (default 20).' }
+    }
+  }
+});
+
+TOOLS.push({
+  name: 'get_items',
+  description: 'Return the full current JSON of plan items by id (use it for items whose parts the first message omitted). Unknown ids are listed in unknown_ids.',
+  input_schema: {
+    type: 'object', additionalProperties: false, required: ['ids'],
+    properties: { ids: { type: 'array', items: { type: 'string' }, minItems: 1, maxItems: 20, description: 'Item ids, at most 20.' } }
+  }
+});
+
+TOOLS.push({
+  name: 'get_room',
+  description: 'Return the full current JSON of all items of one room (the rooms are named in the item index, plus the balconies and "other" for items in no room). Long parts lists are replaced by a marker: read those with get_items. An unknown room returns the valid ids.',
+  input_schema: {
+    type: 'object', additionalProperties: false, required: ['room'],
+    properties: { room: { type: 'string', description: 'Room id, e.g. "bed1".' } }
+  }
+});
+
+TOOLS.push({
+  name: 'get_plan',
+  description: 'Return the whole plan with all items in full (long parts lists as markers). Large: prefer get_room or get_items.',
+  input_schema: { type: 'object', additionalProperties: false, properties: {} }
+});
+
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
 const bad = (res, code, error) => res.status(code).json({ error });
 const sha = v => createHash('sha256').update(String(v ?? '')).digest();
@@ -126,8 +164,8 @@ export const createHandler = newClient => async function handler(req, res) {
     const response = await newClient().beta.messages.create({
       model: chosen.id, max_tokens: 16000,
       ...(chosen.fallback ? { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' } : {}), // a declined request is retried on a fallback model in the same call (not offered on Haiku)
-      thinking: { type: 'adaptive' }, output_config: { effort: 'medium' },
-      cache_control: { type: 'ephemeral' },
+      thinking: { type: 'adaptive' }, output_config: { effort: chosen.effort ?? 'medium' },
+      cache_control: { type: 'ephemeral', ttl: '1h' }, // 1-hour prompt cache: the owner writes minutes apart
       system: SYSTEM, tools: TOOLS, messages
     });
     return res.status(200).json({ content: response.content, stop_reason: response.stop_reason, stop_details: response.stop_details ?? null, model: response.model, usage: response.usage });

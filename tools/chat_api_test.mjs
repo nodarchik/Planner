@@ -12,8 +12,9 @@ const msgs = [{ role: 'user', content: 'x' }];
 let r = await call({ messages: msgs });
 check('default model is Haiku 5.5', DEFAULT_MODEL === 'claude-haiku-5-5' && r.code === 200 && sent.model === 'claude-haiku-5-5');
 check('Haiku gets no fallback parameters', !('fallbacks' in sent) && !('betas' in sent));
-check('shared options on Haiku: adaptive thinking, medium effort, 16000 tokens, cache', sent.thinking.type === 'adaptive' && sent.output_config.effort === 'medium' && sent.max_tokens === 16000 && sent.cache_control.type === 'ephemeral');
-for (const m of CHAT_MODELS.filter(m => m.id !== DEFAULT_MODEL)) { r = await call({ messages: msgs, model: m.id }); check(m.id + ' is accepted and sent with the server-side fallback', r.code === 200 && sent.model === m.id && sent.fallbacks === 'default' && sent.betas.includes('server-side-fallback-2026-07-01')); }
+check('shared options on Haiku: adaptive thinking, low effort, 16000 tokens, cache', sent.thinking.type === 'adaptive' && sent.output_config.effort === 'low' && sent.max_tokens === 16000 && sent.cache_control.type === 'ephemeral');
+check('cache_control sent is exactly ephemeral with a 1-hour ttl', JSON.stringify(sent.cache_control) === '{"type":"ephemeral","ttl":"1h"}');
+for (const m of CHAT_MODELS.filter(m => m.id !== DEFAULT_MODEL)) { r = await call({ messages: msgs, model: m.id }); check(m.id + ' is accepted and sent with the server-side fallback and medium effort', r.code === 200 && sent.output_config.effort === 'medium' && sent.model === m.id && sent.fallbacks === 'default' && sent.betas.includes('server-side-fallback-2026-07-01')); }
 r = await call({ messages: msgs, model: 'claude-opus-4-1' }); check('unknown model gives 400 with the allowed list', r.code === 400 && CHAT_MODELS.every(m => r.json.error.includes(m.id)) && sent === null);
 r = await call({ messages: msgs, model: 5 }); check('non-string model gives 400', r.code === 400);
 r = await call({ messages: msgs, model: null }); check('null model falls to the default', r.code === 200 && sent.model === DEFAULT_MODEL);
@@ -28,4 +29,11 @@ r = await call({ messages: [{ role: 'user', content: 'x'.repeat(3_600_000) }] })
 delete process.env.ANTHROPIC_WORKSPACE_ID; check('no workspace header when ANTHROPIC_WORKSPACE_ID is unset', Object.keys(clientOptions()).length === 0);
 process.env.ANTHROPIC_WORKSPACE_ID = ' wrkspc_test '; check('workspace header is sent (trimmed) when ANTHROPIC_WORKSPACE_ID is set', clientOptions().defaultHeaders['anthropic-workspace-id'] === 'wrkspc_test');
 process.env.ANTHROPIC_WORKSPACE_ID = '  '; check('blank ANTHROPIC_WORKSPACE_ID adds no header', Object.keys(clientOptions()).length === 0);
+await call({ messages: msgs });
+const tn = sent.tools.map(t => t.name), tool = n => sent.tools.find(t => t.name === n);
+check('tools: apply_changes, set_view_state, history, find_products, get_items, get_room, get_plan', tn.join() === 'apply_changes,set_view_state,history,find_products,get_items,get_room,get_plan', tn.join());
+check('apply_changes takes list_checks (strict: required, nullable) and says so', tool('apply_changes').input_schema.required.includes('list_checks') && tool('apply_changes').input_schema.properties.list_checks.type.includes('null') && /list_checks/.test(tool('apply_changes').description));
+check('find_products and get_items schemas: required fields and limits', tool('find_products').input_schema.required.join() === 'query' && tool('find_products').input_schema.properties.limit.maximum === 50 && tool('get_items').input_schema.properties.ids.maxItems === 20);
+check('get_room needs a room, get_plan takes nothing', tool('get_room').input_schema.required.join() === 'room' && Object.keys(tool('get_plan').input_schema.properties).length === 0);
+check('system prompt names find_products, get_items and the omitted-parts rule', /find_products/.test(sent.system) && /get_items/.test(sent.system) && /omitted/.test(sent.system) && /get_room/.test(sent.system) && /index/.test(sent.system) && /checks_not_passing_count/.test(sent.system) && !/list in the first message/.test(sent.system));
 process.exit(fails ? 1 : 0);
