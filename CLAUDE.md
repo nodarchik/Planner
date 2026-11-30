@@ -51,7 +51,7 @@ The owner can make the same edits in the page (Edit plan) and paste the "Copy ch
 - Bathtub: `shape:"oval"` = freestanding oval tub (solidWhite, brass floor filler); default is the built-in box. Material key `marfil` = CL KER Torla Marfil Matt 60 × 120 tile (scan `marfil_map.webp`).
 - `resize` [x, height, y] (any built item; Size box in Edit plan): scale factors, 0.2-4; wall items keep their back on the wall and stay centred along it, footprints follow. The Size box writes native keys where the builder honours them (`to`, `depth`, `height`, bed `size`, `rect`), else `resize`.
 - `rot` (degrees clockwise from above) on a wall-attached `bathtub` turns it about its footprint centre (body, checks and walk collision follow; editor: rotate buttons / R key / `rot` field); no `rot` = as before.
-- Room `wallFinishBy` { side N/S/E/W: material key } overrides `wallFinish` on that wall of the room (bath: `E` = vanity wall in `onyxWave`, 55 × 33 cm relief tile; scan built by `tools/make_onyx_wave.py`).
+- Room `wallFinishBy` { side N/S/E/W: material key } overrides `wallFinish` on that wall of the room (bath: `E` = vanity wall in `onyxWave`, 33.3 × 55 cm portrait relief tile; its grid starts at the wall's south (N-S) or west (E-W) end and at the floor; scan built by `tools/make_onyx_wave.py` from the generated 3 x 2 tile sheet).
 - Beds: `anchor` { wall, side, offset along the wall, gap } or free `pos` + `rot`.
 - `coversWall` (margin in m) makes wall mouldings skip the item. `label` puts the item in the Furniture overlay and table (sizes are measured from what is built).
 - `parts` item (any object the catalog lacks): `pos`, `rot`, `h` (base height), `label`, `solid:false` (no floor footprint), `parts:[{shape: box|rbox|cyl|sphere, pos:[x,y,z] (x,y centre, z bottom, local, metres), size ([w,d,h] | [r,h] | [r]), rot:[rx,ry,rz] degrees, material (key of `M`), color (hex tint), radius}]`. Builder `src/items/parts.js`.
@@ -78,17 +78,18 @@ Plan coordinates `(x, y)` in metres, x → east, y → south, origin at the NW i
 
 | Room | x | y | Notes |
 |---|---|---|---|
-| Bedroom 1 | 0–2.89 (lobe to 4.59 at y 3.05–3.98) | 0–3.98 | door on east wall y 3.05–3.85; west wall: window y 1.63–2.83, balcony door y 2.84–3.61 |
-| B1 walk-in closet | 2.99–4.59 | 0–2.95 | partition x 2.89–2.99; arched entry in wall y 2.95–3.05 (opening x 3.32–4.0); sliding door |
-| Bedroom 2 | 0–5.06 | 4.08–7.13 | door on east wall y 4.89–5.79; west wall: balcony door y 4.74–5.48, window y 5.48–6.71 |
-| Bathroom | 4.69–7.07 | 0–2.77 | riser shaft x 4.98–6.29, y 0–0.48; door x 5.47–6.27 in south wall |
-| Corridor | 4.69–7.07 | 2.87–4.40 | open to hall (no arch) |
-| Hall | 5.16–8.86 | 4.40–7.13 | entrance door x 5.23–6.18 (south wall) |
-| Studio (living + kitchen) | 7.17–13.62 | 0–4.32 | arch to hall x 7.24–8.79 |
-| Office | 8.96–13.62 | 4.42–7.13 | |
-| Guest shower room | 7.06–8.86 | 7.39–9.06 | door x 7.96–8.73, opens into hall |
-| West balcony | −1.85–−0.25 | 0–7.13 | off both bedrooms |
-| East balcony (main) | 13.87–15.89 | 0–7.13 | doors y 1.69–2.48 and 4.71–5.51 |
+| Bedroom 1 | 0–2.95 (lobe to 4.85 at y 2.88–3.81) | −0.15–3.81 | door on east wall y 2.88–3.68; west wall: window y 1.63–2.83, balcony door y 2.84–3.61 |
+| B1 walk-in closet | 3.05–4.85 | −0.15–2.78 | partition x 2.95–3.05; entrance fully open (x 3.05–4.85 at y 2.78–2.88), no arch, no door |
+| Kids room (bed2) | 0–5.55 | 3.98–7.15 | door on east wall y 4.79–5.69; west wall: balcony door y 4.74–5.48, window y 5.48–6.71 |
+| Bathroom | 4.95–7.37 | −0.01–2.25 (north edge: −0.32 at x 4.95–5.27, shaft at −0.01 x 5.27–6.64, recess −0.53 at x 6.64–7.37) | door x 5.75–6.55 in south wall |
+| Corridor | 4.99–6.59 (to 5.65–6.59 at y 3.81–4.35) | 2.39–3.81 (to 4.35) | open to hall (no arch) |
+| Hall | 5.65–9.45 | 4.35–7.15 | entrance door x 5.78–6.73 (south wall) |
+| Kitchen | 7.52–9.455 | −0.15–4.21 | arch to hall x 7.71–9.26 (south wall); column x 9.21–9.70 at y −0.09–0.11 |
+| Studio (living + dining) | 9.455–14.27 | −0.15–4.21 | balcony doors on east wall y 0.89–1.69, 1.69–2.48, 2.48–3.28 |
+| Office | 9.55–14.27 | 4.40–7.15 (shaft notch x 9.84–11.47, y 6.64–7.15) | door on west wall y 4.83–5.60; east wall: balcony door y 4.71–5.51, window y 5.51–6.55 |
+| Guest shower room | 7.58–9.32 | 7.41–8.93 | door x 7.85–8.55, opens into hall |
+| West balcony | −1.80–−0.25 | −0.15–7.15 | off both bedrooms |
+| East balcony (main) | 14.52–15.97 | −0.15–7.15 | off studio and office |
 
 ## Current furniture plan (Soft classic)
 - **Bedroom 1**: bed 1.60 × 2.00, headboard on the closet partition (x 2.89), faces west to the balcony; nightstands (2.65, 0.44) and (2.65, 2.74); beauty table x 0.6–1.7 on the south wall + 0.40 m organiser x 1.72–2.12 (3 drawers, 2 open shelves, h 1.27).

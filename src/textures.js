@@ -179,11 +179,11 @@ export async function buildTextures() {
       o[0] = gap ? 198 : Math.min(255, (224 * s) * (1 - vein * .3) + 255 * vein * .3); o[1] = gap ? 188 : Math.min(255, (211 * s) * (1 - vein * .3) + 255 * vein * .3); o[2] = gap ? 170 : Math.min(255, (190 * s) * (1 - vein * .3) + 250 * vein * .3);
       o[3] = gap ? -1 : g(u, v) * .1; o[4] = gap ? .9 : .65 + .05 * n; }); }
   await yieldToMain();
-  // onyx wave relief tile 55 × 33 cm, thin grout; one 3.3 m texture holds 6 × 10 tiles (the scan replaces it; waves are horizontal bands)
+  // onyx wave relief tile 33.3 × 55 cm portrait, thin grout; one 3.3 m texture holds 10 × 6 tiles (the scan replaces it; waves are vertical bands)
   { const f = fbm([2, 4, 8, 16]);
     SETS.onyxWave = await makeSet(1024, 2, (u, v, o) => {
-      const lu = (u * 6) % 1, lv = (v * 10) % 1, gap = lu < .006 || lu > .994 || lv < .01 || lv > .99;
-      const wv = Math.sin((v * 10 * 3 + Math.sin(u * 6 * 2.2) * .5) * Math.PI * 2) * .5 + .5, n = f(u, v), s = .93 + .08 * wv + .04 * n;
+      const lu = (u * 10) % 1, lv = (v * 6) % 1, gap = lu < .006 || lu > .994 || lv < .01 || lv > .99;
+      const wv = Math.sin((u * 10 * 3 + Math.sin(v * 6 * 2.2) * .5) * Math.PI * 2) * .5 + .5, n = f(u, v), s = .93 + .08 * wv + .04 * n;
       o[0] = gap ? 214 : 232 * s; o[1] = gap ? 206 : 224 * s; o[2] = gap ? 192 : 208 * s;
       o[3] = gap ? -1 : wv * .5; o[4] = gap ? .9 : .4; }); }
   await yieldToMain();
