@@ -71,13 +71,13 @@ export function swapIn(g, id, opts = {}) {
     markShadows(); fastSync(); window.dispatchEvent(new CustomEvent('modelswap', { detail: g })); }).catch(err => { if (!OFF) console.warn(`model ${id} not loaded; keeping the placeholder`, err); });
 }
 // scanned colour (mean matched to the procedural map), normal and roughness maps for the procedural texture sets (sizes in metres per tile)
-const SCANS = { plaster: 2.0, boucle: .31, linen: .27, velvet: .28, micro: 2.0, wood: 1.83, trav: 1.2, oak: 1.7, deck: 1.8, wool: .273, marfil: 1.2 };
+const SCANS = { plaster: 2.0, boucle: .31, linen: .27, velvet: .28, micro: 2.0, wood: 1.83, trav: 1.2, oak: 1.7, deck: 1.8, wool: .273, marfil: 1.2, onyxWave: [1.1, .99] };
 const SLOTS = { boucle: ['nor', 'rough'], oak: ['map'] }; // files that exist per set (default: all three)
 const TURN = { deck: Math.PI / 2 }; // planks of the scan run across, the procedural ones along
 export function upgradeMaterials(registry) { if (OFF) return; const tl = new THREE.TextureLoader();
-  for (const [set, size] of Object.entries(SCANS)) { const mats = registry.filter(r => r.set === set).map(r => r.material); if (!mats.length) continue;
+  for (const [set, size] of Object.entries(SCANS)) { const [sw, sh] = [].concat(size, size); const mats = registry.filter(r => r.set === set).map(r => r.material); if (!mats.length) continue;
     for (const [file, slot] of [['map', 'map'], ['nor', 'normalMap'], ['rough', 'roughnessMap']]) { if (SLOTS[set] && !SLOTS[set].includes(file)) continue; begin();
-      tl.load(`${BASE}assets/textures/${set}_${file}.webp`, t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1 / size, 1 / size); t.anisotropy = 4; t.userData = { shared: true };
+      tl.load(`${BASE}assets/textures/${set}_${file}.webp`, t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1 / sw, 1 / sh); t.anisotropy = 8; t.userData = { shared: true };
         if (slot === 'map') t.colorSpace = THREE.SRGBColorSpace; if (TURN[set]) { t.center.set(.5, .5); t.rotation = TURN[set]; }
         mats.forEach(m => { m[slot] = t; m.needsUpdate = true; }); replaceScannedTexture(set, slot, t);
         if (set === 'oak') { begin(); chevronFromScan(t.image).then(c => { registry.filter(r => r.set === 'chevron').forEach(r => { r.material.map = c; r.material.needsUpdate = true; }); replaceScannedTexture('chevron', 'map', c); }).catch(e => console.warn('chevron scan not applied', e)).finally(end); }

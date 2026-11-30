@@ -77,8 +77,9 @@ export function buildArchitecture() {
   // per room: skirting or wall cladding on every wall-backed edge
   for (const room of plan.rooms) for (const r of roomRuns(room)) {
     if (room.skirting) for (const [a, b] of cut(r.a, r.b, r.gaps, .1)) skirt(r.axis, r.at, r.inSign, a, b, [], tinted('skirting', room.trimColor));
-    if ((room.wallFinish || room.wallColor) && !(room.wallFinishSkip || []).includes(r.side)) for (const [a, b] of cut(r.a, r.b, r.gaps, .01)) {
-      const t = r.at + r.inSign * .005, m = tinted(room.wallFinish || 'wall', room.wallColor);
+    const fin = room.wallFinishBy?.[r.side] || room.wallFinish;
+    if ((fin || room.wallColor) && !(room.wallFinishSkip || []).includes(r.side)) for (const [a, b] of cut(r.a, r.b, r.gaps, .01)) {
+      const t = r.at + r.inSign * .005, m = tinted(fin || 'wall', room.wallColor);
       r.axis === 'x' ? B(a, Math.min(r.at, t), b, Math.max(r.at, t), .008, H, m) : B(Math.min(r.at, t), a, Math.max(r.at, t), b, .008, H, m); } }
   // picture-frame mouldings: listed ranges per wall face, minus openings (±0.05) and items that cover the wall
   for (const w of plan.walls) for (const [side, fin] of Object.entries(w.finish || {})) { if (!fin.panels) continue;

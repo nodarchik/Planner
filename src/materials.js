@@ -42,6 +42,7 @@ export function buildMaterials() {
     micro: T('micro', 2.4, { normalScale: .4 }),
     tile: T('tile', 1.2, { normalScale: .5 }),
     marfil: T('marfil', 1.2, { normalScale: .3 }),
+    onyxWave: T('onyxWave', 3.3, { normalScale: 1 }), // onyx wave relief tile 55 x 33 cm (scan covers 2 x 3 tiles = 1.10 x 0.99 m)
     pulpis: P({ color: 0xbcac9a, roughness: .65 }), // CL KER Pulpis Beige Matt 60 x 120; flat colour until the photo map loads (and in the single-file build)
     woodTile: P({ color: 0xad7a48, roughness: .5 }), // wood-look porcelain planks; this flat colour stays until the photo map loads (and in the single-file build)
     concrete: T('micro', 3, { color: 0xd8d2c8, normalScale: .6 }),
