@@ -5,7 +5,7 @@ import { V2, V3, camera, controls, markShadows, renderer, scene, stage, state, w
 import { M } from '../materials.js';
 import { DESIGNS } from '../catalog.js';
 import { PUBLISHED, plan, setPlan, wallAxis, wallRect, frameSpec } from '../plan/plan.js';
-import { wallSpec, footprints } from '../plan/footprints.js';
+import { wallSpec, footprints, ROT_WALL } from '../plan/footprints.js';
 import { planGeom } from '../plan/geom.js';
 import { applyPatch, describe, diffPlan, isEmpty } from '../plan/patch.js';
 import { openPicker } from './picker.js';
@@ -122,6 +122,7 @@ function renderPanel() { const isItem = sel.kind === 'item', obj = isItem ? item
   if (isItem && obj.type === 'product') { if (!('rot' in obj) && !obj.lookAt) list.push({ p: ['rot'], v: 0, kind: 'num' }); if (!('color' in obj)) list.push({ p: ['color'], v: '', kind: 'color' });
     if (prod && prod.kind === 'cornerSofa' && !('chaise' in obj)) list.push({ p: ['chaise'], v: 'R', kind: 'enum', opts: ['L', 'R'] });
     if (prod && (prod.wMax || prod.dMax || prod.hMax) && !('extended' in obj)) list.push({ p: ['extended'], v: false, kind: 'bool' }); }
+  if (isItem && ROT_WALL.has(obj.type) && !('rot' in obj)) list.push({ p: ['rot'], v: 0, kind: 'num' });
   if (catalog) { if (!('variant' in obj)) list.unshift({ p: ['variant'], v: 0, kind: 'num' }); if (!('rot' in obj) && !obj.lookAt) list.push({ p: ['rot'], v: 0, kind: 'num' }); }
   if (isItem && obj.type === 'product') { const row = document.createElement('div'); row.className = 'fld'; const nm = document.createElement('span'); nm.textContent = 'product'; const bx = document.createElement('div'), t = document.createElement('b'), ch = document.createElement('button');
     t.textContent = prod ? prod.title : `unknown product ${obj.product}`; ch.type = 'button'; ch.textContent = 'Change…'; ch.id = 'prodChange'; ch.onclick = () => openPicker(id => edit(() => { obj.product = id; delete obj.label; delete obj.chaise; delete obj.extended; }, { item: obj.id })); bx.append(t, ch); row.append(nm, bx); box.appendChild(row); }
@@ -141,7 +142,7 @@ function renderPanel() { const isItem = sel.kind === 'item', obj = isItem ? item
     box.appendChild(row); }
   $('selactions').hidden = !isItem; $('selparts').textContent = '';
   if (isItem) { const g = (itemGroups.get(sel.id) || [])[0]; if (g) { renderParts(g, sel.id); renderSize(g, obj); } $('sizebox').hidden = !g;
-    $('rotL').disabled = $('rotR').disabled = !(catalog || obj.type === 'product' || (obj.type === 'bed' && obj.pos)); }
+    $('rotL').disabled = $('rotR').disabled = !(catalog || obj.type === 'product' || ROT_WALL.has(obj.type) || (obj.type === 'bed' && obj.pos)); }
   else { $('sizebox').hidden = true; renderWallControls(obj); } }
 function renderWallControls(w) {
   const openings = Array.isArray(w?.openings) ? w.openings : [];
@@ -198,7 +199,7 @@ const storeScale = (it, sc) => { if (sc.every(n => n === 1)) delete it.resize; e
 $('szReset').onclick = () => { if (sel && sel.kind === 'item' && itemOf(sel.id).resize) edit(() => { delete itemOf(sel.id).resize; }, { item: sel.id }); };
 
 /* ---------- actions ---------- */
-function rotate(deg) { if (!sel || sel.kind !== 'item') return; const it = itemOf(sel.id); if (!(DESIGNS[it.type] || it.type === 'product' || (it.type === 'bed' && it.pos))) return;
+function rotate(deg) { if (!sel || sel.kind !== 'item') return; const it = itemOf(sel.id); if (!(DESIGNS[it.type] || it.type === 'product' || ROT_WALL.has(it.type) || (it.type === 'bed' && it.pos))) return;
   edit(() => { let r = it.rot || 0; if (it.lookAt) { r = Math.round(Math.atan2(it.lookAt[0] - it.pos[0], it.lookAt[1] - it.pos[1]) * 180 / Math.PI); delete it.lookAt; } it.rot = ((r + deg) % 360 + 360) % 360; }, { item: it.id }); }
 const freshId = base => { let n = 2, id = base; while (plan.items.some(i => i.id === id)) id = `${base}-${n++}`; return id; };
 function duplicate() { if (!sel || sel.kind !== 'item') return; const src = itemOf(sel.id), it = structuredClone(src), mv = mover(it); it.id = freshId(src.id.replace(/-\d+$/, ''));

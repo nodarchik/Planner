@@ -16,6 +16,14 @@ const sq = ([x, y], s) => [x - s / 2, y - s / 2, x + s / 2, y + s / 2];
 // frame of an item attached to a wall (or an axis line), else null; G needs frameSpec
 export const wallSpec = (it, G) => (it.wall || it.axis) && Number.isFinite(it.from) && Number.isFinite(it.to) && it.type !== 'bed' ? G.frameSpec(it) : null;
 
+// wall items that may be turned about the centre of their footprint by `rot` (degrees clockwise from above): { th (three.js rotation.y), cx, cy } or null
+export const ROT_WALL = new Set(['bathtub']);
+export function wallTurn(it, G) { if (!ROT_WALL.has(it.type) || !it.rot) return null; const sp = wallSpec(it, G); if (!sp) return null;
+  const rs = it.resize || [1, 1, 1], su = rs[sp.axis === 'x' ? 0 : 2], sd = rs[sp.axis === 'x' ? 2 : 0], [x1, y1, x2, y2] = G.frameRect(sp, sp.len * (1 - su) / 2, 0, sp.len * (1 + su) / 2, sp.depth * sd);
+  const th = -it.rot * Math.PI / 180, c = Math.cos(th), sn = Math.sin(th), cx = (x1 + x2) / 2, cy = (y1 + y2) / 2, k = sp.axis === 'x' ? 1 : 0;
+  const lo = Math.min(...[[x1, y1], [x2, y1], [x2, y2], [x1, y2]].map(([x, y]) => (k ? cy - (x - cx) * sn + (y - cy) * c : cx + (x - cx) * c + (y - cy) * sn) - sp.back).map(v => v * sp.dir)), push = -lo * sp.dir; // push: shift out from the wall so the turned box's back edge stays on the wall face
+  return { th, cx, cy, sx: k ? 0 : push, sy: k ? push : 0 }; }
+
 export function footprints(plan, G) {
   const out = [], put = (it, rects, extra = {}) => out.push({ id: it.id, name: it.label || it.name || it.type, type: it.type, kind: SEATS.has(it.type) ? 'seat' : 'solid', rects, ...extra });
   const done = new Set(), dirOf = sp => sp.axis === 'x' ? [0, sp.dir] : [sp.dir, 0];
@@ -54,7 +62,9 @@ export function footprints(plan, G) {
     if (t === 'shower' && it.variant === 'strip') { const sp = G.alongRoom(it.room, it.along); out.push({ id: it.id, name: it.label || it.name, type: t, kind: 'zone', rects: [G.frameRect(sp, 0, 0, sp.len, it.width)] }); continue; }
     if (t === 'tvWall') { const sp = G.frameSpec(it), c = sp.len / 2; put(it, [G.frameRect(sp, c - .85, 0, c + .85, .44)]); continue; }
     if (it.depth !== undefined && it.from !== undefined && (it.wall || it.axis) && it.depth >= .2 && !['wallArt', 'wallPanel'].includes(t)) {
-      done.add(it.id); const sp = G.frameSpec(it), rs = it.resize || [1, 1, 1], su = rs[sp.axis === 'x' ? 0 : 2], sd = rs[sp.axis === 'x' ? 2 : 0]; out.push({ id: it.id, name: it.label || it.name || t, type: t, kind: t === 'shower' ? 'zone' : 'solid', rects: [G.frameRect(sp, sp.len * (1 - su) / 2, 0, sp.len * (1 + su) / 2, sp.depth * sd)], front: dirOf(sp), sp, doors: it.doors }); }
+      done.add(it.id); const sp = G.frameSpec(it), rs = it.resize || [1, 1, 1], su = rs[sp.axis === 'x' ? 0 : 2], sd = rs[sp.axis === 'x' ? 2 : 0]; let rect = G.frameRect(sp, sp.len * (1 - su) / 2, 0, sp.len * (1 + su) / 2, sp.depth * sd); const tn = wallTurn(it, G);
+      if (tn) { const c = Math.cos(tn.th), sn = Math.sin(tn.th); rect = bbox([[rect[0], rect[1]], [rect[2], rect[1]], [rect[2], rect[3]], [rect[0], rect[3]]].map(([x, y]) => [tn.cx + (x - tn.cx) * c + (y - tn.cy) * sn + tn.sx, tn.cy - (x - tn.cx) * sn + (y - tn.cy) * c + tn.sy])); }
+      out.push({ id: it.id, name: it.label || it.name || t, type: t, kind: t === 'shower' ? 'zone' : 'solid', rects: [rect], front: dirOf(sp), sp, doors: it.doors }); }
     // everything else (rugs, lights, curtains, wall décor, countertop appliances, niche shelves, sliding door) does not occupy floor
   }
   const byId = new Map(plan.items.map(i => [i.id, i])); // resize for the remaining types: scale about the centre of the footprint
