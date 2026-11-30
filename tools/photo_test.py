@@ -145,6 +145,10 @@ async def main():
               not await ev('__photo.on') and not await pg.is_visible('#photobar') and not await pg.is_visible('#photoImg') and
               not await ev("document.getElementById('view').disabled || document.getElementById('stage').inert") and await ev("document.getElementById('status').getAttribute('aria-live')") == 'polite')
 
+        # Esc resumes Walk; leave it and let the camera ease back before testing the orbit drag
+        check('Esc out of Photo resumes walk', await ev('__walk.on'))
+        await pg.click('#walk'); await pg.wait_for_function('!__walk.on && window.__settled', timeout=30000); await pg.wait_for_timeout(1500)
+        cam_photo = {'c': await ev('__bindings.cam')}
         # Orbit works again
         await pg.mouse.move(W / 2, H / 2)
         await pg.mouse.down()

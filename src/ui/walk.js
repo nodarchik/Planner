@@ -8,6 +8,7 @@ import { applyCut } from './toolbar.js';
 import { setMove } from './editor.js';
 
 const $ = id => document.getElementById(id), EYE = 1.6, RADIUS = .25, SPEED = 1.4, RUN = 2.5, SENS = .0022, PITCH = 1.4, HINT = 'W A S D move · Drag rotate · Right-drag pan · Scroll zoom';
+const photoBtn = $('photo'), PHOTO_LABEL = photoBtn.textContent, PHOTO_TITLE = photoBtn.title; // while walking the button reads "Take photo (P)"
 const dom = renderer.domElement, keys = new Set(), joy = [0, 0]; // joy = stick x (right), y (down), each -1..1
 let pos = [0, 0], yaw = 0, pitch = 0, prev = null, rects = [], ver = -1, dirty = false, locked = false;
 
@@ -40,10 +41,17 @@ export function step(dt) {
 
 export function enter() {
   if (state.walk) return;
-  if (state.photo) setPhoto(false); applyCut(false); setMove(false);
-  prev = { p: camera.position.clone(), t: controls.target.clone() }; state.walk = true; document.body.classList.add('walking'); $('walk').setAttribute('aria-pressed', 'true'); $('hint').textContent = 'W A S D / arrows move · Shift runs · click the view, then move the mouse to look · Esc leaves'; if (MOBILE) $('hint').textContent = 'Left stick moves · drag to look';
+  if (state.photo) { const r = state.resumeWalk; state.resumeWalk = null; setPhoto(false); state.resumeWalk = r; } applyCut(false); setMove(false);
+  prev = { p: camera.position.clone(), t: controls.target.clone() }; state.walk = true; document.body.classList.add('walking'); $('walk').setAttribute('aria-pressed', 'true'); photoBtn.textContent = 'Take photo (P)'; photoBtn.title = 'Photo render from here (P)'; $('hint').textContent = 'W A S D / arrows move · Shift runs · P photo · click the view, then move the mouse to look · Esc leaves'; if (MOBILE) $('hint').textContent = 'Left stick moves · drag to look';
   const t = controls.target; pitch = 0; keys.clear(); joy[0] = joy[1] = 0; state.anim = null; controls.enabled = false;
   if (free(t.x, t.z)) { pos = [t.x, t.z]; face([camera.position.x, camera.position.z], pos); if (Math.hypot(pos[0] - camera.position.x, pos[1] - camera.position.z) < .3) yaw = 0; dirty = true; place(); } else teleport('entrance');
+}
+// back to walking at the stored pose after a Photo taken from here
+function resume() {
+  if (state.walk) return;
+  setMove(false); state.walk = true; document.body.classList.add('walking'); $('walk').setAttribute('aria-pressed', 'true'); photoBtn.textContent = 'Take photo (P)'; photoBtn.title = 'Photo render from here (P)';
+  $('hint').textContent = MOBILE ? 'Left stick moves · drag to look' : 'W A S D / arrows move · Shift runs · P photo · click the view, then move the mouse to look · Esc leaves';
+  keys.clear(); joy[0] = joy[1] = 0; state.anim = null; controls.enabled = false; dirty = true; place();
 }
 export const walkPos = () => [...pos];
 // stand at plan point (x, y) looking yaw degrees (0 = north, clockwise from above, like item rot); enters walk mode; throws if the point is not free
@@ -53,7 +61,7 @@ export function walkTo(x, y, yawDeg = 0) {
   if (!state.walk) enter(); pos = [x, y]; yaw = -yawDeg * Math.PI / 180; pitch = 0; dirty = true; place();
 }
 export function leave(instant, keepCam = false) {
-  if (!state.walk) return; state.walk = false; document.body.classList.remove('walking'); keys.clear(); joy[0] = joy[1] = 0; controls.enabled = true; $('walk').setAttribute('aria-pressed', 'false'); if (!state.moveMode) $('hint').textContent = HINT;
+  if (!state.walk) return; state.walk = false; document.body.classList.remove('walking'); keys.clear(); joy[0] = joy[1] = 0; controls.enabled = true; photoBtn.textContent = PHOTO_LABEL; photoBtn.title = PHOTO_TITLE; $('walk').setAttribute('aria-pressed', 'false'); if (!state.moveMode) $('hint').textContent = HINT;
   if (document.pointerLockElement === dom) document.exitPointerLock();
   if (keepCam) { state.anim = null; return; }
   if (instant || matchMedia('(prefers-reduced-motion: reduce)').matches) { camera.position.copy(prev.p); controls.target.copy(prev.t); controls.update(); return; }
@@ -61,10 +69,10 @@ export function leave(instant, keepCam = false) {
 }
 
 $('walk').onclick = e => { if (state.walk) leave(); else { enter(); e.currentTarget.blur(); } };
-state.leaveWalk = keepCam => leave(true, keepCam);
+state.leaveWalk = keepCam => leave(true, keepCam); state.resumeWalk = resume;
 $('view').addEventListener('change', e => { if (state.walk) e.target.blur(); });
-addEventListener('keydown', ev => { if (!state.walk || /INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName || '')) return; if (ev.metaKey || ev.ctrlKey) { keys.clear(); return; }
-  if (ev.key === 'Escape') { leave(); $('walk').focus(); return; } if (ev.code.startsWith('Key') || ev.code.startsWith('Arrow') || ev.code.startsWith('Shift')) { keys.add(ev.code); if (ev.code.startsWith('Arrow')) ev.preventDefault(); } });
+addEventListener('keydown', ev => { if (ev.defaultPrevented || !state.walk || /INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName || '')) return; if (ev.metaKey || ev.ctrlKey) { keys.clear(); return; }
+  if (ev.key === 'Escape') { leave(); $('walk').focus(); return; } if (ev.code === 'KeyP' && !ev.altKey && !ev.repeat) { ev.preventDefault(); setPhoto(true); return; } if (ev.code.startsWith('Key') || ev.code.startsWith('Arrow') || ev.code.startsWith('Shift')) { keys.add(ev.code); if (ev.code.startsWith('Arrow')) ev.preventDefault(); } });
 addEventListener('keyup', ev => keys.delete(ev.code)); addEventListener('blur', () => keys.clear()); document.addEventListener('visibilitychange', () => keys.clear());
 const look = (dx, dy) => { yaw -= dx * SENS; pitch = Math.max(-PITCH, Math.min(PITCH, pitch - dy * SENS)); dirty = true; };
 dom.addEventListener('pointerdown', ev => { if (state.walk && ev.pointerType === 'mouse' && ev.button === 0 && !locked) { document.activeElement?.blur?.(); try { dom.requestPointerLock()?.catch?.(() => {}); } catch (e) { /* drag-look below */ } } });
@@ -83,5 +91,5 @@ stick.addEventListener('pointerup', rest); stick.addEventListener('pointercancel
 document.addEventListener('pointerlockchange', () => { const was = locked; locked = document.pointerLockElement === dom; if (was && !locked) leave(); });
 
 state.teleport = teleport; // setView teleports while walking
-window.__walk = { get on() { return state.walk; }, get pos() { return [...pos]; }, get yaw() { return yaw; }, get cam() { return camera.position.toArray(); }, setPos: (x, y) => { pos = [x, y]; dirty = true; place(); }, joy, look: (y, p = 0) => { yaw = y; pitch = p; dirty = true; place(); },
+window.__walk = { get on() { return state.walk; }, get pos() { return [...pos]; }, get yaw() { return yaw; }, get pitch() { return pitch; }, get cam() { return camera.position.toArray(); }, setPos: (x, y) => { pos = [x, y]; dirty = true; place(); }, joy, look: (y, p = 0) => { yaw = y; pitch = p; dirty = true; place(); },
   key: (code, down = true) => (down ? keys.add(code) : keys.delete(code)), step, enter, leave, teleport, free, modes: { setPhoto, applyCut, setMove } };

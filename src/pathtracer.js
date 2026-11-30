@@ -8,7 +8,7 @@ import { setFast } from './fast.js';
 const $ = id => document.getElementById(id);
 // vertical FOV in degrees for a full-frame focal length at the given aspect
 export const focalFov = (mm, aspect) => 2 * Math.atan(18 / Math.max(aspect, 1) / mm) * 180 / Math.PI;
-let ptCam = null, denoiser = null;
+let ptCam = null, denoiser = null, fromWalk = false, resumeAfter = false; // Photo started from Walk (fixed 3 m focus); walk resumes on exit unless it was a scripted still
 // push lens settings to the path tracer (focus = distance to the orbit target)
 const lens = () => {
   if (!ptCam) return;
@@ -16,7 +16,7 @@ const lens = () => {
   ptCam.zoom = camera.zoom; ptCam.filmGauge = camera.filmGauge;
   ptCam.position.copy(camera.position); ptCam.quaternion.copy(camera.quaternion); ptCam.scale.copy(camera.scale);
   ptCam.updateMatrixWorld(true); ptCam.updateProjectionMatrix();
-  ptCam.focusDistance = camera.position.distanceTo(controls.target); ptCam.fStop = state.fstop || Infinity;
+  ptCam.focusDistance = fromWalk ? 3 : camera.position.distanceTo(controls.target); ptCam.fStop = state.fstop || Infinity;
 };
 export function ptCamera() { lens(); if (state.pt) state.pt.updateCamera(); }
 
@@ -150,6 +150,8 @@ function exitPhoto() {
   photoBtn.setAttribute('aria-pressed', 'false'); statusEl.textContent = ''; statusEl.setAttribute('aria-live', 'polite');
   syncLights(); markShadows(); dispatchEvent(new Event('resize'));
   if (inBar) photoBtn.focus();
+  const back = resumeAfter; resumeAfter = fromWalk = false;
+  if (back) state.resumeWalk?.();
 }
 
 // called from main.js render loop while Photo render is actively refining samples
@@ -216,11 +218,12 @@ export async function setPhoto(on, opts = {}) {
   if (!on) { if (state.photo) exitPhoto(); return; }
   if (state.photo && !opts.headless) return;
   const myRun = ++runId;
+  fromWalk = state.walk; resumeAfter = fromWalk && !opts.headless; const walkFov = fromWalk && state.fovNow ? state.fovNow() : camera.fov;
   state.leaveWalk?.(true); state.leaveMove?.(); setFast(false);
   const prevEnabled = controls.enabled, prevDamping = controls.enableDamping;
   if (state.anim) { camera.position.copy(state.anim.to.p); controls.target.copy(state.anim.to.t); state.anim = null; }
   controls.enableDamping = false; controls.update(); controls.enabled = false;
-  const baseFov = state.fovNow ? state.fovNow() : camera.fov;
+  const baseFov = fromWalk ? walkFov : state.fovNow ? state.fovNow() : camera.fov;
   camera.fov = baseFov; camera.updateProjectionMatrix(); state.syncCeiling?.();
   snap = { pr: renderer.getPixelRatio(), size: renderer.getSize(new V2()), aspect: camera.aspect, fov: baseFov, pos: camera.position.clone(), target: controls.target.clone(), enabled: prevEnabled, damping: prevDamping, scale: state.pt?.renderScale ?? 1, bounces: state.pt?.bounces ?? DEFAULT_BOUNCES };
   state.photo = true; state.photoRendering = false; state.photoFov = baseFov;
@@ -322,6 +325,7 @@ window.__still = async ({ view, samples = 96, w = 2560, h = 1440, night = false,
 };
 
 window.__photo = {
+  get fov() { return camera.fov; },
   get on() { return state.photo; },
   get rendering() { return state.photoRendering; },
   get done() { return photoDone; },
