@@ -22,7 +22,7 @@ Rebuild them with `node tools/fetch_assets.mjs` and `node tools/fetch_textures.m
 | `wooden_bowl_01.glb` | Wooden Bowl 01 | Oliver Harries | https://polyhaven.com/a/wooden_bowl_01 |
 | `modern_ceiling_lamp_01.glb` | Modern Ceiling Lamp 01 | James Ray Cock | https://polyhaven.com/a/modern_ceiling_lamp_01 |
 
-## Scanned detail maps (`public/assets/textures/<set>_nor.webp`, `<set>_rough.webp`, 1k)
+## Scanned maps (`public/assets/textures/<set>_map.webp` colour, `_nor.webp`, `_rough.webp`, 1k; colour re-scaled to the procedural map's mean, none for `boucle`)
 
 | Texture set | Asset | Authors | Source |
 |---|---|---|---|
@@ -32,6 +32,14 @@ Rebuild them with `node tools/fetch_assets.mjs` and `node tools/fetch_textures.m
 | `velvet` | Velour Velvet | colormass, Rico Cilliers | https://polyhaven.com/a/velour_velvet |
 | `micro` | Smooth Concrete Floor | Dimitrios Savva | https://polyhaven.com/a/smooth_concrete_floor |
 | `wood` | Oak Veneer 01 | Jenelle van Heerden | https://polyhaven.com/a/oak_veneer_01 |
+| `trav` | Marble 01 | Rob Tuytel | https://polyhaven.com/a/marble_01 |
+| `oak` | Wood Floor | Dimitrios Savva | https://polyhaven.com/a/wood_floor |
+| `deck` | Wood Floor Deck | Dimitrios Savva | https://polyhaven.com/a/wood_floor_deck |
+| `wool` | Polar Fleece | colormass, Rico Cilliers | https://polyhaven.com/a/polar_fleece |
+
+## Generated bathroom models (`public/assets/bath/`)
+
+`tub.glb`, `wc.glb`, `vanity.glb`: generated with Higgsfield (Meshy v7 image-to-3D) from generated studio images / the owner's tub photo, 2026-11-30.
 
 ## Draco decoder (`public/draco/`)
 

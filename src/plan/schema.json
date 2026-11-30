@@ -787,6 +787,18 @@
      "extended": {
       "type": "boolean",
       "description": "product: build at the extended width (wMax)"
+     },
+     "glb": {
+      "type": "object",
+      "description": "bathtub, wc, vanity: replace the body with a glb model (parametric body stays as fallback)",
+      "required": ["path"],
+      "properties": {
+       "path": { "type": "string" },
+       "rot": { "type": "number" },
+       "fit": { "enum": ["box", "width"] },
+       "size": { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 },
+       "lift": { "type": "number" }
+      }
      }
     }
    }

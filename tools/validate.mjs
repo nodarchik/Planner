@@ -20,6 +20,7 @@ const comforterData = JSON.parse(fs.readFileSync('src/plan/comforter.json', 'utf
 const catalog = new Set(comforterData.products.map(p => p.id));
 for (const it of plan.items) {
   if (it.type === 'product') { if (!Number.isInteger(it.product) || !catalog.has(it.product)) errors.push(`item ${it.id}: unknown product ${JSON.stringify(it.product)} (not a furniture product in src/plan/comforter.json)`); if (!it.pos) errors.push(`item ${it.id}: product needs "pos"`); }
+  if (it.glb !== undefined) { const g = it.glb; if (!g || typeof g.path !== 'string' || !/^assets\/[\w/.-]+\.glb$/.test(g.path) || g.path.split('/').includes('..')) errors.push(`item ${it.id}: glb.path must be assets/....glb without ".."`); if (g && g.fit !== undefined && !['box', 'width'].includes(g.fit)) errors.push(`item ${it.id}: glb.fit must be "box" or "width"`); if (g && g.size !== undefined && !(Array.isArray(g.size) && g.size.length === 3 && g.size.every(v => Number.isFinite(v) && v > 0))) errors.push(`item ${it.id}: glb.size must be 3 positive numbers`); }
   for (const ref of [it.wall, it.anchor && it.anchor.wall, it.north && it.north.wall, it.west && it.west.wall]) if (ref && !solid.has(ref)) errors.push(`item ${it.id}: unknown wall "${ref}"`);
   if (it.room && !rooms.has(it.room)) errors.push(`item ${it.id}: unknown room "${it.room}"`);
   if (it.from !== undefined && it.to !== undefined && it.to <= it.from) errors.push(`item ${it.id}: "to" must be greater than "from"`);

@@ -1,0 +1,11 @@
+.sf3d
+.venv
+shots
+renders
+baseline
+dist
+dist-single
+legacy
+.env*
+**/__pycache__
+*.log

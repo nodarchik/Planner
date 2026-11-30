@@ -8,7 +8,7 @@ import { markShadows } from './scene.js';
 import { fastSync } from './fast.js';
 import { disposeObject } from './dispose.js';
 import { textured } from './materials.js';
-import { replaceScannedTexture } from './textures.js';
+import { chevronFromScan, replaceScannedTexture } from './textures.js';
 
 const BASE = import.meta.env.BASE_URL;
 const OFF = !!import.meta.env.VITE_NO_ASSETS; // single-file build: no external files, procedural fallbacks only
@@ -70,12 +70,17 @@ export function swapIn(g, id, opts = {}) {
     g.traverse(o => { if (o.isMesh) { const b = new THREE.Box3().setFromObject(o); o.userData.minY = b.min.y; o.userData.maxY = b.max.y; } });
     markShadows(); fastSync(); window.dispatchEvent(new CustomEvent('modelswap', { detail: g })); }).catch(err => { if (!OFF) console.warn(`model ${id} not loaded; keeping the placeholder`, err); });
 }
-// scanned normal + roughness maps for the procedural texture sets (sizes in metres per tile)
-const SCANS = { plaster: 1.0, boucle: .31, linen: .27, velvet: .28, micro: 2.0, wood: 1.83 };
+// scanned colour (mean matched to the procedural map), normal and roughness maps for the procedural texture sets (sizes in metres per tile)
+const SCANS = { plaster: 2.0, boucle: .31, linen: .27, velvet: .28, micro: 2.0, wood: 1.83, trav: 1.2, oak: 1.7, deck: 1.8, wool: .273, marfil: 1.2 };
+const SLOTS = { boucle: ['nor', 'rough'], oak: ['map'], marfil: ['map'] }; // files that exist per set (default: all three)
+const TURN = { deck: Math.PI / 2 }; // planks of the scan run across, the procedural ones along
 export function upgradeMaterials(registry) { if (OFF) return; const tl = new THREE.TextureLoader();
   for (const [set, size] of Object.entries(SCANS)) { const mats = registry.filter(r => r.set === set).map(r => r.material); if (!mats.length) continue;
-    for (const [file, slot] of [['nor', 'normalMap'], ['rough', 'roughnessMap']]) { begin();
+    for (const [file, slot] of [['map', 'map'], ['nor', 'normalMap'], ['rough', 'roughnessMap']]) { if (SLOTS[set] && !SLOTS[set].includes(file)) continue; begin();
       tl.load(`${BASE}assets/textures/${set}_${file}.webp`, t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1 / size, 1 / size); t.anisotropy = 4; t.userData = { shared: true };
-        mats.forEach(m => { m[slot] = t; m.needsUpdate = true; }); replaceScannedTexture(set, slot, t); end(); }, undefined, () => { console.warn(`scan ${set}_${file} not loaded; keeping the procedural map`); end(); }); } }
+        if (slot === 'map') t.colorSpace = THREE.SRGBColorSpace; if (TURN[set]) { t.center.set(.5, .5); t.rotation = TURN[set]; }
+        mats.forEach(m => { m[slot] = t; m.needsUpdate = true; }); replaceScannedTexture(set, slot, t);
+        if (set === 'oak') { begin(); chevronFromScan(t.image).then(c => { registry.filter(r => r.set === 'chevron').forEach(r => { r.material.map = c; r.material.needsUpdate = true; }); replaceScannedTexture('chevron', 'map', c); }).catch(e => console.warn('chevron scan not applied', e)).finally(end); }
+        end(); }, undefined, () => { console.warn(`scan ${set}_${file} not loaded; keeping the procedural map`); end(); }); } }
 }
 export function loadSkyHDR() { if (OFF) return Promise.reject(new Error('assets are disabled in this build')); begin(); return new RGBELoader().loadAsync(`${BASE}assets/hdri/sky_2k.hdr`).finally(end); }
