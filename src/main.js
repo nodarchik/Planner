@@ -2,7 +2,7 @@ import { Box3 } from 'three';
 import { CUT, H, MOBILE, V3, camera, controls, frame, loader, markShadows, renderer, scene, state, world } from './scene.js';
 import { buildTextures } from './textures.js';
 import { buildMaterials, textured } from './materials.js';
-import { upgradeMaterials, whenIdle } from './assets.js';
+import { upgradeMaterials, upgradePhotos, whenIdle } from './assets.js';
 import { PUBLISHED, bbox, plan, setPlan } from './plan/plan.js';
 import { ensureProducts } from './plan/products.js';
 import { buildAll, refreshOverlays } from './build.js';
@@ -36,7 +36,7 @@ async function build() {
     if (!saved) throw err; console.error('stored edits could not be built; using the published plan', err); discardBroken(); discardEdits(); setPlan(PUBLISHED); init();
     showToast('Saved edits were discarded because they could not be built. Click to close.', { id: 'discardnote', cls: 'toast-error' }); }
   loader.hidden = true; syncStart();
-  upgradeMaterials(textured); whenIdle(() => { if (hasTints()) { buildAll(); reselect(); } }); loadSky(); whenIdle(refreshOverlays); // scanned detail maps and models arrive after the first frame
+  upgradeMaterials(textured); upgradePhotos(); whenIdle(() => { if (hasTints()) { buildAll(); reselect(); } }); loadSky(); whenIdle(refreshOverlays); // scanned detail maps and models arrive after the first frame
 }
 
 window.__wallTop = () => { const b = new Box3(); let t = 0; world.updateMatrixWorld(true); world.children.forEach(o => { if (o.userData.wall) o.traverse(m => { if (m.isMesh && m.visible && m.userData.clamp) t = Math.max(t, b.setFromObject(m).max.y); }); }); return t; }; // test hook: top of the visible wall pieces the cut clamps

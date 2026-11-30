@@ -42,6 +42,8 @@ export function buildMaterials() {
     micro: T('micro', 2.4, { normalScale: .4 }),
     tile: T('tile', 1.2, { normalScale: .5 }),
     marfil: T('marfil', 1.2, { normalScale: .3 }),
+    pulpis: P({ color: 0xbcac9a, roughness: .65 }), // CL KER Pulpis Beige Matt 60 x 120; flat colour until the photo map loads (and in the single-file build)
+    woodTile: P({ color: 0xad7a48, roughness: .5 }), // wood-look porcelain planks; this flat colour stays until the photo map loads (and in the single-file build)
     concrete: T('micro', 3, { color: 0xd8d2c8, normalScale: .6 }),
     deck: T('deck', 2.0, { normalScale: .8, envMapIntensity: .5 }),
     boucle: T('boucle', .16, { color: 0xf0e9de, sheen: 1, sheenColor: 0xffffff, sheenRoughness: .7, normalScale: 1.4 }),
