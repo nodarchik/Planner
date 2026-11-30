@@ -37,11 +37,11 @@
     {"rect": [0, -0.15, 4.85, 7.13], "material": "oakFloor", "finish": "chevron"},
     {"rect": [4.85, 2.39, 7.37, 7.13], "material": "oakFloor", "finish": "chevron"},
     {"rect": [7.37, -0.15, 14.27, 7.13], "material": "oakFloor", "finish": "chevron"},
-    {"rect": [7.59, 7.31, 9.32, 8.93], "material": "micro", "top": 0.008},
+    {"rect": [7.59, 7.31, 9.32, 8.93], "material": "marfil", "top": 0.008},
     {"rect": [-1.8, -0.09, -0.25, 7.13], "material": "deck", "top": -0.02},
     {"rect": [14.52, -0.09, 15.97, 7.13], "material": "deck", "top": -0.02},
     {"rect": [6.47, -0.01, 7.37, 0.98], "material": "micro", "top": 0.012, "color": "#b9ada0"},
-    {"rect": [4.95, -0.32, 7.37, 2.39], "material": "marfil", "top": 0.008, "color": "#f6e8d0"},
+    {"rect": [4.95, -0.32, 7.37, 2.39], "material": "marfil", "top": 0.008},
     {"rect": [6.64, -0.53, 7.37, -0.01], "material": "micro", "top": 0.008, "color": "#c4b8a8"}
   ],
   "ceilings": [
@@ -62,7 +62,7 @@
     {"id": "hall", "name": "Hall", "poly": [[5.65, 4.35], [7.37, 4.35], [7.37, 4.4], [9.45, 4.4], [9.45, 7.15], [7.58, 7.15], [7.58, 7.15], [5.65, 7.15]], "skirting": true, "labelAt": [7.57, 4.98], "ceiling": {"type": "tray", "rect": [5.65, 4.4, 9.45, 7.15], "border": 0.18, "radius": 0.25}, "spots": [], "wallColor": "#D2C4B2"},
     {"id": "studio", "name": "Living + dining", "poly": [[9.455, -0.15], [14.27, -0.15], [14.27, 4.21], [9.455, 4.21]], "skirting": true, "labelAt": [12.5, 3.3], "ceiling": {"type": "tray", "rect": [9.455, -0.15, 14.27, 4.21], "border": 0.245, "radius": 0.6}, "spots": []},
     {"id": "office", "name": "Office", "poly": [[9.55, 4.4], [14.27, 4.4], [14.27, 7.15], [11.47, 7.15], [11.47, 6.64], [9.84, 6.64], [9.84, 7.15], [9.55, 7.15]], "skirting": true, "labelAt": [11.2, 4.95], "ceiling": {"type": "tray", "rect": [9.55, 4.4, 14.27, 7.15], "border": 0.3, "radius": 0.45}, "spots": []},
-    {"id": "wc", "name": "Guest shower room", "short": "WC", "poly": [[7.58, 7.41], [9.32, 7.41], [9.32, 8.93], [7.58, 8.93]], "wallFinish": "micro", "wallFinishSkip": ["N"], "labelAt": [8.46, 8.17], "spots": [], "wallColor": "#b9ada0"},
+    {"id": "wc", "name": "Guest shower room", "short": "WC", "poly": [[7.58, 7.41], [9.32, 7.41], [9.32, 8.93], [7.58, 8.93]], "wallFinish": "marfil", "wallFinishSkip": ["N"], "labelAt": [8.46, 8.17], "spots": []},
     {"id": "balconyW", "name": "West balcony", "short": "Balcony", "poly": [[-1.8, -0.09], [-0.25, -0.15], [-0.25, 7.15], [-1.8, 7.13]], "labelAt": [-1.03, 4.6], "outdoor": true, "area": 11.315},
     {"id": "balconyE", "name": "East balcony", "short": "Balcony", "poly": [[14.52, -0.15], [15.97, -0.09], [15.97, 7.13], [14.52, 7.15]], "labelAt": [15.25, 4.6], "outdoor": true, "area": 10.585},
     {"id": "kitchenArea", "name": "Kitchen", "poly": [[7.52, -0.15], [9.455, -0.15], [9.455, 4.21], [7.52, 4.21]], "skirting": true, "labelAt": [8.45, 3.3], "ceiling": {"type": "tray", "rect": [7.52, -0.15, 9.455, 4.21], "border": 0.245, "radius": 0.6}, "spots": []}
