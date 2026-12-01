@@ -80,5 +80,5 @@ export const storage = {
       const us = it.seats.map(x => x - sp.a0);
       us.forEach(u => { F.B(u - .3, .18, u + .3, .21, 1.0, 1.36, M.blackMetal); F.B(u - .28, .21, u + .28, .211, 1.02, 1.34, M.laptop, { cast: false }); F.B(u - .03, .13, u + .03, .20, .76, 1.0, M.blackMetal);
         F.B(u - .12, .08, u + .12, .25, .76, .77, M.blackMetal); F.B(u - .22, .37, u + .22, .51, .76, .775, M.carcass); });
-      lamp(...F.P(us.reduce((p, c) => p + c, 0) / us.length, .33), 1.45, 'shelfStrip', L); }); }
+      [L / 4, 3 * L / 4].forEach(u => lamp(...F.P(u, .33), 1.45, 'deskStrip', L / 2)); }); }
 };

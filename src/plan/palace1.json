@@ -22,6 +22,7 @@
         "coveStrip": {"lm": 600, "k": 2700},
         "mirrorLight": {"lm": 650, "k": 2700},
         "shelfStrip": {"lm": 300, "k": 2700},
+        "deskStrip": {"lm": 450, "k": 3500},
         "tvGlow": {"lm": 100, "k": 6500}
       }
     },
