@@ -51,6 +51,7 @@ export const bath = {
       for (let i = 0; i < (it.mirror === 'single' ? 1 : n); i++) { const [a, b] = it.mirror === 'single' ? [inset, L - inset] : [at(i) - .27, at(i) + .27]; // mirror: 'single' = one over all basins
         F.B(a, .005, b, .04, 1.15, 1.95, M.mirror); if (!sides) F.B(a - .02, .035, b + .02, .045, 1.13, 1.97, M.led, { cast: false }); }
       F.B(.02, .01, .04, D - .04, .42, .44, M.led, { cast: false });
+      if (it.underLight) F.B(.08, D - .2, L - .08, D - .17, .447, .45, M.led, { cast: false }); // night glow under the cabinet, set back from the front edge
       if (sides) [.07, L - .07].forEach((u, i) => { F.B(u - .02, .005, u + .02, .04, 1.3, 1.8, M.brass); F.B(u - .012, .04, u + .012, .046, 1.31, 1.79, M.led, { cast: false }); lamp(...F.P(u + (i ? -.25 : .25), .5), 1.55, 'mirrorBar'); });
       else lamp(...F.P(L / 2 - .005, .27), 1.6, 'mirrorLight'); }), sp); },
   basinUnit(it) { const { F, L, D, sp } = framed(it), u = L / 2 + .005;
