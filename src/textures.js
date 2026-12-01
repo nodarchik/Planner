@@ -187,6 +187,14 @@ export async function buildTextures() {
       o[0] = gap ? 219 : 233 * s; o[1] = gap ? 213 : 227 * s; o[2] = gap ? 201 : 215 * s;
       o[3] = gap ? -1 : x * .9; o[4] = gap ? .9 : .6; }); }
   await yieldToMain();
+  // light cream travertine-look porcelain 60 x 120 cm, matte, thin grout; a 1.2 m texture holds two tiles side by side (the scan replaces it)
+  { const f = fbm([2, 4, 8, 16, 48]), g = vnoise(256), vn = vnoise(6, 3);
+    SETS.travertine60 = await makeSet(1024, 1.2, (u, v, o) => {
+      const lu = (u * 2) % 1, gap = lu < .004 || lu > .996 || v < .003 || v > .997;
+      const n = f(u, v), a = Math.abs(vn(u, v * 3 % 1) - .5), vein = a < .02 ? (1 - a / .02) * .5 : 0, s = .97 + .08 * (n - .5) - .05 * vein + .02 * g(u, v);
+      o[0] = gap ? 214 : 230 * s; o[1] = gap ? 205 : 219 * s; o[2] = gap ? 188 : 198 * s;
+      o[3] = gap ? -1 : g(u, v) * .15; o[4] = gap ? .9 : .7 + .05 * n; }); }
+  await yieldToMain();
   // onyx wave relief tile 33.3 × 55 cm portrait, thin grout; one 3.3 m texture holds 10 × 6 tiles (the scan replaces it; waves are vertical bands)
   { const f = fbm([2, 4, 8, 16]);
     SETS.onyxWave = await makeSet(1024, 2, (u, v, o) => {
