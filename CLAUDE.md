@@ -52,6 +52,7 @@ The owner can make the same edits in the page (Edit plan) and paste the "Copy ch
 - `resize` [x, height, y] (any built item; Size box in Edit plan): scale factors, 0.2-4; wall items keep their back on the wall and stay centred along it, footprints follow. The Size box writes native keys where the builder honours them (`to`, `depth`, `height`, bed `size`, `rect`), else `resize`.
 - `rot` (degrees clockwise from above) on a wall-attached `bathtub` turns it about its footprint centre (body, checks and walk collision follow; editor: rotate buttons / R key / `rot` field); no `rot` = as before.
 - Room `wallFinishBy` { side N/S/E/W: material key } overrides `wallFinish` on that wall of the room (bath: `E` = vanity wall in `onyxWave`, 33.3 × 55 cm portrait relief tile; its grid starts at the wall's south (N-S) or west (E-W) end and at the floor; scan built by `tools/make_onyx_wave.py` from the generated 3 x 2 tile sheet).
+- `laundryTower` takes `height` (cabinet top; top board adds 0.02; default 2.6).
 - Beds: `anchor` { wall, side, offset along the wall, gap } or free `pos` + `rot`.
 - `coversWall` (margin in m) makes wall mouldings skip the item. `label` puts the item in the Furniture overlay and table (sizes are measured from what is built).
 - `parts` item (any object the catalog lacks): `pos`, `rot`, `h` (base height), `label`, `solid:false` (no floor footprint), `parts:[{shape: box|rbox|cyl|sphere, pos:[x,y,z] (x,y centre, z bottom, local, metres), size ([w,d,h] | [r,h] | [r]), rot:[rx,ry,rz] degrees, material (key of `M`), color (hex tint), radius}]`. Builder `src/items/parts.js`.
@@ -96,11 +97,11 @@ Plan coordinates `(x, y)` in metres, x → east, y → south, origin at (0, 0); 
 - **B1 closet**: east units depth 0.50 (x 4.35–4.85), north unit depth 0.30, west units depth 0.30 (x 3.05–3.35); drawer units under the rail, top shelf at 2.42; face-out hanging; aisle 1.00.
 - **Kids room**: king bed 1.80 × 2.00, headboard on south wall (cx 1.58), nightstands (0.30, 6.90) and (2.75, 6.90); hinged wardrobe x 4.10–5.55, y 6.55–7.15, h 2.60, 3 doors; kids desk (4.20, 4.28).
 - **Bathroom**: freestanding oval tub 1.70 × 0.70, x 4.95–5.65, y −0.01–1.69; WC x 4.95–5.50, y 1.79–2.15; walk-in shower 0.90 × 0.99 in the NE corner (x ~6.92 east of the shaft); double vanity 1.27 × 0.55, x 6.82–7.37, y 0.98–2.25.
-- **Corridor**: washer + dryer tower y 2.39–3.10 and wardrobe y 3.11–3.95 (2.60 h), both x 6.59–7.37 (depth 0.78); robot vacuum niche at (6.98, 4.18).
+- **Corridor**: washer + dryer tower y 2.39–3.10 (2.45 high, wall panel 2.45–2.80 above it on the arch-head line) and wardrobe y 3.11–3.95 (2.60 h), both x 6.59–7.37 (depth 0.78); robot vacuum niche at (6.98, 4.18); black ceiling track 0.70 m with 2 spots at x 6.29.
 - **Hall**: stone console x 9.15–9.45, y 5.48–6.28, plaster artwork and brass sconce on the east wall; entrance wardrobe 1.09 × 0.40 at (7.21, 6.95); chandelier.
 - **Kitchen**: walnut kitchen NW (north run 1.69 × 0.58, west run 1.99 × 0.58), fridge housing and oven tower on the west wall (x 7.52–8.12, y 2.43–3.64), open shelves at the arch; bar x 8.82–9.42, y 0.21–2.15 with 4 stools; track light over the bar.
-- **Studio**: product sofa (chaise R) at (12.67, 0.97); coffee table (13.10, 1.52); dining table 1.40 at (10.25, 3.66) with 4 chairs; TV wall on the south wall x 11.75–14.25.
-- **Office**: built-in desk x 11.47–14.27, y 6.47–7.15, 2 chairs; black wardrobe x 9.86–11.45, y 6.14–6.64 (h 2.80); arched plaster niche on the north wall at x ~12.82.
+- **Studio**: product sofa (chaise R) at (12.67, 0.97); coffee table (13.10, 1.52); dining table 1.40 at (10.25, 3.66) with 4 chairs; TV wall on the south wall x 11.75–14.25, LED line along the top of the panel (under the 2.64 ceiling border).
+- **Office**: built-in desk x 11.47–14.27, y 6.47–7.15, 2 chairs; black wardrobe x 9.86–11.45, y 6.14–6.64 (h 2.80); arched plaster niche on the north wall at x ~12.82; black ceiling track 3.34 m with 5 spots at y 5.59 (replaces the opal strip).
 - **Guest shower room**: shower 0.80 × 0.80 in the SW corner (x 7.58–8.38), glass wall east, fixed panel + glass door on the north side; WC on south wall x 8.68–9.04; basin 0.72 × 0.45 on east wall y 7.46–8.18.
 - **West balcony**: 2 lounge chairs (−1.03, 2.15) and (−1.03, 3.35) with side table; children's play corner at (−0.90, 6.10); planters.
 - **East balcony**: terrace sofa x 14.57–15.37, y 0.06–1.66; coffee table (15.65, 0.95); dining for 4 at (15.25, 3.60); herb garden y 6.72–7.05; 2 lounge chairs at y 5.35 and 6.30.
