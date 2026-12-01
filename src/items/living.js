@@ -13,7 +13,8 @@ export const living = {
     group(it, () => { F.B(0, 0, L, .035, 0, 2.7, M.walnut);
       const geos = []; for (let i = 0; i < n; i++) geos.push(F.geo(new THREE.CylinderGeometry(w / 2, w / 2, 2.7, 12, 1, true, -Math.PI / 2, Math.PI).translate(w / 2 + i * w, 1.35, .035)));
       merged(geos, M.walnut, { clampMesh: true });
-      F.B(-.02, 0, 0, .06, 0, 2.7, M.led, { cast: false }); F.B(L, 0, L + .02, .06, 0, 2.7, M.led, { cast: false }); });
+      F.B(-.02, 0, 0, .06, 0, 2.7, M.led, { cast: false }); F.B(L, 0, L + .02, .06, 0, 2.7, M.led, { cast: false });
+      F.B(-.02, 0, L + .02, .06, 2.62, 2.64, M.led, { cast: false }); }); // top strip sits under the 2.64 ceiling soffit
     group(it, () => { F.cab({ u1: c - .85, u2: c + .85, d0: .06, d1: .44, h1: .24, h2: .52, cols: [[1, 1], [1, 1], [1, 1]], fm: M.walnut });
       F.B(c - .8, .10, c + .8, .40, .22, .225, M.led, { cast: false }); F.B(c - .72, .06, c + .72, .09, .98, 1.8, M.blackMetal);
       F.B(c - .7, .09, c + .7, .093, 1.0, 1.78, P({ color: 0x050506, roughness: .08, clearcoat: 1, emissive: 0xffffff, emissiveMap: planar(tvTex, sp.a0 + c - .7, 1.0, 1.40, .78, flipU), emissiveIntensity: 0, nightIntensity: 1.6 }), { cast: false });
