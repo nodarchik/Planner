@@ -19,7 +19,7 @@ export const living = {
       F.B(c - .8, .10, c + .8, .40, .22, .225, M.led, { cast: false }); F.B(c - .72, .06, c + .72, .09, .98, 1.8, M.blackMetal);
       F.B(c - .7, .09, c + .7, .093, 1.0, 1.78, P({ color: 0x050506, roughness: .08, clearcoat: 1, emissive: 0xffffff, emissiveMap: planar(tvTex, sp.a0 + c - .7, 1.0, 1.40, .78, flipU), emissiveIntensity: 0, nightIntensity: 1.6 }), { cast: false });
       F.RB(c - .5, .26, c + .5, .37, .52, .58, .02, M.blackMetal); vase(...F.P(c - .71, .26), .52, .9, M.stoneware);
-      book(...F.P(c + .66, .26), .52, .22, .16, .035, M.book1, .1 + (sp.axis === 'y' ? Math.PI / 2 : 0)); lamp(...F.P(c, .52), 1.3, 'tvGlow'); lamp(...F.P(c - L / 4, .12), 2.58, 'shelfStrip', L / 2); lamp(...F.P(c + L / 4, .12), 2.58, 'shelfStrip', L / 2); }, 'TV + console'); },
+      book(...F.P(c + .66, .26), .52, .22, .16, .035, M.book1, .1 + (sp.axis === 'y' ? Math.PI / 2 : 0)); lamp(...F.P(c, .52), 1.3, 'tvGlow'); }, 'TV + console'); },
   beautyTable(it) { const { F, L, D } = framed(it);
     group(it, () => { F.RB(0, 0, L, D, .72, .75, .008, M.walnut); F.cab({ u1: .02, u2: L - .02, d1: D - .02, h1: .6, h2: .72, cols: [[1, 1], [1, 1]], fm: M.lacquerCream });
       [.06, L - .06].forEach(u => F.C(u, D - .04, .012, 0, .6, M.brass, { seg: 12 }));
