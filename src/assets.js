@@ -71,7 +71,7 @@ export function swapIn(g, id, opts = {}) {
     markShadows(); fastSync(); window.dispatchEvent(new CustomEvent('modelswap', { detail: g })); }).catch(err => { if (!OFF) console.warn(`model ${id} not loaded; keeping the placeholder`, err); });
 }
 // scanned colour (mean matched to the procedural map), normal and roughness maps for the procedural texture sets (sizes in metres per tile)
-const SCANS = { plaster: 2.0, boucle: .31, linen: .27, velvet: .28, micro: 2.0, wood: 1.83, trav: 1.2, oak: 1.7, deck: 1.8, wool: .273, marfil: 1.2, onyxWave: [.999, 1.1] };
+const SCANS = { plaster: 2.0, boucle: .31, linen: .27, velvet: .28, micro: 2.0, wood: 1.83, trav: 1.2, oak: 1.7, deck: 1.8, wool: .273, marfil: 1.2, onyxWave: [.999, 1.1], fluted: [.6, 1.2] };
 const SLOTS = { boucle: ['nor', 'rough'], oak: ['map'] }; // files that exist per set (default: all three)
 const TURN = { deck: Math.PI / 2 }; // planks of the scan run across, the procedural ones along
 export function upgradeMaterials(registry) { if (OFF) return; const tl = new THREE.TextureLoader();
