@@ -22,15 +22,15 @@ export const storage = {
     group(it, () => { F.cab({ u1: 0, u2: L, d1: D, h1: 0, h2: Ht, cols: Array.from({ length: n }, () => [1, 1]), fm: mat(it.front, 'lacquerCream') });
       F.B(0, 0, L, D, Ht, Ht + .03, M.oakFurn); }); },
   // washer below, dryer above, storage cabinet on top
-  laundryTower(it) { const { F, L, D } = framed(it);
-    group(it, () => { F.B(0, 0, .02, D, 0, 2.6, M.oakFurn); F.B(L - .02, 0, L, D, 0, 2.6, M.oakFurn); F.B(.02, 0, L - .02, D, 0, .04, M.oakFurn);
+  laundryTower(it) { const { F, L, D } = framed(it), Ht = it.height ?? 2.6;
+    group(it, () => { F.B(0, 0, .02, D, 0, Ht, M.oakFurn); F.B(L - .02, 0, L, D, 0, Ht, M.oakFurn); F.B(.02, 0, L - .02, D, 0, .04, M.oakFurn);
       [[.05, .90], [.93, 1.78]].forEach(([h1, h2], i) => { const hc = (h1 + h2) / 2 - .04;
         F.RB(.04, .02, L - .04, D - .03, h1, h2, .02, M.ceramic);
         F.B(.08, D - .03, L - .08, D - .022, h2 - .11, h2 - .03, M.blackGlass, { cast: false }); F.B(L - .24, D - .023, L - .12, D - .021, h2 - .09, h2 - .05, M.display, { cast: false });
         F.add(new THREE.TorusGeometry(.17, .028, 14, 48), M.steel, L / 2, hc, D - .022, { uv: false, rotY: F.face });
         F.add(new THREE.CircleGeometry(.16, 48), i ? M.glassTint : M.blackGlass, L / 2, hc, D - .021, { uv: false, rotY: F.face, cast: false }); });
       F.B(.02, 0, L - .02, D, 1.80, 1.83, M.oakFurn);
-      F.cab({ u1: .03, u2: L - .03, d1: D - .02, h1: 1.84, h2: 2.6, cols: [[1, 1], [1, 1]], fm: M.lacquerCream }); F.B(.02, 0, L - .02, D, 2.6, 2.62, M.oakFurn); }); },
+      F.cab({ u1: .03, u2: L - .03, d1: D - .02, h1: 1.84, h2: Ht, cols: [[1, 1], [1, 1]], fm: M.lacquerCream }); F.B(.02, 0, L - .02, D, Ht, Ht + .02, M.oakFurn); }); },
   // open hanging and shelving along three sides of a room: north = end unit, east = hanging bays, west = shallow shelves
   walkInCloset(it) { const [x1, y1, x2, y2] = bbox(roomById(it.room).poly), D = it.unitDepth, W = x2 - x1, len = y2 - y1, sd = it.sides, oak = M.oakFurn;
     for (const k of Object.keys(sd)) if (!['east', 'north', 'west'].includes(k)) throw new Error(`walkInCloset: side "${k}" is not supported (use east, north, west)`);
