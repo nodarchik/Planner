@@ -93,7 +93,7 @@
     {"id": "w-office-west", "from": [9.45, 4.4], "to": [9.45, 7.15], "t": 0.1, "grow": "E", "openings": [{"id": "door-office", "type": "door", "at": 4.83, "w": 0.77, "leaf": {"hinge": "start", "swing": "E", "open": 0, "material": "wall", "color": "#D2C4B2"}}]},
     {"id": "w-closet", "from": [2.95, -0.15], "to": [2.95, 2.88], "t": 0.1, "grow": "E"},
     {"id": "w-south-e", "from": [9.45, 7.15], "to": [14.52, 7.15], "t": 0.26, "grow": "S", "exterior": true},
-    {"id": "w-wc-north", "from": [7.58, 7.15], "to": [9.45, 7.15], "t": 0.26, "grow": "S", "openings": [{"id": "door-wc", "type": "door", "at": 7.85, "w": 0.7, "leaf": {"hinge": "start", "swing": "S", "open": 0, "material": "wall", "color": "#D2C4B2"}}]}
+    {"id": "w-wc-north", "from": [7.58, 7.15], "to": [9.45, 7.15], "t": 0.26, "grow": "S", "openings": [{"id": "door-wc", "type": "door", "at": 7.85, "w": 0.7, "leaf": {"hinge": "start", "swing": "N", "open": 0, "material": "wall", "color": "#D2C4B2"}}]}
   ],
   "blocks": [
     {"id": "blk-column", "name": "Column", "rect": [9.21, -0.09, 9.7, 0.11], "bullnose": ["SW", "SE"]},
