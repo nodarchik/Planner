@@ -168,7 +168,6 @@
     {"id": "desk-office", "type": "builtInDesk", "name": "Built-in desk", "label": "Built-in desk (wall to wall)", "wall": "w-south-e", "side": "N", "depth": 0.68, "seats": [12.32, 13.42], "from": 11.47, "to": 14.27, "look": {"oakFurn": {"fin": "Black oak", "color": "#3a2a1f"}, "stoneware": {"fin": "Travertine", "color": "#d8cfc4"}, "blackMetal": {"fin": "Black", "color": "#1a1918"}}},
     {"id": "deskchair-office-1", "type": "deskchair", "variant": 0, "pos": [12.32, 6.5], "rot": 180, "look": {"boucleOat": {"fin": "Velvet", "color": "#CDBBA0"}}},
     {"id": "deskchair-office-2", "type": "deskchair", "variant": 0, "pos": [13.42, 6.5], "rot": 180, "look": {"boucleOat": {"fin": "Velvet", "color": "#CDBBA0"}}},
-    {"id": "floorlamp-office", "type": "floorlamp", "variant": 0, "pos": [10.89, 5.06], "look": {"blackMetal": {"fin": "Black", "color": "#1a1918"}, "brass": {"fin": "Black", "color": "#1a1918"}}},
     {"id": "plant-snake", "type": "planter", "name": "Snake plant", "pos": [-1, 0.26], "plant": "snake", "scale": 0.8, "model": "potted_plant_02"},
     {"id": "succulent-office", "type": "model", "model": "potted_plant_04", "pos": [12.92, 6.72], "h": 0.76},
     {"id": "vase-bath", "type": "model", "model": "ceramic_vase_03", "pos": [7.2, 1.62], "h": 0.85},
