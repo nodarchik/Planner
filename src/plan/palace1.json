@@ -97,7 +97,7 @@
   ],
   "blocks": [
     {"id": "blk-column", "name": "Column", "rect": [9.21, -0.09, 9.7, 0.11], "bullnose": ["SW", "SE"]},
-    {"id": "blk-shaft", "name": "Office shaft", "rect": [9.84, 6.64, 11.47, 7.13], "bullnose": ["NW", "NE"]}
+    {"id": "blk-shaft", "name": "Office shaft", "rect": [9.84, 6.64, 11.47, 7.13], "bullnose": ["NE"]}
   ],
   "items": [
     {"id": "curtain-b1-n", "type": "curtain", "wall": "w-west", "side": "E", "offset": 0.1, "from": 1.25, "to": 1.6},
