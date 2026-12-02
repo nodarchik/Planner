@@ -4,6 +4,7 @@ from playwright.async_api import async_playwright
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from launch import launch
 PK = 'palace1-plan-patch-v1'
+PUBW = next(i for i in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src/plan/palace1.json')))['items'] if i['id'] == 'wardrobe-b2')['to']
 async def until(cond, limit=15):   # poll instead of a fixed sleep: loaded machines make the debounce + rebuild slow
     for _ in range(int(limit / .2)):
         r = cond(); r = await r if asyncio.iscoroutine(r) else r
@@ -36,7 +37,7 @@ async def main():
         setw = lambda v: "__editor.edit(() => { __editor.plan.items.find(i => i.id === 'wardrobe-b2').to = %s; }, { item: 'wardrobe-b2' })" % v
         focus = "document.dispatchEvent(new Event('visibilitychange'))"
         noted = "document.body.textContent.includes('Updated from another session')"
-        a = await page(); check('empty server: plan is the published one', await a.evaluate(wd) == 5.06 and store['rev'] == 0 and not puts)
+        a = await page(); check('empty server: plan is the published one', await a.evaluate(wd) == PUBW and store['rev'] == 0 and not puts)
         for v in (4.5, 4.55, 4.6): await a.evaluate(setw(v))
         await until(lambda: store['rev'] == 1)
         check('quick edits give one PUT', len(puts) == 1 and puts[0]['rev'] == 0 and store['rev'] == 1, len(puts))
@@ -66,7 +67,7 @@ async def main():
         dlg = []; a.on('dialog', lambda d: (dlg.append(d.message), asyncio.ensure_future(d.accept())))
         await a.evaluate("document.getElementById('resetPlan').click()"); await until(lambda: puts and puts[-1]['patch'] is None)
         check('discard asks about all devices', len(dlg) == 1 and 'all devices' in dlg[0], dlg)
-        check('discard sends patch null', puts[-1]['patch'] is None and store['patch'] is None and await a.evaluate(wd) == 5.06)
+        check('discard sends patch null', puts[-1]['patch'] is None and store['patch'] is None and await a.evaluate(wd) == PUBW)
         await a.context.close()
         store.update(rev=0, patch=None, base=None); puts.clear()
         c = await page(seed=patch1); await until(lambda: len(puts) == 1)
@@ -151,7 +152,7 @@ async def main():
         await turn(q, setit(4.4)); check('second assistant batch is saved', len(puts) == 2 and '4.4' in json.dumps(store['patch']), len(puts))
         await turn(q, ("history", {"action": "undo"})); check('assistant undo is saved', len(puts) == 3 and '4.5' in json.dumps(store['patch']) and '4.4' not in json.dumps(store['patch']), len(puts))
         await turn(q, ("history", {"action": "reset"}))
-        check('assistant reset sends patch null without a dialog', len(puts) == 4 and puts[-1]['patch'] is None and store['patch'] is None and not dlg2 and await q.evaluate(wd) == 5.06, (len(puts), dlg2))
+        check('assistant reset sends patch null without a dialog', len(puts) == 4 and puts[-1]['patch'] is None and store['patch'] is None and not dlg2 and await q.evaluate(wd) == PUBW, (len(puts), dlg2))
         await q.context.close()
         # a server patch with the new fields loads and builds in a fresh browser
         ref = await page(); floors = await ref.evaluate("structuredClone(__editor.plan.floors)"); meta = await ref.evaluate("structuredClone(__editor.plan.meta)"); await ref.context.close()
