@@ -33,7 +33,7 @@ async def main():
         # walls and windows stop the body at its radius
         await ev('__walk.setPos(1.2, 2.2)'); x, y = await go(-1.0, 2.2); check('window stops at radius', abs(x - 0.25) < .03, (x, y))
         plan = await ev('JSON.parse(JSON.stringify(__editor.plan))'); W = {w['id']: w for w in plan['walls']}  # coordinates below come from the plan
-        wn = W['w-wc-north']; wx = (wn['openings'][0]['at'] + wn['openings'][0]['w'] + wn['to'][0]) / 2; wy = wn['from'][1]  # wall piece east of the wc door
+        wx = 3.5; wy = W['w-south']['from'][1]  # south wall of the kids room, between nightstand and wardrobe
         await ev(f'__walk.setPos({wx}, {wy - 1})'); x, y = await go(wx, wy + .8); check('wall stops at radius', abs(y - (wy - .25)) < .03, (x, y))
         await ev('__walk.setPos(5.7, 6.4)'); x, y = await go(5.7, 10.0); check('entrance door leads nowhere: stops at the wall', 7.0 < y < 7.5, (x, y))
         # hall -> corridor -> bedroom 1 through the doors

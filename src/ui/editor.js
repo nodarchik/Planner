@@ -7,7 +7,8 @@ import { DESIGNS } from '../catalog.js';
 import { PUBLISHED, plan, setPlan, wallAxis, wallRect, frameSpec } from '../plan/plan.js';
 import { wallSpec, footprints, ROT_WALL } from '../plan/footprints.js';
 import { planGeom } from '../plan/geom.js';
-import { applyPatch, describe, diffPlan, isEmpty } from '../plan/patch.js';
+import { applyPatch, baseOf, describe, diffPlan, dropStale, isEmpty } from '../plan/patch.js';
+import { showToast } from './toast.js';
 import { openPicker } from './picker.js';
 import { PRODUCTS, ensureProducts } from '../plan/products.js';
 import { HEX } from '../tint.js';
@@ -18,7 +19,7 @@ import { renderParts } from './style.js';
 import { validateBindings } from './bindings.js';
 import { active as syncActive, save as syncSave, setApplier } from '../plan/sync.js';
 
-const PKEY = 'palace1-plan-patch-v1', VKEY = 'palace1-plan-variants-v1', GRID = .05, SNAP = .08;
+const PKEY = 'palace1-plan-patch-v1', BKEY = 'palace1-plan-base-v1', VKEY = 'palace1-plan-variants-v1', GRID = .05, SNAP = .08;
 try { Object.keys(localStorage).filter(k => /^palace1-(pos|style-v2|types|layout)/.test(k)).forEach(k => localStorage.removeItem(k)); } catch (e) {}
 const $ = id => document.getElementById(id), selPanel = $('selpanel'), hintEl = $('hint'), bar = $('editbar');
 const undoStack = [], redoStack = [], snapshot = () => JSON.stringify(plan);
@@ -28,11 +29,17 @@ const r2 = v => Math.round(v * 100) / 100;
 
 /* ---------- persistence, undo, redo ---------- */
 export function hasEdits() { try { return localStorage.getItem(PKEY) !== null; } catch (e) { return false; } }
-export function loadEdits() { const raw = localStorage.getItem(PKEY); if (raw) setPlan(applyPatch(PUBLISHED, JSON.parse(raw))); } // throws when the saved patch cannot be applied; main.js recovers
-export function discardEdits() { try { localStorage.removeItem(PKEY); } catch (e) {} }
-function persist() { let p; try { p = diffPlan(PUBLISHED, plan); if (isEmpty(p)) { p = null; localStorage.removeItem(PKEY); } else localStorage.setItem(PKEY, JSON.stringify(p)); } catch (e) {} if (p !== undefined) syncSave(p); updateBar(); }
+export function loadEdits() { const raw = localStorage.getItem(PKEY); if (!raw) return; let patch = JSON.parse(raw), base = null; try { base = JSON.parse(localStorage.getItem(BKEY)); } catch (e) {}
+  let dropped = 0; if (base) { ({ patch, dropped } = dropStale(PUBLISHED, patch, base)); if (dropped) try { saveLocal(patch); } catch (e) {} }
+  setPlan(applyPatch(PUBLISHED, patch)); // throws when the saved patch cannot be applied; main.js recovers
+  if (dropped) { syncSave(isEmpty(patch) ? null : patch); showToast(`Plan file changed: ${dropped} saved edit${dropped > 1 ? 's' : ''} on this device ${dropped > 1 ? 'were' : 'was'} dropped.`, { id: 'stalenote' }); }
+  else if (!base) { const n = describe(PUBLISHED, plan).length; if (n) showToast(`${n} saved edit${n > 1 ? 's' : ''} on this device override${n > 1 ? '' : 's'} the plan file. Edit plan → Reset to published drops ${n > 1 ? 'them' : 'it'}.`, { id: 'legacynote' }); } }
+export function discardEdits() { try { localStorage.removeItem(PKEY); localStorage.removeItem(BKEY); } catch (e) {} }
+// the patch and the published values it replaced, stored together
+function saveLocal(p) { if (isEmpty(p)) discardEdits(); else { localStorage.setItem(PKEY, JSON.stringify(p)); localStorage.setItem(BKEY, JSON.stringify(baseOf(PUBLISHED, p))); } }
+function persist() { let p; try { p = diffPlan(PUBLISHED, plan); if (isEmpty(p)) p = null; saveLocal(p || {}); } catch (e) {} if (p !== undefined) syncSave(p); updateBar(); }
 // edits from another session (sync.js): replaces the plan without a new save; false = the patch could not be built and the plan is unchanged
-setApplier(patch => { const before = snapshot(); try { undoStack.length = redoStack.length = 0; setPlan(applyPatch(PUBLISHED, patch || {})); buildAll(); try { patch ? localStorage.setItem(PKEY, JSON.stringify(patch)) : localStorage.removeItem(PKEY); } catch (e) {} reselect(); updateBar(); return true; } catch (e) { console.error(e); try { setPlan(JSON.parse(before)); buildAll(); reselect(); } catch (e2) { console.error(e2); } return false; } });
+setApplier(patch => { const before = snapshot(); try { undoStack.length = redoStack.length = 0; setPlan(applyPatch(PUBLISHED, patch || {})); buildAll(); try { patch ? localStorage.setItem(PKEY, JSON.stringify(patch)) : localStorage.removeItem(PKEY); localStorage.removeItem(BKEY); } catch (e) {} reselect(); updateBar(); return true; } catch (e) { console.error(e); try { setPlan(JSON.parse(before)); buildAll(); reselect(); } catch (e2) { console.error(e2); } return false; } });
 function updateBar() { const n = describe(PUBLISHED, plan).length; $('changeCount').textContent = n ? `${n} change${n > 1 ? 's' : ''} vs published` : 'no changes';
   $('undoBtn').disabled = !undoStack.length; $('redoBtn').disabled = !redoStack.length;
   if ($('chatundo')) $('chatundo').disabled = !undoStack.length; }

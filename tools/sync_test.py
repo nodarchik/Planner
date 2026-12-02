@@ -4,6 +4,7 @@ from playwright.async_api import async_playwright
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from launch import launch
 PK = 'palace1-plan-patch-v1'
+PUBW = next(i for i in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src/plan/palace1.json')))['items'] if i['id'] == 'wardrobe-b2')['to']
 async def until(cond, limit=15):   # poll instead of a fixed sleep: loaded machines make the debounce + rebuild slow
     for _ in range(int(limit / .2)):
         r = cond(); r = await r if asyncio.iscoroutine(r) else r
@@ -36,7 +37,7 @@ async def main():
         setw = lambda v: "__editor.edit(() => { __editor.plan.items.find(i => i.id === 'wardrobe-b2').to = %s; }, { item: 'wardrobe-b2' })" % v
         focus = "document.dispatchEvent(new Event('visibilitychange'))"
         noted = "document.body.textContent.includes('Updated from another session')"
-        a = await page(); check('empty server: plan is the published one', await a.evaluate(wd) == 5.06 and store['rev'] == 0 and not puts)
+        a = await page(); check('empty server: plan is the published one', await a.evaluate(wd) == PUBW and store['rev'] == 0 and not puts)
         for v in (4.5, 4.55, 4.6): await a.evaluate(setw(v))
         await until(lambda: store['rev'] == 1)
         check('quick edits give one PUT', len(puts) == 1 and puts[0]['rev'] == 0 and store['rev'] == 1, len(puts))
@@ -66,7 +67,7 @@ async def main():
         dlg = []; a.on('dialog', lambda d: (dlg.append(d.message), asyncio.ensure_future(d.accept())))
         await a.evaluate("document.getElementById('resetPlan').click()"); await until(lambda: puts and puts[-1]['patch'] is None)
         check('discard asks about all devices', len(dlg) == 1 and 'all devices' in dlg[0], dlg)
-        check('discard sends patch null', puts[-1]['patch'] is None and store['patch'] is None and await a.evaluate(wd) == 5.06)
+        check('discard sends patch null', puts[-1]['patch'] is None and store['patch'] is None and await a.evaluate(wd) == PUBW)
         await a.context.close()
         store.update(rev=0, patch=None, base=None); puts.clear()
         c = await page(seed=patch1); await until(lambda: len(puts) == 1)
@@ -151,7 +152,7 @@ async def main():
         await turn(q, setit(4.4)); check('second assistant batch is saved', len(puts) == 2 and '4.4' in json.dumps(store['patch']), len(puts))
         await turn(q, ("history", {"action": "undo"})); check('assistant undo is saved', len(puts) == 3 and '4.5' in json.dumps(store['patch']) and '4.4' not in json.dumps(store['patch']), len(puts))
         await turn(q, ("history", {"action": "reset"}))
-        check('assistant reset sends patch null without a dialog', len(puts) == 4 and puts[-1]['patch'] is None and store['patch'] is None and not dlg2 and await q.evaluate(wd) == 5.06, (len(puts), dlg2))
+        check('assistant reset sends patch null without a dialog', len(puts) == 4 and puts[-1]['patch'] is None and store['patch'] is None and not dlg2 and await q.evaluate(wd) == PUBW, (len(puts), dlg2))
         await q.context.close()
         # a server patch with the new fields loads and builds in a fresh browser
         ref = await page(); floors = await ref.evaluate("structuredClone(__editor.plan.floors)"); meta = await ref.evaluate("structuredClone(__editor.plan.meta)"); await ref.context.close()
@@ -160,6 +161,20 @@ async def main():
         r2 = await page(); await r2.wait_for_timeout(1500)
         check('server patch with parts, floor colour, wallColor and ceiling builds', await r2.evaluate("__editor.plan.items.some(i => i.id === 'tp1') && __editor.plan.floors[0].color === '#8a8a8a' && __editor.plan.rooms.find(r => r.id === 'bed1').wallColor === '#a0c0a0' && __editor.plan.meta.ceiling === 3.2") and not puts and len(errs) == ne and not await r2.evaluate("document.body.textContent.includes('discarded')"), errs[ne:ne + 3])
         await r2.context.close()
+        # the local base survives a load when the local patch equals the server patch; a replaced local patch loses it
+        BK = 'palace1-plan-base-v1'; pubw = PUBW
+        pw = lambda v: {"items": {"set": {"wardrobe-b2": {"to": v}}, "unset": {}, "add": [], "remove": []}}; bw = json.dumps({"items": {"wardrobe-b2": {"to": pubw}}})
+        async def withlocal(v):
+            ctx = await b.new_context(viewport={'width': 1200, 'height': 720}); pg = await ctx.new_page(); await pg.route('**/api/plan', mock)
+            await pg.add_init_script("localStorage.setItem('%s', %s); localStorage.setItem('%s', %s)" % (PK, json.dumps(json.dumps(pw(v))), BK, json.dumps(bw)))
+            await pg.goto(sys.argv[1]); await pg.wait_for_selector('#loader[hidden]', state='attached', timeout=240000); return pg
+        legacy = "document.body.textContent.includes('override the plan file') || document.body.textContent.includes('overrides the plan file')"
+        store.update(rev=80, patch=pw(4.2)); g = await withlocal(4.2)
+        check('local patch equal to the server patch keeps its base, no legacy notice', await g.evaluate(f"localStorage.getItem('{BK}') !== null") and not await g.evaluate(legacy))
+        await g.context.close()
+        store.update(rev=81, patch=pw(4.3)); g = await withlocal(4.2)
+        check('a different server patch removes the base and shows the legacy notice', await g.evaluate(f"localStorage.getItem('{BK}') === null") and await g.evaluate(legacy) and await g.evaluate(wd) == 4.3)
+        await g.context.close()
         check('no page errors', not errs, errs[:5])
         await b.close()
     sys.exit(1 if fails else 0)

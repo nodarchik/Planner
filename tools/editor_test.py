@@ -29,7 +29,7 @@ async def main():
         await ev("__editor.edit(() => { __editor.plan.items.find(i => i.id === 'wardrobe-corridor').to = 4.2; }, { item: 'wardrobe-corridor' })")
         await ev("__editor.edit(() => { const a = __editor.plan.items.find(i => i.id === 'bed-b1').anchor; a.wall = 'w-north'; a.side = 'S'; a.offset = 1.5; }, { item: 'bed-b1' })")
         await ev("__editor.edit(() => { __editor.plan.items.find(i => i.id === 'shower-wc').along = 'S'; }, { item: 'shower-wc' })")
-        await ev("__editor.edit(() => { __editor.plan.items.find(i => i.id === 'vanity-bath').basins = 1; }, { item: 'vanity-bath' })")
+        await ev("__editor.edit(() => { __editor.plan.items.find(i => i.id === 'vanity-bath').basins = 2; }, { item: 'vanity-bath' })")
         check('five one-value edits rebuild', len(await ev("__editor.describe()")) == 6, await ev("__editor.describe()"))
         check('closet depth error reported', await ev("[...document.querySelectorAll('#planNotes tr.chk.error')].some(r => r.textContent.includes('Closet unit depth'))"))
         if len(sys.argv) > 2:  # screenshots of the edited rooms
@@ -104,9 +104,9 @@ async def main():
         await ev("__editor.select({kind:'item', id:'product'})"); await ev("__editor.select({kind:'item', id:'product'})"); await setsz('szH', '0.80'); check('product height edit works', (await itm('product')).get('resize') is not None)
         await ev("__editor.select({kind:'item', id:'wc-bath'})"); await pg.wait_for_function("__editor.model('wc-bath')", timeout=30000); w0 = await ev("__editor.box('wc-bath')")
         await setsz('szW', '0.50'); await pg.wait_for_function("__editor.model('wc-bath')", timeout=30000); await pg.wait_for_timeout(300); w1 = await ev("__editor.box('wc-bath')")
-        check('wc glb: only the typed width changes, model kept', abs((w1[5] - w1[2]) - .5) < .005 and abs((w1[3] - w1[0]) - (w0[3] - w0[0])) < .005 and abs((w1[4] - w1[1]) - (w0[4] - w0[1])) < .005 and abs(w1[1] - w0[1]) < .005 and abs(w1[3] - w0[3]) < .005, [w0, w1])
+        check('wc glb: only the typed width changes, model kept', abs((w1[3] - w1[0]) - .5) < .005 and abs((w1[5] - w1[2]) - (w0[5] - w0[2])) < .005 and abs((w1[4] - w1[1]) - (w0[4] - w0[1])) < .005 and abs(w1[1] - w0[1]) < .005 and abs(w1[2] - w0[2]) < .005, [w0, w1])
         await setsz('szW', '0.54'); bw = await ev("__editor.box('wc-bath')")
-        check('wc (builder ignores to) measures the typed width', abs((bw[5] - bw[2]) - .54) < .005, bw)
+        check('wc (builder ignores to) measures the typed width', abs((bw[3] - bw[0]) - .54) < .005, bw)
         await ev("__editor.select({kind:'item', id:'vanity-bath'})"); await setsz('szW', '1.91'); bw = await ev("__editor.box('vanity-bath')")
         check('vanity measures the typed width', abs((bw[5] - bw[2]) - 1.91) < .005, bw)
         await ev("__editor.select({kind:'item', id:'sofa-terrace'})"); await setsz('szD', '0.50'); bw = await ev("__editor.box('sofa-terrace')")
@@ -129,6 +129,24 @@ async def main():
         await load(); check('edits persist per device', await ev("__editor.plan.items.find(i => i.id === 'wardrobe-b2').to") == 4.6 and await ev("__editor.plan.walls.find(w => w.id === 'w-b2-east').from[0]") == 5.75)
         await pg.click('#move'); await pg.click('#resetPlan'); check('reset to published', await ev("__editor.describe().length") == 0)
         await load(); check('reset persists', await ev("__editor.describe().length") == 0)
+        # saved edits carry the published value they replaced; stale ones are dropped
+        pb = await ev("__editor.plan.items.find(i => i.id === 'vanity-bath').basins"); PK, BK = 'palace1-plan-patch-v1', 'palace1-plan-base-v1'
+        async def seed(base):
+            await pg.evaluate("a => { localStorage.setItem('palace1-plan-patch-v1', JSON.stringify({ items: { set: { 'vanity-bath': { basins: 3 } }, unset: {}, add: [], remove: [] } })); a[0] ? localStorage.setItem('palace1-plan-base-v1', JSON.stringify({ items: { 'vanity-bath': { basins: a[1] } } })) : localStorage.removeItem('palace1-plan-base-v1'); }", [base is not None, base])
+        bs = "__editor.plan.items.find(i => i.id === 'vanity-bath').basins"; toast = "document.body.textContent"
+        await seed(pb); await load(); check('saved edit with unchanged base is applied', await ev(bs) == 3 and 'dropped' not in await ev(toast) and 'override' not in await ev(toast))
+        await seed(pb + 1); await load(); check('saved edit with changed base is dropped, with notice', await ev(bs) == pb and 'Plan file changed: 1 saved edit on this device was dropped.' in await ev(toast) and await ev(f"localStorage.getItem('{PK}')") is None, await ev(toast))
+        await seed(None); await load(); check('legacy saved edit (no base) is applied, with notice', await ev(bs) == 3 and 'overrides the plan file. Edit plan → Reset to published drops it.' in await ev(toast), await ev(toast))
+        async def seed2(patch, base):
+            await pg.evaluate("a => { localStorage.setItem('palace1-plan-patch-v1', JSON.stringify(a[0])); localStorage.setItem('palace1-plan-base-v1', JSON.stringify(a[1])); }", [patch, base])
+        pm = await ev("structuredClone(__editor.plan.meta)"); pv = await ev("structuredClone(__editor.plan.views)")
+        sty = dict(pm['style'], floorTint='#808080'); sm = dict(pm, style=sty, north=pm['north'] + 5)
+        await seed2({'meta': sm}, {'meta': dict(pm, north=pm['north'] + 5)}); await load()
+        check('saved meta.style kept, plan-file change in another meta key wins, with notice', await ev("__editor.plan.meta.style.floorTint") == '#808080' and await ev("__editor.plan.meta.north") == pm['north'] and 'dropped' in await ev(toast), await ev("__editor.plan.meta.north"))
+        vw = dict(pv); vw['top'] = dict(pv['top'], fov=33)
+        await seed2({'views': vw}, {'views': dict(pv, overview=dict(pv['overview'], fov=99))}); await load()
+        check('saved views with a stale base are dropped, with notice', await pg.evaluate("v => JSON.stringify(__editor.plan.views) === JSON.stringify(v)", pv) and 'dropped' in await ev(toast))
+        await pg.click('#move'); await pg.click('#resetPlan'); check('reset clears patch and base', await ev(f"localStorage.getItem('{PK}') === null && localStorage.getItem('{BK}') === null"))
         check('no page errors', not errs, errs[:5])
         await b.close()
     sys.exit(1 if fails else 0)
