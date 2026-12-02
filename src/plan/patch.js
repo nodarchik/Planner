@@ -27,6 +27,26 @@ export function applyPatch(base, patch) {
   for (const k of patch.metaUnset || []) delete out.meta[k];
   return out;
 }
+// Saved edits only hold while the published value they replaced is unchanged. baseOf: per list, id → field → published value ('$removed' = the removed item); dropStale: patch without the stale parts.
+const REMOVED = '$removed', pub = (list, id) => list.find(o => o.id === id);
+export function baseOf(published, patch) {
+  const base = {};
+  for (const k of LISTS) { const p = patch[k]; if (!p) continue; const b = {};
+    for (const id of new Set([...Object.keys(p.set), ...Object.keys(p.unset)])) { const o = pub(published[k], id); if (o) b[id] = Object.fromEntries([...Object.keys(p.set[id] || {}), ...(p.unset[id] || [])].map(f => [f, o[f] ?? null])); }
+    for (const id of p.remove) { const o = pub(published[k], id); if (o) b[id] = { [REMOVED]: o }; }
+    if (Object.keys(b).length) base[k] = b; }
+  return base;
+}
+export function dropStale(published, patch, base) {
+  const out = structuredClone(patch); let dropped = 0;
+  const fresh = (k, id, f) => { const o = pub(published[k], id), b = base[k]?.[id]; return !!o && (!b || !(f in b) || same(b[f], o[f] ?? null)); };
+  for (const k of LISTS) { const p = out[k]; if (!p) continue;
+    for (const id of Object.keys(p.set)) { for (const f of Object.keys(p.set[id])) if (!fresh(k, id, f)) { delete p.set[id][f]; dropped++; } if (!Object.keys(p.set[id]).length) delete p.set[id]; }
+    for (const id of Object.keys(p.unset)) { p.unset[id] = p.unset[id].filter(f => fresh(k, id, f) || (dropped++, false)); if (!p.unset[id].length) delete p.unset[id]; }
+    p.remove = p.remove.filter(id => { const o = pub(published[k], id), b = base[k]?.[id]?.[REMOVED]; if (o && (!b || same(b, o))) return true; dropped++; return false; });
+    if (!Object.keys(p.set).length && !Object.keys(p.unset).length && !p.add.length && !p.remove.length) delete out[k]; }
+  return { patch: out, dropped };
+}
 export const isEmpty = patch => !Object.keys(patch).length;
 
 // short human-readable lines: "wardrobe-b2: to 5.06 → 4.6"

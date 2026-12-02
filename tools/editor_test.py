@@ -129,6 +129,15 @@ async def main():
         await load(); check('edits persist per device', await ev("__editor.plan.items.find(i => i.id === 'wardrobe-b2').to") == 4.6 and await ev("__editor.plan.walls.find(w => w.id === 'w-b2-east').from[0]") == 5.75)
         await pg.click('#move'); await pg.click('#resetPlan'); check('reset to published', await ev("__editor.describe().length") == 0)
         await load(); check('reset persists', await ev("__editor.describe().length") == 0)
+        # saved edits carry the published value they replaced; stale ones are dropped
+        pb = await ev("__editor.plan.items.find(i => i.id === 'vanity-bath').basins"); PK, BK = 'palace1-plan-patch-v1', 'palace1-plan-base-v1'
+        async def seed(base):
+            await pg.evaluate("a => { localStorage.setItem('palace1-plan-patch-v1', JSON.stringify({ items: { set: { 'vanity-bath': { basins: 3 } }, unset: {}, add: [], remove: [] } })); a[0] ? localStorage.setItem('palace1-plan-base-v1', JSON.stringify({ items: { 'vanity-bath': { basins: a[1] } } })) : localStorage.removeItem('palace1-plan-base-v1'); }", [base is not None, base])
+        bs = "__editor.plan.items.find(i => i.id === 'vanity-bath').basins"; toast = "document.body.textContent"
+        await seed(pb); await load(); check('saved edit with unchanged base is applied', await ev(bs) == 3 and 'dropped' not in await ev(toast) and 'override' not in await ev(toast))
+        await seed(pb + 1); await load(); check('saved edit with changed base is dropped, with notice', await ev(bs) == pb and 'Plan file changed: 1 saved edit on this device was dropped.' in await ev(toast) and await ev(f"localStorage.getItem('{PK}')") is None, await ev(toast))
+        await seed(None); await load(); check('legacy saved edit (no base) is applied, with notice', await ev(bs) == 3 and 'overrides the plan file. Edit plan → Reset to published drops it.' in await ev(toast), await ev(toast))
+        await pg.click('#move'); await pg.click('#resetPlan'); check('reset clears patch and base', await ev(f"localStorage.getItem('{PK}') === null && localStorage.getItem('{BK}') === null"))
         check('no page errors', not errs, errs[:5])
         await b.close()
     sys.exit(1 if fails else 0)
