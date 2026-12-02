@@ -161,6 +161,20 @@ async def main():
         r2 = await page(); await r2.wait_for_timeout(1500)
         check('server patch with parts, floor colour, wallColor and ceiling builds', await r2.evaluate("__editor.plan.items.some(i => i.id === 'tp1') && __editor.plan.floors[0].color === '#8a8a8a' && __editor.plan.rooms.find(r => r.id === 'bed1').wallColor === '#a0c0a0' && __editor.plan.meta.ceiling === 3.2") and not puts and len(errs) == ne and not await r2.evaluate("document.body.textContent.includes('discarded')"), errs[ne:ne + 3])
         await r2.context.close()
+        # the local base survives a load when the local patch equals the server patch; a replaced local patch loses it
+        BK = 'palace1-plan-base-v1'; pubw = PUBW
+        pw = lambda v: {"items": {"set": {"wardrobe-b2": {"to": v}}, "unset": {}, "add": [], "remove": []}}; bw = json.dumps({"items": {"wardrobe-b2": {"to": pubw}}})
+        async def withlocal(v):
+            ctx = await b.new_context(viewport={'width': 1200, 'height': 720}); pg = await ctx.new_page(); await pg.route('**/api/plan', mock)
+            await pg.add_init_script("localStorage.setItem('%s', %s); localStorage.setItem('%s', %s)" % (PK, json.dumps(json.dumps(pw(v))), BK, json.dumps(bw)))
+            await pg.goto(sys.argv[1]); await pg.wait_for_selector('#loader[hidden]', state='attached', timeout=240000); return pg
+        legacy = "document.body.textContent.includes('override the plan file') || document.body.textContent.includes('overrides the plan file')"
+        store.update(rev=80, patch=pw(4.2)); g = await withlocal(4.2)
+        check('local patch equal to the server patch keeps its base, no legacy notice', await g.evaluate(f"localStorage.getItem('{BK}') !== null") and not await g.evaluate(legacy))
+        await g.context.close()
+        store.update(rev=81, patch=pw(4.3)); g = await withlocal(4.2)
+        check('a different server patch removes the base and shows the legacy notice', await g.evaluate(f"localStorage.getItem('{BK}') === null") and await g.evaluate(legacy) and await g.evaluate(wd) == 4.3)
+        await g.context.close()
         check('no page errors', not errs, errs[:5])
         await b.close()
     sys.exit(1 if fails else 0)

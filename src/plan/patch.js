@@ -35,6 +35,7 @@ export function baseOf(published, patch) {
     for (const id of new Set([...Object.keys(p.set), ...Object.keys(p.unset)])) { const o = pub(published[k], id); if (o) b[id] = Object.fromEntries([...Object.keys(p.set[id] || {}), ...(p.unset[id] || [])].map(f => [f, o[f] ?? null])); }
     for (const id of p.remove) { const o = pub(published[k], id); if (o) b[id] = { [REMOVED]: o }; }
     if (Object.keys(b).length) base[k] = b; }
+  for (const k of ['meta', 'views', ...WHOLE]) if (patch[k] !== undefined) base[k] = structuredClone(published[k]); // whole parts: the published value at save time
   return base;
 }
 export function dropStale(published, patch, base) {
@@ -45,6 +46,12 @@ export function dropStale(published, patch, base) {
     for (const id of Object.keys(p.unset)) { p.unset[id] = p.unset[id].filter(f => fresh(k, id, f) || (dropped++, false)); if (!p.unset[id].length) delete p.unset[id]; }
     p.remove = p.remove.filter(id => { const o = pub(published[k], id), b = base[k]?.[id]?.[REMOVED]; if (o && (!b || same(b, o))) return true; dropped++; return false; });
     if (!Object.keys(p.set).length && !Object.keys(p.unset).length && !p.add.length && !p.remove.length) delete out[k]; }
+  for (const k of ['views', ...WHOLE]) if (out[k] !== undefined && k in base && !same(base[k], published[k])) { delete out[k]; dropped++; } // whole lists: published wins when it changed
+  if (out.meta && base.meta) { // meta per top-level key: a key the plan file changed since the save comes from the plan file
+    const stale = key => key in base.meta && !same(base.meta[key], published.meta[key]);
+    for (const key of Object.keys(out.meta)) if (stale(key)) { dropped++; delete out.meta[key]; }
+    if (out.metaUnset) { out.metaUnset = out.metaUnset.filter(key => !stale(key) || (dropped++, false)); if (!out.metaUnset.length) delete out.metaUnset; }
+    if (!Object.keys(out.meta).length) delete out.meta; }
   return { patch: out, dropped };
 }
 export const isEmpty = patch => !Object.keys(patch).length;

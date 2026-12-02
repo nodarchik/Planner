@@ -32,7 +32,7 @@ export async function pullServer() {
   if (ls.get(UNSENT) || (j.rev === 0 && local)) { if (j.rev === 0) setRev(0); latest = local; dirty = true; return; } // edits the server has not confirmed: push them from the last known rev (a 409 resolves it); start() sends
   setRev(j.rev); if (j.rev === 0) return;
   if (local && !same(local, j.patch)) backup(local);
-  ls.del('palace1-plan-base-v1'); if (j.patch) ls.set(PKEY, JSON.stringify(j.patch)); else ls.del(PKEY); // no per-field base from the server: loads like a legacy patch
+  if (!same(local, j.patch)) ls.del('palace1-plan-base-v1'); if (j.patch) ls.set(PKEY, JSON.stringify(j.patch)); else ls.del(PKEY); // a replaced local patch loses its base: the server patch loads like a legacy one
 }
 // after the scene is built: send what pullServer left unsent
 export function start() { if (!OFF && dirty) { clearTimeout(timer); timer = setTimeout(push, 500); } }
