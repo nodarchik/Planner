@@ -29,7 +29,7 @@ async def main():
         await ev("__editor.edit(() => { __editor.plan.items.find(i => i.id === 'wardrobe-corridor').to = 4.2; }, { item: 'wardrobe-corridor' })")
         await ev("__editor.edit(() => { const a = __editor.plan.items.find(i => i.id === 'bed-b1').anchor; a.wall = 'w-north'; a.side = 'S'; a.offset = 1.5; }, { item: 'bed-b1' })")
         await ev("__editor.edit(() => { __editor.plan.items.find(i => i.id === 'shower-wc').along = 'S'; }, { item: 'shower-wc' })")
-        await ev("__editor.edit(() => { __editor.plan.items.find(i => i.id === 'vanity-bath').basins = 1; }, { item: 'vanity-bath' })")
+        await ev("__editor.edit(() => { __editor.plan.items.find(i => i.id === 'vanity-bath').basins = 2; }, { item: 'vanity-bath' })")
         check('five one-value edits rebuild', len(await ev("__editor.describe()")) == 6, await ev("__editor.describe()"))
         check('closet depth error reported', await ev("[...document.querySelectorAll('#planNotes tr.chk.error')].some(r => r.textContent.includes('Closet unit depth'))"))
         if len(sys.argv) > 2:  # screenshots of the edited rooms

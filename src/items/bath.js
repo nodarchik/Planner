@@ -42,10 +42,14 @@ export const bath = {
   wc(it) { const { F, L, D, sp } = framed(it);
     glbSwap(it, group(it, () => { body(it, () => { F.RB(0, 0, L, D, .30, .44, .16, M.ceramic, { seg: 6 }); F.RB(.005, .03, L - .005, D - .01, .44, .455, .15, M.ceramic, { seg: 6 }); }); F.B(.10, 0, L - .10, .01, .9, 1.06, M.brass); }), sp); },
   // floating vanity with stone top; one mirror, basin and tap per basin
-  vanity(it) { const { F, L, D, sp } = framed(it), n = it.basins, at = i => n === 1 ? L / 2 : .32 + i * (L - .64) / (n - 1);
-    glbSwap(it, group(it, () => { body(it, () => { F.RB(0, .005, L, D - .04, .45, .82, .015, M.walnut); for (let i = 0; i < n; i++) F.RB(i * L / n + (i ? .0015 : .003), D - .04, (i + 1) * L / n - (i < n - 1 ? .0015 : .003), D - .02, .453, .817, .004, M.walnut); F.B(0, 0, L, D, .83, .85, M.quartz); // one front per basin, 3 mm gaps
+  vanity(it) { const { F, L, D, sp } = framed(it), n = it.basins, sunk = it.basin === 'inset' && n === 1, at = i => n === 1 ? L / 2 : .32 + i * (L - .64) / (n - 1);
+    glbSwap(it, group(it, () => { body(it, () => { (sunk ? [[0, L / 2 - .275, .82], [L / 2 - .275, L / 2 + .275, .70], [L / 2 + .275, L, .82]] : [[0, L, .82]]).forEach(([a, b, h]) => F.RB(a, .005, b, D - .04, .45, h, .015, M.walnut)); for (let i = 0; i < n; i++) F.RB(i * L / n + (i ? .0015 : .003), D - .04, (i + 1) * L / n - (i < n - 1 ? .0015 : .003), D - .02, .453, .817, .004, M.walnut); if (sunk) { const u0 = L / 2 - .275, u1 = L / 2 + .275, d0 = .12, d1 = .44; // stone top in strips around the 0.55 x 0.32 opening
+          [[0, 0, L, d0], [0, d1, L, D], [0, d0, u0, d1], [u1, d0, L, d1]].forEach(q => F.B(...q, .83, .85, M.quartz)); } else F.B(0, 0, L, D, .83, .85, M.quartz); // one front per basin, 3 mm gaps
       for (let i = 0; i < n; i++) { const u = at(i);
-        F.lathe(BASIN, u, .23, .85, M.ceramic, { sd: .85, su: 1 }); F.tube([[u, 1.1, .005], [u, 1.1, .09], [u, 1.08, .12]], .01, M.brass);
+        if (sunk) { const u0 = u - .275, u1 = u + .275, d0 = .12, d1 = .44, t = .012; // white bowl 0.12 deep lining the opening, rim just under the top, drain, deck tap
+          F.RB(u0, d0, u1, d1, .73, .745, .01, M.ceramic); [[u0, d0, u1, d0 + t], [u0, d1 - t, u1, d1], [u0, d0, u0 + t, d1], [u1 - t, d0, u1, d1]].forEach(q => F.B(...q, .73, .848, M.ceramic));
+          F.C(u, (d0 + d1) / 2, .022, .745, .748, M.brass); F.tube([[u, .85, .06], [u, 1.0, .06], [u, 1.08, .09], [u, 1.07, .18]], .01, M.brass); }
+        else { F.lathe(BASIN, u, .23, .85, M.ceramic, { sd: .85, su: 1 }); F.tube([[u, 1.1, .005], [u, 1.1, .09], [u, 1.08, .12]], .01, M.brass); }
         F.pulls(D - .02, [{ kind: 'bar', u, h: .74, len: .256 }]); } });
       const sides = it.mirrorLights === 'sides', inset = sides ? .12 : .06; // sides: mirror shortened, a lit brass bar at each end
       for (let i = 0; i < (it.mirror === 'single' ? 1 : n); i++) { const [a, b] = it.mirror === 'single' ? [inset, L - inset] : [at(i) - .27, at(i) + .27]; // mirror: 'single' = one over all basins
