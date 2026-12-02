@@ -80,7 +80,7 @@
     {"id": "w-bath-cut-e1", "from": [6.64, -0.53], "to": [6.64, -0.44], "t": 0.06, "grow": "W", "exterior": true},
     {"id": "w-bath-cut-e2", "from": [7.37, -0.53], "to": [7.37, -0.44], "t": 0.06, "grow": "E", "exterior": true},
     {"id": "w-north-e", "from": [7.37, -0.15], "to": [14.52, -0.15], "t": 0.29, "grow": "N", "exterior": true, "openings": []},
-    {"id": "w-south", "from": [-0.25, 7.15], "to": [7.58, 7.15], "t": 0.26, "grow": "S", "exterior": true, "openings": [{"id": "door-entrance", "type": "door", "at": 5.78, "w": 0.95, "leaf": {"hinge": "end", "swing": "S", "open": 0, "material": "wall", "handle": "brass", "color": "#D2C4B2"}}]},
+    {"id": "w-south", "from": [-0.25, 7.15], "to": [7.58, 7.15], "t": 0.26, "grow": "S", "exterior": true, "openings": [{"id": "door-entrance", "type": "door", "at": 5.78, "w": 0.95, "leaf": {"hinge": "start", "swing": "S", "open": 0, "material": "wall", "handle": "brass", "color": "#D2C4B2"}}]},
     {"id": "w-wc-west", "from": [7.58, 7.15], "to": [7.58, 8.51], "t": 0.2, "grow": "W", "exterior": true},
     {"id": "w-wc-niche-north", "from": [7.27, 8.51], "to": [7.58, 8.51], "t": 0.2, "grow": "N", "exterior": true},
     {"id": "w-wc-niche-back", "from": [7.27, 8.31], "to": [7.27, 9.17], "t": 0.2, "grow": "W", "exterior": true},
