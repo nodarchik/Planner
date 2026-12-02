@@ -91,7 +91,7 @@
     {"id": "w-bedrooms", "from": [0, 3.81], "to": [5.65, 3.81], "t": 0.17, "grow": "S", "bullnose": [{"end": "to", "side": "N"}]},
     {"id": "w-b1-east", "from": [4.85, -0.15], "to": [4.85, 2.39], "t": 0.1, "grow": "E"},
     {"id": "w-b1-east-s", "from": [4.85, 2.39], "to": [4.85, 3.81], "t": 0.14, "grow": "E", "openings": [{"id": "door-b1", "type": "door", "at": 2.88, "w": 0.8, "leaf": {"hinge": "end", "swing": "W", "open": 0, "material": "wall", "color": "#D2C4B2"}}]},
-    {"id": "w-bath-south", "from": [4.95, 2.25], "to": [7.37, 2.25], "t": 0.14, "grow": "S", "openings": [{"id": "door-bath", "type": "door", "at": 5.45, "w": 0.8, "leaf": {"hinge": "start", "swing": "N", "open": 0, "material": "wall", "color": "#D2C4B2"}}]},
+    {"id": "w-bath-south", "from": [4.95, 2.25], "to": [7.37, 2.25], "t": 0.14, "grow": "S", "openings": [{"id": "door-bath", "type": "door", "at": 5.45, "w": 0.8, "leaf": {"hinge": "end", "swing": "N", "open": 0, "material": "wall", "color": "#D2C4B2"}}]},
     {"id": "w-studio-west", "from": [7.37, -0.15], "to": [7.37, 4.4], "t": 0.15, "grow": "E"},
     {"id": "w-b2-east", "from": [5.55, 3.98], "to": [5.55, 7.15], "t": 0.1, "grow": "E", "openings": [{"id": "door-b2", "type": "door", "at": 4.79, "w": 0.9, "leaf": {"hinge": "start", "swing": "W", "open": 0, "material": "wall", "color": "#D2C4B2"}}]},
     {"id": "w-studio-south", "from": [7.52, 4.21], "to": [14.27, 4.21], "t": 0.19, "grow": "S", "openings": [{"id": "arch-hall", "type": "arch", "at": 7.71, "w": 1.55, "top": 2.45, "radius": 0.5}]},
