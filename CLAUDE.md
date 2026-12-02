@@ -84,7 +84,7 @@ Plan coordinates `(x, y)` in metres, x → east, y → south, origin at (0, 0); 
 | Bedroom 1 | 0–2.95 (lobe to 4.85 at y 2.88–3.81) | −0.15–3.81 | door on east wall y 2.88–3.68; west wall: window y 1.63–2.83, balcony door y 2.84–3.61 |
 | B1 walk-in closet | 3.05–4.85 | −0.15–2.78 | partition x 2.95–3.05; entrance fully open (x 3.05–4.85 at y 2.78–2.88), no arch, no door |
 | Kids room (bed2) | 0–5.55 | 3.98–7.15 | door on east wall y 4.79–5.69; west wall: balcony door y 4.74–5.48, window y 5.48–6.71 |
-| Bathroom | 4.95–7.37 | −0.01–2.25 (north edge: −0.32 at x 4.95–5.27, shaft at −0.01 x 5.27–6.64, recess −0.53 at x 6.64–7.37) | door x 5.75–6.55 in south wall (hinged west) |
+| Bathroom | 4.95–7.37 | −0.01–2.25 (north edge: −0.32 at x 4.95–5.27, shaft at −0.01 x 5.27–6.64, recess −0.53 at x 6.64–7.37) | door x 5.77–6.57 in south wall (hinged west) |
 | Corridor | 4.99–6.59 (to 5.65–6.59 at y 3.81–4.35) | 2.39–3.81 (to 4.35) | open to hall (no arch) |
 | Hall | 5.65–9.45 | 4.35–7.15 | entrance door x 5.78–6.73 (south wall) |
 | Kitchen | 7.52–9.455 | −0.15–4.21 | arch to hall x 7.71–9.26 (south wall); column x 9.21–9.70 at y −0.09–0.11 |
