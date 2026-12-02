@@ -33,13 +33,15 @@
   "slabs": [
     {"rect": [-1.95, -0.42, 16.12, 7.39]},
     {"rect": [6.58, -0.59, 7.43, -0.42]},
-    {"rect": [7.38, 7.39, 9.54, 9.17]}
+    {"rect": [7.38, 7.39, 9.54, 9.17]},
+    {"rect": [7.07, 8.31, 7.38, 9.17]}
   ],
   "floors": [
     {"rect": [0, -0.15, 4.85, 7.13], "material": "oakFloor", "finish": "chevron"},
     {"rect": [4.85, 2.39, 7.37, 7.13], "material": "oakFloor", "finish": "chevron"},
     {"rect": [7.37, -0.15, 14.27, 7.13], "material": "oakFloor", "finish": "chevron"},
     {"rect": [7.59, 7.31, 9.32, 8.93], "material": "travertine60", "top": 0.008},
+    {"rect": [7.27, 8.51, 7.59, 8.93], "material": "travertine60", "top": 0.008},
     {"rect": [-1.8, -0.09, -0.25, 7.13], "material": "deck", "top": -0.02},
     {"rect": [14.52, -0.09, 15.97, 7.13], "material": "deck", "top": -0.02},
     {"rect": [6.47, -0.01, 7.37, 0.98], "material": "travertine60", "top": 0.012},
@@ -49,7 +51,8 @@
   "ceilings": [
     {"rect": [-0.25, -0.42, 14.52, 7.39]},
     {"rect": [6.58, -0.59, 7.43, -0.42]},
-    {"rect": [7.38, 7.39, 9.54, 9.17], "color": "#b9ada0"}
+    {"rect": [7.38, 7.39, 9.54, 9.17], "color": "#b9ada0"},
+    {"rect": [7.07, 8.31, 7.38, 9.17], "color": "#b9ada0"}
   ],
   "balconies": [
     {"id": "balcony-w", "inner": -0.25, "outer": -1.94, "from": -0.36, "to": 7.37},
@@ -64,7 +67,7 @@
     {"id": "hall", "name": "Hall", "poly": [[5.65, 4.35], [7.37, 4.35], [7.37, 4.4], [9.45, 4.4], [9.45, 7.15], [7.58, 7.15], [7.58, 7.15], [5.65, 7.15]], "skirting": true, "labelAt": [7.57, 4.98], "ceiling": {"type": "tray", "rect": [5.65, 4.4, 9.45, 7.15], "border": 0.18, "radius": 0.25}, "spots": [], "wallColor": "#D2C4B2"},
     {"id": "studio", "name": "Living + dining", "poly": [[9.455, -0.15], [14.27, -0.15], [14.27, 4.21], [9.455, 4.21]], "skirting": true, "labelAt": [12.5, 3.3], "ceiling": {"type": "tray", "rect": [9.455, -0.15, 14.27, 4.21], "border": 0.245, "radius": 0.6}, "spots": []},
     {"id": "office", "name": "Office", "poly": [[9.55, 4.4], [14.27, 4.4], [14.27, 7.15], [11.47, 7.15], [11.47, 6.64], [9.84, 6.64], [9.84, 7.15], [9.55, 7.15]], "skirting": true, "labelAt": [11.2, 4.95], "ceiling": {"type": "tray", "rect": [9.55, 4.4, 14.27, 7.15], "border": 0.3, "radius": 0.45}, "spots": []},
-    {"id": "wc", "name": "Guest shower room", "short": "WC", "poly": [[7.58, 7.41], [9.32, 7.41], [9.32, 8.93], [7.58, 8.93]], "wallFinish": "travertine60", "wallFinishSkip": ["N"], "labelAt": [8.46, 8.17], "spots": []},
+    {"id": "wc", "name": "Guest shower room", "short": "WC", "poly": [[7.58, 7.41], [9.32, 7.41], [9.32, 8.93], [7.27, 8.93], [7.27, 8.51], [7.58, 8.51]], "wallFinish": "travertine60", "wallFinishSkip": ["N"], "labelAt": [8.46, 8.17], "spots": []},
     {"id": "balconyW", "name": "West balcony", "short": "Balcony", "poly": [[-1.8, -0.09], [-0.25, -0.15], [-0.25, 7.15], [-1.8, 7.13]], "labelAt": [-1.03, 4.6], "outdoor": true, "area": 11.315},
     {"id": "balconyE", "name": "East balcony", "short": "Balcony", "poly": [[14.52, -0.15], [15.97, -0.09], [15.97, 7.13], [14.52, 7.15]], "labelAt": [15.25, 4.6], "outdoor": true, "area": 10.585},
     {"id": "kitchenArea", "name": "Kitchen", "poly": [[7.52, -0.15], [9.455, -0.15], [9.455, 4.21], [7.52, 4.21]], "skirting": true, "labelAt": [8.45, 3.3], "ceiling": {"type": "tray", "rect": [7.52, -0.15, 9.455, 4.21], "border": 0.245, "radius": 0.6}, "spots": []}
@@ -78,9 +81,11 @@
     {"id": "w-bath-cut-e2", "from": [7.37, -0.53], "to": [7.37, -0.44], "t": 0.06, "grow": "E", "exterior": true},
     {"id": "w-north-e", "from": [7.37, -0.15], "to": [14.52, -0.15], "t": 0.29, "grow": "N", "exterior": true, "openings": []},
     {"id": "w-south", "from": [-0.25, 7.15], "to": [7.58, 7.15], "t": 0.26, "grow": "S", "exterior": true, "openings": [{"id": "door-entrance", "type": "door", "at": 5.78, "w": 0.95, "leaf": {"hinge": "end", "swing": "S", "open": 0, "material": "wall", "handle": "brass", "color": "#D2C4B2"}}]},
-    {"id": "w-wc-west", "from": [7.58, 7.15], "to": [7.58, 9.17], "t": 0.2, "grow": "W", "exterior": true},
+    {"id": "w-wc-west", "from": [7.58, 7.15], "to": [7.58, 8.51], "t": 0.2, "grow": "W", "exterior": true},
+    {"id": "w-wc-niche-north", "from": [7.27, 8.51], "to": [7.58, 8.51], "t": 0.2, "grow": "N", "exterior": true},
+    {"id": "w-wc-niche-back", "from": [7.27, 8.31], "to": [7.27, 9.17], "t": 0.2, "grow": "W", "exterior": true},
     {"id": "w-wc-east", "from": [9.32, 7.15], "to": [9.32, 9.17], "t": 0.2, "grow": "E", "exterior": true},
-    {"id": "w-wc-south", "from": [7.38, 8.93], "to": [9.52, 8.93], "t": 0.24, "grow": "S", "exterior": true},
+    {"id": "w-wc-south", "from": [7.07, 8.93], "to": [9.52, 8.93], "t": 0.24, "grow": "S", "exterior": true},
     {"id": "w-west", "from": [0, -0.15], "to": [0, 7.15], "t": 0.25, "grow": "W", "exterior": true, "openings": [{"id": "window-b1", "type": "window", "at": 1.63, "w": 1.2}, {"type": "balconyDoor", "at": 2.84, "w": 0.77}, {"type": "balconyDoor", "at": 4.74, "w": 0.74}, {"type": "window", "at": 5.48, "w": 1.23}]},
     {"id": "w-east", "from": [14.27, -0.15], "to": [14.27, 7.15], "t": 0.25, "grow": "E", "exterior": true, "openings": [{"type": "balconyDoor", "at": 0.89, "w": 0.8}, {"type": "balconyDoor", "at": 1.69, "w": 0.79}, {"type": "balconyDoor", "at": 2.48, "w": 0.8}, {"type": "balconyDoor", "at": 4.71, "w": 0.8}, {"type": "window", "at": 5.51, "w": 1.04}]},
     {"id": "w-bedrooms", "from": [0, 3.81], "to": [5.65, 3.81], "t": 0.17, "grow": "S", "bullnose": [{"end": "to", "side": "N"}]},
@@ -136,7 +141,7 @@
     {"id": "vanity-bath", "type": "vanity", "mirror": "single", "mirrorLights": "sides", "underLight": true, "name": "Bath · vanity", "label": "Floating vanity 1.20 (single basin)", "wall": "w-studio-west", "side": "W", "depth": 0.48, "basins": 1, "basin": "inset", "from": 1.05, "to": 2.25, "look": {"walnut": {"fin": "Light oak", "color": "#d2a676"}, "quartz": {"fin": "Quartz", "color": "#ece5d8"}, "brass": {"fin": "Black", "color": "#1a1918"}}},
     {"id": "mat-bath", "type": "rug", "name": "Bath · mat", "rect": [5.75, 0.62, 6.25, 1.32], "material": "towel", "radius": 0.04, "h": [0.008, 0.02]},
     {"id": "towel-rail-bath", "type": "parts", "name": "Bath · towel rail", "label": "Heated towel rail 0.45 wide (y 0.38-0.83), 7 brass bars 0.90-1.50, east wall", "pos": [7.37, 0.605], "rot": 90, "solid": false, "parts": [{"shape": "box", "pos": [-0.215, 0.03, 0.85], "size": [0.02, 0.03, 0.7], "material": "brass"}, {"shape": "box", "pos": [0.215, 0.03, 0.85], "size": [0.02, 0.03, 0.7], "material": "brass"}, {"shape": "box", "pos": [0, 0.03, 0.893], "size": [0.45, 0.014, 0.014], "material": "brass"}, {"shape": "box", "pos": [0, 0.03, 0.993], "size": [0.45, 0.014, 0.014], "material": "brass"}, {"shape": "box", "pos": [0, 0.03, 1.093], "size": [0.45, 0.014, 0.014], "material": "brass"}, {"shape": "box", "pos": [0, 0.03, 1.193], "size": [0.45, 0.014, 0.014], "material": "brass"}, {"shape": "box", "pos": [0, 0.03, 1.293], "size": [0.45, 0.014, 0.014], "material": "brass"}, {"shape": "box", "pos": [0, 0.03, 1.393], "size": [0.45, 0.014, 0.014], "material": "brass"}, {"shape": "box", "pos": [0, 0.03, 1.493], "size": [0.45, 0.014, 0.014], "material": "brass"}]},
-    {"id": "shower-wc", "type": "parts", "name": "Shower room · shower", "label": "Guest shower 0.80 x 0.80 (south-west corner), glass wall east, fixed panel + hinged glass door on north side", "pos": [7.98, 8.53], "rot": 0, "parts": [{"shape": "rbox", "pos": [0, 0, 0], "size": [0.8, 0.8, 0.04], "material": "resin", "color": "#efe6da", "radius": 0.01}, {"shape": "box", "pos": [0.394, 0, 0.04], "size": [0.012, 0.8, 2.0], "material": "glassShower"}, {"shape": "box", "pos": [-0.235, -0.394, 0.06], "size": [0.33, 0.012, 1.94], "material": "glassShower"}, {"shape": "box", "pos": [0.165, -0.394, 0.06], "size": [0.47, 0.012, 1.94], "material": "glassShower"}, {"shape": "box", "pos": [0, -0.394, 2.02], "size": [0.8, 0.02, 0.02], "material": "blackMetal", "color": "#1a1918"}, {"shape": "box", "pos": [0.394, 0, 2.02], "size": [0.02, 0.8, 0.02], "material": "blackMetal", "color": "#1a1918"}, {"shape": "box", "pos": [0.394, -0.394, 0.04], "size": [0.03, 0.03, 2.0], "material": "blackMetal", "color": "#1a1918"}, {"shape": "box", "pos": [-0.07, -0.394, 0.04], "size": [0.03, 0.03, 2.0], "material": "blackMetal", "color": "#1a1918"}, {"shape": "box", "pos": [0.3, -0.415, 1.0], "size": [0.02, 0.03, 0.4], "material": "blackMetal", "color": "#1a1918"}, {"shape": "cyl", "pos": [-0.38, 0.1, 0.2], "size": [0.012, 1.9], "material": "blackMetal", "color": "#1a1918"}, {"shape": "box", "pos": [-0.28, 0.1, 2.09], "size": [0.2, 0.02, 0.02], "material": "blackMetal", "color": "#1a1918"}, {"shape": "cyl", "pos": [-0.18, 0.1, 2.08], "size": [0.13, 0.015], "material": "blackMetal", "color": "#1a1918"}, {"shape": "cyl", "pos": [-0.38, -0.1, 1], "size": [0.03, 0.04], "material": "blackMetal", "color": "#1a1918"}]},
+    {"id": "shower-wc", "type": "parts", "name": "Shower room · shower", "label": "Guest shower 0.80 x 0.80 (south-west corner), glass wall east, fixed panel + hinged glass door on north side", "pos": [7.98, 8.53], "rot": 0, "parts": [{"shape": "rbox", "pos": [0, 0, 0], "size": [0.8, 0.8, 0.04], "material": "resin", "color": "#efe6da", "radius": 0.01}, {"shape": "box", "pos": [0.394, 0, 0.04], "size": [0.012, 0.8, 2.0], "material": "glassShower"}, {"shape": "box", "pos": [-0.235, -0.394, 0.06], "size": [0.33, 0.012, 1.94], "material": "glassShower"}, {"shape": "box", "pos": [0.165, -0.394, 0.06], "size": [0.47, 0.012, 1.94], "material": "glassShower"}, {"shape": "box", "pos": [0, -0.394, 2.02], "size": [0.8, 0.02, 0.02], "material": "blackMetal", "color": "#1a1918"}, {"shape": "box", "pos": [0.394, 0, 2.02], "size": [0.02, 0.8, 0.02], "material": "blackMetal", "color": "#1a1918"}, {"shape": "box", "pos": [0.394, -0.394, 0.04], "size": [0.03, 0.03, 2.0], "material": "blackMetal", "color": "#1a1918"}, {"shape": "box", "pos": [-0.07, -0.394, 0.04], "size": [0.03, 0.03, 2.0], "material": "blackMetal", "color": "#1a1918"}, {"shape": "box", "pos": [0.3, -0.415, 1.0], "size": [0.02, 0.03, 0.4], "material": "blackMetal", "color": "#1a1918"}, {"shape": "cyl", "pos": [-0.38, -0.2, 0.2], "size": [0.012, 1.9], "material": "blackMetal", "color": "#1a1918"}, {"shape": "box", "pos": [-0.28, -0.2, 2.09], "size": [0.2, 0.02, 0.02], "material": "blackMetal", "color": "#1a1918"}, {"shape": "cyl", "pos": [-0.18, -0.2, 2.08], "size": [0.13, 0.015], "material": "blackMetal", "color": "#1a1918"}, {"shape": "cyl", "pos": [-0.38, -0.1, 1], "size": [0.03, 0.04], "material": "blackMetal", "color": "#1a1918"}]},
     {"id": "wc-wc", "type": "wc", "name": "Shower room · WC", "wall": "w-wc-west", "side": "E", "depth": 0.55, "from": 7.59, "to": 7.95, "look": {"brass": {"fin": "Black", "color": "#1a1918"}}},
     {"id": "basin-wc", "type": "vanity", "name": "Shower room · basin", "label": "Floating vanity 0.72 x 0.45 (single basin)", "wall": "w-wc-south", "side": "N", "depth": 0.45, "basins": 1, "from": 8.49, "to": 9.21, "look": {"walnut": {"fin": "Black oak", "color": "#4a3424"}, "trav": {"fin": "Solid white", "color": "#efe6da"}, "brass": {"fin": "Black", "color": "#1a1918"}}},
     {"id": "wardrobe-b2", "type": "wardrobe", "name": "Wardrobe (B2, south wall)", "label": "Wardrobe (B2)", "wall": "w-south", "side": "N", "depth": 0.6, "height": 2.6, "doors": 3, "coversWall": 0, "from": 4.1, "to": 5.55, "look": {"lacquerCream": {"fin": "Veneer", "color": "#7a5236"}, "oakFurn": {"fin": "Walnut", "color": "#7a5236"}}},
