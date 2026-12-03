@@ -42,6 +42,7 @@
     {"rect": [7.37, -0.15, 14.27, 7.13], "material": "oakFloor", "finish": "chevron"},
     {"rect": [7.59, 7.31, 9.32, 8.93], "material": "travertine60", "color": "#f9eedb", "top": 0.008},
     {"rect": [7.27, 8.51, 7.59, 8.93], "material": "travertine60", "color": "#f9eedb", "top": 0.008},
+    {"rect": [8.5, 7.13, 9.2, 7.31], "material": "travertine60", "color": "#f9eedb", "top": 0.008},
     {"rect": [-1.8, -0.09, -0.25, 7.13], "material": "deck", "top": -0.02},
     {"rect": [14.52, -0.09, 15.97, 7.13], "material": "deck", "top": -0.02},
     {"rect": [4.95, -0.32, 7.37, 2.39], "material": "travertine60", "color": "#f9eedb", "top": 0.008},
