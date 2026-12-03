@@ -462,6 +462,10 @@
           "handle": {
            "type": "string"
           },
+          "switch": {
+           "type": "boolean",
+           "description": "false = no automatic light switch beside the door"
+          },
           "color": {
            "type": "string",
            "pattern": "^#[0-9a-fA-F]{6}$",
