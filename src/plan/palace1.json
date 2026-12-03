@@ -40,13 +40,13 @@
     {"rect": [0, -0.15, 4.85, 7.13], "material": "oakFloor", "finish": "chevron"},
     {"rect": [4.85, 2.39, 7.37, 7.13], "material": "oakFloor", "finish": "chevron"},
     {"rect": [7.37, -0.15, 14.27, 7.13], "material": "oakFloor", "finish": "chevron"},
-    {"rect": [7.59, 7.31, 9.32, 8.93], "material": "travertine60", "top": 0.008},
-    {"rect": [7.27, 8.51, 7.59, 8.93], "material": "travertine60", "top": 0.008},
+    {"rect": [7.59, 7.31, 9.32, 8.93], "material": "travertine60", "color": "#f9eedb", "top": 0.008},
+    {"rect": [7.27, 8.51, 7.59, 8.93], "material": "travertine60", "color": "#f9eedb", "top": 0.008},
     {"rect": [-1.8, -0.09, -0.25, 7.13], "material": "deck", "top": -0.02},
     {"rect": [14.52, -0.09, 15.97, 7.13], "material": "deck", "top": -0.02},
-    {"rect": [6.47, -0.01, 7.37, 0.98], "material": "travertine60", "top": 0.012},
-    {"rect": [4.95, -0.32, 7.37, 2.39], "material": "travertine60", "top": 0.008},
-    {"rect": [6.64, -0.53, 7.37, -0.01], "material": "travertine60", "top": 0.008}
+    {"rect": [6.47, -0.01, 7.37, 0.98], "material": "travertine60", "color": "#f9eedb", "top": 0.012},
+    {"rect": [4.95, -0.32, 7.37, 2.39], "material": "travertine60", "color": "#f9eedb", "top": 0.008},
+    {"rect": [6.64, -0.53, 7.37, -0.01], "material": "travertine60", "color": "#f9eedb", "top": 0.008}
   ],
   "ceilings": [
     {"rect": [-0.25, -0.42, 14.52, 7.39]},
