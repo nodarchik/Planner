@@ -70,7 +70,7 @@ def quilt(srcs, W, H, bw, bh, ov, soft=.8):           # image quilting: best-ove
 def finish(name, detail, height, k, rough, gain):
     H, W = 2000, 2000
     col = BASE + detail * gain
-    col += BASE - col.reshape(-1, 3).mean(0)
+    col += BASE - col.reshape(-1, 3).mean(0, dtype=np.float64)
     x = np.arange(W)[None, :] % 1000 + .5; y = np.arange(H)[:, None] + .5
     grout = (np.minimum(x, 1000 - x) < 1.6) | (np.minimum(y, H - y) < 1.6)          # 2 mm joints
     col[grout] = BASE * .88
