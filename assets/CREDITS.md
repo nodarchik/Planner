@@ -45,6 +45,8 @@ Rebuild them with `node tools/fetch_assets.mjs` and `node tools/fetch_textures.m
 
 `public/assets/textures/linBeige_{map,nor,rough}.webp` (material `linBeige`): Pamesa RLV.LIN BEIGE MT 60 × 120, built by `tools/make_lin_beige.py` from the product face photo at https://www.ceramica.ge/assortment/product-c4ba31a3 (chosen by the owner); one tile per 0.60 × 1.20 m repeat, normal and roughness maps made from the rib layout. Licence not recorded.
 
+`public/assets/textures/oregon{Cream,Groove}_{map,nor,rough}.webp` (materials `oregonCream`, `oregonGroove`): KERATILE Oregon Cream MT and Oregon Groove Cream 60 × 120, built by `tools/make_oregon.py` from the owner's own showroom photo (clean areas quilted into two 60 × 120 tiles; colour balanced against the white price card; groove spacing about 7.5 mm, estimated from the photo). Product design belongs to Keratile; licence not recorded.
+
 ## Generated bathroom models (`public/assets/bath/`)
 
 `tub.glb`, `wc.glb`, `vanity.glb`: generated with Higgsfield (Meshy v7 image-to-3D) from generated studio images / the owner's tub photo, 2026-11-30.

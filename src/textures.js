@@ -211,6 +211,14 @@ export async function buildTextures() {
       o[0] = gap ? 178 : 212 * s; o[1] = gap ? 169 : 203 * s; o[2] = gap ? 155 : 191 * s;
       o[3] = gap ? -1 : groove ? -1 : g(u, v) * .1; o[4] = gap ? .9 : .72; }); }
   await yieldToMain();
+  // KERATILE Oregon 60 × 120 cm, cream matt: plain limestone speckle, and the grooved one (about 80 slightly slanted irregular grooves per tile); 1.2 m = two tiles (the scans replace them)
+  { const f = fbm([2, 4, 8, 16, 48]), g = vnoise(256), w = vnoise(24, 3);
+    for (const [name, grooved] of [['oregonCream', false], ['oregonGroove', true]]) SETS[name] = await makeSet(1024, 1.5, (u, v, o) => {
+      const lu = (u * 2) % 1, gap = lu < .003 || lu > .997 || v < .0015 || v > .9985, r = ((lu * 80 + v * 13 + 1.5 * w(u, v)) % 1 + 1) % 1, groove = grooved && r < .35 && g(u, v * 8 % 1) > .2;
+      const s = (groove ? .91 : 1) * (.96 + .06 * f(u, v) + .04 * (g(u, v) - .5));
+      o[0] = gap ? 187 : 214 * s; o[1] = gap ? 180 : 205 * s; o[2] = gap ? 167 : 190 * s;
+      o[3] = gap ? -1 : groove ? -1 : g(u, v) * .1; o[4] = gap ? .9 : .72; }); }
+  await yieldToMain();
   // wool rug
   { const a = vnoise(90), b = vnoise(180), c = fbm([4, 8]);
     SETS.wool = await makeSet(512, 7, (u, v, o) => { const h = a(u, v) * .6 + b(u, v) * .4, m = c(u, v); const s = .82 + .14 * h + .06 * m;

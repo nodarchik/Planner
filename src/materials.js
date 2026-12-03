@@ -46,6 +46,8 @@ export function buildMaterials() {
     travertine60: T('travertine60', 1.2, { normalScale: .3 }), // light cream travertine-look tile 60 x 120 cm (scan = 2 tiles side by side)
     onyxWave: T('onyxWave', 3.3, { normalScale: 1 }), // onyx wave relief tile 33.3 x 55 cm, portrait (scan = 3 x 2 tiles, 0.999 x 1.10 m)
     linBeige: T('linBeige', 1.2, { normalScale: 1 }), // Pamesa RLV.LIN BEIGE MT 60 x 120 ribbed relief tile, vertical ribs, matt (scan = 1 tile)
+    oregonCream: T('oregonCream', 1.2, { normalScale: .5 }), // KERATILE Oregon Cream MT 60 x 120, plain matt cream limestone (scan = 2 tiles side by side)
+    oregonGroove: T('oregonGroove', 1.2, { normalScale: 1 }), // KERATILE Oregon Groove Cream 60 x 120, fine irregular grooves, portrait (scan = 2 tiles side by side)
     pulpis: P({ color: 0xbcac9a, roughness: .65 }), // CL KER Pulpis Beige Matt 60 x 120; flat colour until the photo map loads (and in the single-file build)
     woodTile: P({ color: 0xad7a48, roughness: .5 }), // wood-look porcelain planks; this flat colour stays until the photo map loads (and in the single-file build)
     concrete: T('micro', 3, { color: 0xd8d2c8, normalScale: .6 }),
