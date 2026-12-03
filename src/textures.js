@@ -203,6 +203,14 @@ export async function buildTextures() {
       o[0] = gap ? 214 : 232 * s; o[1] = gap ? 206 : 224 * s; o[2] = gap ? 192 : 208 * s;
       o[3] = gap ? -1 : wv * .5; o[4] = gap ? .9 : .4; }); }
   await yieldToMain();
+  // Pamesa RLV.LIN BEIGE MT 60 × 120 cm: beige matt, 50 vertical ribs per tile with narrow grooves, thin grout; a 1.2 m texture holds two tiles side by side (the scan replaces it)
+  { const f = fbm([2, 4, 8]), g = vnoise(256);
+    SETS.linBeige = await makeSet(1024, 1.5, (u, v, o) => {
+      const lu = (u * 2) % 1, gap = lu < .003 || lu > .997 || v < .0015 || v > .9985, r = (lu * 50) % 1, groove = r < .16 || r > .84;
+      const s = (groove ? .83 : 1) * (.97 + .03 * f(u, v) + .05 * (g(u, v) - .5));
+      o[0] = gap ? 178 : 212 * s; o[1] = gap ? 169 : 203 * s; o[2] = gap ? 155 : 191 * s;
+      o[3] = gap ? -1 : groove ? -1 : g(u, v) * .1; o[4] = gap ? .9 : .72; }); }
+  await yieldToMain();
   // wool rug
   { const a = vnoise(90), b = vnoise(180), c = fbm([4, 8]);
     SETS.wool = await makeSet(512, 7, (u, v, o) => { const h = a(u, v) * .6 + b(u, v) * .4, m = c(u, v); const s = .82 + .14 * h + .06 * m;

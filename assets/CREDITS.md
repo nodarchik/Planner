@@ -43,6 +43,8 @@ Rebuild them with `node tools/fetch_assets.mjs` and `node tools/fetch_textures.m
 | `deck` | Wood Floor Deck | Dimitrios Savva | https://polyhaven.com/a/wood_floor_deck |
 | `wool` | Polar Fleece | colormass, Rico Cilliers | https://polyhaven.com/a/polar_fleece |
 
+`public/assets/textures/linBeige_{map,nor,rough}.webp` (material `linBeige`): Pamesa RLV.LIN BEIGE MT 60 × 120, built by `tools/make_lin_beige.py` from the product face photo at https://www.ceramica.ge/assortment/product-c4ba31a3 (chosen by the owner); one tile per 0.60 × 1.20 m repeat, normal and roughness maps made from the rib layout. Licence not recorded.
+
 ## Generated bathroom models (`public/assets/bath/`)
 
 `tub.glb`, `wc.glb`, `vanity.glb`: generated with Higgsfield (Meshy v7 image-to-3D) from generated studio images / the owner's tub photo, 2026-11-30.
