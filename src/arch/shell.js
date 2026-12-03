@@ -57,6 +57,7 @@ function buildLeaves(w) {
     const along = lf.hinge === 'start' ? o.a : o.b, closed = lf.hinge === 'start' ? 1 : -1, face = faceCoord(w.id, lf.swing), sw = lf.swing === 'S' || lf.swing === 'E' ? 1 : -1;
     const ang = lf.open * Math.PI / 180, opt = lf.handle ? { handle: lf.handle } : {}, m = tinted(lf.material || 'skirting', lf.color);
     if (axis === 'y') door(face, along, 0, closed, o.w, ang, -sw * closed, m, opt); else door(along, face, closed, 0, o.w, ang, sw * closed, m, opt);
+    if (lf.switch === false) continue; // placed by hand as a `switch` item instead
     // light switch on the latch side, on the face the door opens towards, 0.12 from the frame, centre 1.05 above the floor
     const latch = lf.hinge === 'start' ? o.b + .12 : o.a - .2, [x1, y1, x2, y2] = wallRect(w); if (latch < (axis === 'x' ? x1 : y1) + .05 || latch + .08 > (axis === 'x' ? x2 : y2) - .05) continue;
     const d1 = face, d2 = face + sw * .008, d3 = face + sw * .012, lo = Math.min, hi = Math.max;
