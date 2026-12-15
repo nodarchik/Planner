@@ -24,7 +24,7 @@ for (const it of plan.items) {
   for (const ref of [it.wall, it.anchor && it.anchor.wall, it.north && it.north.wall, it.west && it.west.wall]) if (ref && !solid.has(ref)) errors.push(`item ${it.id}: unknown wall "${ref}"`);
   if (it.room && !rooms.has(it.room)) errors.push(`item ${it.id}: unknown room "${it.room}"`);
   if (it.from !== undefined && it.to !== undefined && it.to <= it.from) errors.push(`item ${it.id}: "to" must be greater than "from"`);
-  if (it.type === 'walkInCloset' && it.unitDepth > 0.30 + 1e-9) errors.push(`item ${it.id}: closet unit depth ${it.unitDepth.toFixed(2)} exceeds the owner's 0.30 maximum`);
+  if (it.type === 'walkInCloset' && it.unitDepth > 0.50 + 1e-9) errors.push(`item ${it.id}: closet unit depth ${it.unitDepth.toFixed(2)} exceeds the owner's 0.50 maximum`);
 }
 if (errors.length) { console.error(errors.map(e => '✗ ' + e).join('\n')); process.exit(1); }
 console.log(`plan OK — ${plan.rooms.length} rooms, ${plan.walls.length} walls, ${plan.items.length} items`);

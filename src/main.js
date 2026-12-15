@@ -12,6 +12,9 @@ import { labels } from './ui/dims.js';
 import { applySun, loadSky } from './ui/toolbar.js';
 import { setView } from './ui/views.js';
 import { step as walkStep } from './ui/walk.js';
+import './ui/electrical.js';
+import './ui/wardrobe.js';
+import { nudge } from './ui/electrical3d.js';
 import { orbitKeyStep } from './ui/bindings.js';
 import { discardEdits, hasEdits, loadEdits, reselect } from './ui/editor.js';
 import { discardBroken, pullServer, start as syncStart } from './plan/sync.js';
@@ -50,11 +53,12 @@ state.fovNow = () => {
   const inside = isInside();
   return state.photo
     ? (state.focal ? focalFov(state.focal, camera.aspect) : (state.photoFov ?? camera.fov))
+    : state.wardrobe ? 42 + (innerWidth < 600 ? 14 : 0) // normal outside view: aim() backs the camera away and near clips the walls
     : ((inside || state.walk ? 62 : 42) + (innerWidth < 600 ? 14 : 0)); };
 state.syncCeiling = () => { if (!state.ceiling) return; const inside = isInside(); state.ceiling.visible = inside; state.lastCeil = inside; };
 function tick(now) {
   requestAnimationFrame(tick); window.__frames = (window.__frames || 0) + 1;
-  if (document.hidden) return;
+  if (document.hidden || state.elec) return;
   if (state.photo) {
     last = now;
     if (state.photoRendering && state.pt) {
@@ -88,11 +92,12 @@ function tick(now) {
   renderer.toneMappingExposure = state.night ? 1.25 : 1.0;
   composer.render();
   const w = innerWidth, h = innerHeight;
-  for (const l of labels) { const on = l.group === 'room' ? state.showRooms && camera.position.y > H : l.group === 'furn' ? state.showFurn && !!l.grp : state.showDims;
+  state.elecTick?.(); const nudged = [];
+  for (const l of labels) { const on = l.group === 'room' ? state.showRooms && camera.position.y > H : l.group === 'furn' ? state.showFurn && !!l.grp : l.group === 'elec' ? state.showElec && camera.position.distanceTo(l.p) < 6 && (!state.elecRoom || l.room === state.elecRoom) : state.showDims;
     if (l.grp) { if (!l.grp.visible || !l.grp.parent) { l.el.hidden = true; continue; } l.p.copy(l.local); l.grp.localToWorld(l.p); }
     if (l.top) l.p.y = state.cutOn ? Math.min(l.top, CUT + .02) : l.top;
     if (!on) { l.el.hidden = true; continue; } v.copy(l.p).project(camera);
     if (v.z > 1 || Math.abs(v.x) > 1.2 || Math.abs(v.y) > 1.2) { l.el.hidden = true; continue; }
-    l.el.hidden = false; l.el.style.translate = `${((v.x + 1) / 2 * w).toFixed(2)}px ${((1 - v.y) / 2 * h).toFixed(2)}px`; }
+    l.el.hidden = false; const px = (v.x + 1) / 2 * w, py = (1 - v.y) / 2 * h; l.el.style.translate = `${px.toFixed(2)}px ${(l.group === 'elec' ? nudge(l, px, py, nudged) : py).toFixed(2)}px`; }
 }
 build().then(() => requestAnimationFrame(tick)).catch(err => { console.error(err); loader.textContent = 'Could not build the 3D scene: ' + err.message; });

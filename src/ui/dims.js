@@ -10,7 +10,7 @@ export const dimGroup = new THREE.Group(); scene.add(dimGroup); dimGroup.visible
 state.syncDims = () => { dimGroup.visible = state.showDims && !state.photo; };
 const dimMat = new THREE.LineBasicMaterial({ color: 0x2f6fd8 }); dimMat.userData.shared = true;
 
-function addLabel(x, y, h, parts, cls, group) {
+export function addLabel(x, y, h, parts, cls, group) {
   const d = document.createElement('div'); d.className = 'lbl ' + (cls || '');
   for (const part of parts) d.appendChild(typeof part === 'string' ? document.createTextNode(part) : part);
   labelsEl.appendChild(d);
@@ -48,7 +48,7 @@ export function setupOverlays() {
     addLabel((x1 + x2) / 2, (y1 + y2) / 2, .6, [elTag('b', r.name), `${size} m`], 'dim', 'dim');
     dim(x1, y1 + Math.min(.3, d / 3), x2, y1 + Math.min(.3, d / 3), fmt(w)); dim(x1 + Math.min(.2, w / 3), y1, x1 + Math.min(.2, w / 3), y2, fmt(d));
     rows.push([r.name, `${size} · ${a.toFixed(1)} m²`]); }
-  fillTable('roomSizeTable', ['Room', 'Size · area'], rows, 'Rooms by length, width and area');
+  fillTable('roomSizeTable', ['Room', 'Size · area'], rows, 'Rooms by length, width and area'); state.rebuildElec3d?.();
 }
 // call after the items are built: one label per item that has a "label", size measured from what was built
 export function furnitureLabels() {

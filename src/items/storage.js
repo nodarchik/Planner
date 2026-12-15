@@ -8,18 +8,14 @@ import { vase } from '../furniture/decor.js';
 import { H, bbox, roomById } from '../plan/plan.js';
 import { frame } from '../plan/frame.js';
 import { framed, group, mat } from './util.js';
-
-// rod + four face-out garments per 0.48 m; fromFront: garments sit 0.05 behind the unit front, otherwise 0.05 off the back
-function hang(F, D, ua, ub, h, len, cloth, fromFront) {
-  const n = Math.max(1, Math.floor((ub - ua) / .48)), step = (ub - ua) / n; let k = 0;
-  for (let i = 0; i < n; i++) { const uc = ua + step * (i + .5);
-    F.mesh(new THREE.CylinderGeometry(.01, .01, D - .02, 10).rotateX(Math.PI / 2).translate(uc, h, D / 2), M.brass, { uv: false });
-    for (let j = 0; j < 4; j++) { const d = fromFront ? D - .08 - j * .055 : .05 + j * .055; F.B(uc - .21, d, uc + .21, d + .03, h - .03 - len * (.8 + .2 * rand()), h - .03, cloth[(k++ * 7 + i * 3) % cloth.length]); } }
-}
+import { hang, buildRun } from './wardrobe.js';
+import { runsOf } from '../plan/wardrobe.js';
+import { state } from '../scene.js';
 
 export const storage = {
-  wardrobe(it) { const { F, L, D } = framed(it), Ht = it.height, n = it.doors, pl = it.plinth || 0, ins = it.inlay, k = L / n;
-    group(it, () => { F.cab({ u1: 0, u2: L, d1: D, h1: pl, h2: Ht, cols: Array.from({ length: n }, () => [1, 1]), fm: mat(it.front, 'lacquerCream'), pull: it.pull });
+  wardrobe(it) { const { F, L, D } = framed(it), Ht = it.height, n = it.doors, pl = it.plinth || 0, ins = it.inlay, k = L / n, run = runsOf(it)[0];
+    group(it, () => { if (run) buildRun(F, run, { id: it.id }); // interior behind the doors; wardrobeOpen = this id leaves the doors out
+      if (!(run && state.wardrobeOpen === it.id)) F.cab({ u1: 0, u2: L, d0: run ? run.depth : 0, d1: D, h1: pl, h2: Ht, cols: Array.from({ length: n }, () => [1, 1]), fm: mat(it.front, 'lacquerCream'), pull: it.pull });
       if (it.top !== false) F.B(0, 0, L, D, Ht, Ht + .03, M.oakFurn);
       if (pl) { F.B(0, 0, L, D - .05, 0, pl, M.carcass); F.B(.04, D - .052, L - .04, D - .048, pl - .025, pl - .015, M.led, { cast: false }); } // recessed lit plinth
       if (ins) for (let i = 0; i < n; i++) { const a = i * k + ins, b = (i + 1) * k - ins, z1 = pl + ins, z2 = Ht - ins, w = .012; // brass inlay frame on each door
@@ -35,13 +31,14 @@ export const storage = {
       F.B(.02, 0, L - .02, D, 1.80, 1.83, M.oakFurn);
       F.cab({ u1: .03, u2: L - .03, d1: D - .02, h1: 1.84, h2: Ht, cols: [[1, 1], [1, 1]], fm: M.lacquerCream }); F.B(.02, 0, L - .02, D, Ht, Ht + .02, M.oakFurn); }); },
   // open hanging and shelving along three sides of a room: north = end unit, east = hanging bays, west = shallow shelves
-  walkInCloset(it) { const [x1, y1, x2, y2] = bbox(roomById(it.room).poly), D = it.unitDepth, W = x2 - x1, len = y2 - y1, sd = it.sides, oak = M.oakFurn;
+  walkInCloset(it) { const bb = bbox(roomById(it.room).poly), [x1, y1, x2, y2] = bb, D = it.unitDepth ?? 0, W = x2 - x1, len = y2 - y1, sd = it.sides || {}, oak = M.oakFurn, runs = Object.fromEntries(runsOf(it, bb).map(r => [r.key, r]));
     for (const k of Object.keys(sd)) if (!['east', 'north', 'west'].includes(k)) throw new Error(`walkInCloset: side "${k}" is not supported (use east, north, west)`);
     const Fe = frame({ axis: 'y', a0: y1, back: x2, dir: -1 }), Fn = frame({ axis: 'x', a0: x1, back: y1 + .02, dir: 1 }), Fw = frame({ axis: 'y', a0: y1, back: x1, dir: 1 });
-    const ws = (sd.west || [])[0], Dw = ws ? ws.depth : 0, wf = ws ? ws.from : 0;
+    const ws = Array.isArray(sd.west) ? sd.west[0] : null, Dw = ws ? ws.depth : runs.west ? runs.west.depth : 0, wf = ws ? ws.from : 0, De = runs.east ? runs.east.depth : sd.east ? D : 0, Dn = runs.north ? runs.north.depth : 0;
     const cloth = [M.linenWhite, M.linenSand, M.velvetChoco, M.boucleOat, M.linenSage, M.velvetTerra, M.book2, M.paper, M.velvetSage, M.rugDark];
     group(it, () => {
-      if (sd.east) { const divs = [.02 + D, ...sd.east.slice(0, -1).map(b => b.to - y1), len - .04];
+      Object.values(runs).forEach(r => buildRun(frame(r.frame), r, { id: it.id, key: r.key }));
+      if (sd.east && !runs.east) { const divs = [.02 + D, ...sd.east.slice(0, -1).map(b => b.to - y1), len - .04];
         divs.forEach(v => Fe.B(v, 0, v + .025, D, 0, 2.6, oak));
         Fe.B(.02, 0, len - .015, D, 2.25, 2.28, oak); Fe.B(.02, 0, len - .015, D, 2.57, 2.6, oak);
         sd.east.forEach((bay, i) => { const a = divs[i] + .025, b = divs[i + 1];
@@ -51,12 +48,12 @@ export const storage = {
           let u = wf + .06; while (u < len - .10) { const w = .18 + rand() * .14; if (u + w > mid - .03 && u < mid + .05) { u = mid + .05; continue; } if (u + w > len - .07) break;
             Fw.RB(u, .02, u + w, Dw - .02, h + .025, h + .025 + (i < 2 ? .12 : .1 + rand() * .1), .015, cloth[(i * 5 + Math.floor((y1 + u) * 11)) % cloth.length]); u += w + .03; } }
         Fw.B(wf + .02, Dw - .01, len - .05, Dw, 2.5, 2.52, M.led, { cast: false }); }
-      if (sd.north) { Fn.B(0, 0, W, D, 2.25, 2.28, oak); Fn.B(0, 0, W, D, 2.57, 2.6, oak); hang(Fn, D, Dw, W, 2.15, .95, cloth, false);
+      if (sd.north && !runs.north) { Fn.B(0, 0, W, D, 2.25, 2.28, oak); Fn.B(0, 0, W, D, 2.57, 2.6, oak); hang(Fn, D, Dw, W, 2.15, .95, cloth, false);
         [.08, .32].forEach(h => { Fn.B(Dw, 0, W, D - .02, h, h + .025, oak); for (let k = 0; k < 4; k++) Fn.RB(Dw + .08 + k * .24, .03, Dw + .26 + k * .24, D - .05, h + .025, h + .12, .02, [M.carcass, M.paper, M.rattanDark, M.velvetChoco][k]); });
         Fn.RB(.31, .02, .71, D - .03, 2.28, 2.5, .02, M.linenSand); }
-      if (sd.east) { [.5, 1.6, 2.4].forEach(u => Fe.RB(u, .02, u + .4, D - .03, 2.28, 2.5, .02, M.linenSand)); Fe.B(.05 + D, D - .01, len - .05, D, 2.2, 2.24, M.led, { cast: false }); }
+      if (sd.east && !runs.east) { [.5, 1.6, 2.4].forEach(u => Fe.RB(u, .02, u + .4, D - .03, 2.28, 2.5, .02, M.linenSand)); Fe.B(.05 + D, D - .01, len - .05, D, 2.2, 2.24, M.led, { cast: false }); }
       if (it.pendant) { const [px, py] = it.pendant; S(px, py, 2.5, .14, M.opal, { cast: false }); C(px, py, .003, 2.62, H, M.blackMetal, { seg: 6 }); lamp(px, py, 2.3, 'closetPendant'); }
-      RB(x1 + Dw + .08, y1 + D + .15, x2 - D - .05, y2 - .07, 0, .012, .15, M.rug, { cast: false }); }); },
+      RB(x1 + Dw + .08, y1 + (runs.north ? Dn + .02 : sd.north ? D : 0) + .15, x2 - De - .05, y2 - .07, 0, .012, .15, M.rug, { cast: false }); }); },
   // arched leaf sliding on a brass rail in front of an arched opening
   slidingDoor(it) { const { F } = framed({ ...it, from: it.at, to: it.at + it.w }), w = it.w, hs = 2.05, r = .3;
     group(it, () => { const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.lineTo(w, 0); sh.lineTo(w, hs); sh.absarc(w - r, hs, r, 0, Math.PI / 2, false); sh.lineTo(r, hs + r); sh.absarc(r, hs, r, Math.PI / 2, Math.PI, false); sh.lineTo(0, 0);

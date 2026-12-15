@@ -1,6 +1,7 @@
 // Floor footprints of plan items, from data only (no geometry is built). Used by the checks.
 // Each entry: { id, name, type, kind: 'solid' | 'seat' | 'zone', rects: [[x1, y1, x2, y2], ...], front?: [dx, dy] }
 import { bbox } from './geom.js';
+import { runsOf } from './wardrobe.js';
 import { SEAT_KINDS, TUCK_KINDS, productSize } from './products.js';
 
 // catalog footprints: [width, depth] in the item's own frame, centred on its position
@@ -56,9 +57,11 @@ export function footprints(plan, G) {
     if (t === 'kitchenL') { const DT = it.depth + .04, spn = G.frameSpec(it.north), a0 = G.faceCoord(it.north.wall, it.north.side), sum = it.towers.reduce((p, c) => p + c, 0);
       const spw = G.frameSpec({ ...it.west, from: a0, to: it.west.to + sum });
       out.push({ id: it.id, name: it.label || it.name, type: t, kind: 'solid', rects: [G.frameRect(spn, 0, 0, spn.len, DT), G.frameRect(spw, 0, 0, spw.len, DT)], fronts: [{ rect: G.frameRect(spn, DT, 0, spn.len, DT), dir: dirOf(spn) }, { rect: G.frameRect(spw, DT, 0, spw.len, DT), dir: dirOf(spw) }] }); continue; }
-    if (t === 'walkInCloset') { const [x1, y1, x2, y2] = bbox(G.roomById(it.room).poly), D = it.unitDepth, sd = it.sides, ws = (sd.west || [])[0], rects = [];
-      if (sd.east) rects.push([x2 - D, y1 + .02, x2, y2 - .015]); if (sd.north) rects.push([x1, y1 + .02, x2, y1 + .02 + D]); if (ws) rects.push([x1, y1 + ws.from, x1 + ws.depth, y2 - .025]);
-      put(it, rects, { closet: { D, Dw: ws ? ws.depth : 0, aisle: x2 - D - x1 - (ws ? ws.depth : 0) } }); continue; }
+    if (t === 'walkInCloset') { const bb = bbox(G.roomById(it.room).poly), [x1, y1, x2, y2] = bb, D = it.unitDepth ?? 0, sd = it.sides || {}, ws = Array.isArray(sd.west) ? sd.west[0] : null, rects = [], rn = Object.fromEntries(runsOf(it, bb).map(r => [r.key, r]));
+      const De = rn.east ? rn.east.depth : sd.east ? D : 0, Dw = ws ? ws.depth : rn.west ? rn.west.depth : 0, Dn = rn.north ? rn.north.depth : 0;
+      for (const r of Object.values(rn)) { const f = r.frame, a = f.a0, b = a + r.length, c = f.back, e = c + f.dir * r.depth; rects.push(f.axis === 'x' ? [a, Math.min(c, e), b, Math.max(c, e)] : [Math.min(c, e), a, Math.max(c, e), b]); }
+      if (sd.east && !rn.east) rects.push([x2 - D, y1 + .02, x2, y2 - .015]); if (sd.north && !rn.north) rects.push([x1, y1 + .02, x2, y1 + .02 + D]); if (ws) rects.push([x1, y1 + ws.from, x1 + ws.depth, y2 - .025]);
+      put(it, rects, { closet: { D: De, Dw, ...(rn.north ? { Dn } : {}), aisle: x2 - De - x1 - Dw } }); continue; }
     if (t === 'shower' && it.variant === 'strip') { const sp = G.alongRoom(it.room, it.along); out.push({ id: it.id, name: it.label || it.name, type: t, kind: 'zone', rects: [G.frameRect(sp, 0, 0, sp.len, it.width)] }); continue; }
     if (t === 'tvWall') { const sp = G.frameSpec(it), c = sp.len / 2; put(it, [G.frameRect(sp, c - .85, 0, c + .85, .44)]); continue; }
     if (it.depth !== undefined && it.from !== undefined && (it.wall || it.axis) && it.depth >= .2 && !['wallArt', 'wallPanel'].includes(t)) {

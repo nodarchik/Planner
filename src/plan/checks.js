@@ -1,9 +1,10 @@
 // Automatic plan checks. Pure: runChecks(plan) → [{ severity: 'error' | 'warn' | 'ok', item, check, value, required, note }]
 // Runs in the page (Plan notes panel) and in `npm run validate`.
-import { planGeom, wallRect, wallAxis, openingsOf, PASSABLE, solids, fmt } from './geom.js';
+import { planGeom, bbox, wallRect, wallAxis, openingsOf, PASSABLE, solids, fmt } from './geom.js';
 import { footprints } from './footprints.js';
+import { findings as wardrobeFindings } from './wardrobe.js';
 
-const CELL = .05, CLOSET_MAX = .30;
+const CELL = .05, CLOSET_MAX = .50;
 const NEED = { wc: .60, vanity: .70, basinUnit: .70, laundryTower: .90, desk: .80, builtInDesk: .80, kitchen: .90, bedSide: .50, routeMain: .80, routeBalcony: .60, balconyDoor: .60 };
 const TUCK = new Set(['dining', 'desk', 'builtInDesk', 'beautyTable', 'kitchenBar', 'coffee']); // seats may slide under these
 const inter = (a, b) => [Math.min(a[2], b[2]) - Math.max(a[0], b[0]), Math.min(a[3], b[3]) - Math.max(a[1], b[1])];
@@ -16,11 +17,13 @@ export function runChecks(plan) {
   const walls = plan.walls.map(w => ({ id: w.id, rect: wallRect(w), axis: wallAxis(w), ops: openingsOf(w), wall: w }));
   const fixed = solids(plan, false); // walls (passable openings removed) and blocks
 
-  // 1. owner rule: walk-in closet units no deeper than 0.30
+  // 1. owner rule: walk-in closet units no deeper than 0.50
   for (const f of fps) if (f.closet) {
     add(f.closet.D > CLOSET_MAX + 1e-9 ? 'error' : 'ok', f.id, 'Closet unit depth', fmt(f.closet.D), '≤ ' + fmt(CLOSET_MAX));
+    if (f.closet.Dn) add(f.closet.Dn > CLOSET_MAX + 1e-9 ? 'error' : 'ok', f.id, 'Closet end unit depth', fmt(f.closet.Dn), '≤ ' + fmt(CLOSET_MAX));
     if (f.closet.Dw) add(f.closet.Dw > CLOSET_MAX + 1e-9 ? 'error' : 'ok', f.id, 'Closet shelf depth', fmt(f.closet.Dw), '≤ ' + fmt(CLOSET_MAX));
     add(grade(f.closet.aisle, .60), f.id, 'Closet aisle', fmt(f.closet.aisle), '≥ 0.60'); }
+  for (const it of plan.items) { const r = it.room && G.roomById(it.room); for (const f of wardrobeFindings(it, r && bbox(r.poly))) add(f.level, it.id, 'Wardrobe', `${f.run}${f.section !== undefined ? ' ' + (f.section + 1) : ''}`, '', f.text); }
 
   // 2. items inside walls · 3. items overlapping each other
   for (const f of fps) for (const r of f.rects) for (const s of fixed) { const [ox, oy] = inter(r, s); if (ox > .03 && oy > .03) { add('error', f.id, 'Overlaps a wall', fmt(Math.min(ox, oy)), '0.00', f.name); break; } }

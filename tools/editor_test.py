@@ -25,7 +25,7 @@ async def main():
         check('typing a value changes the plan', await ev("__editor.plan.items.find(i => i.id === 'wardrobe-b2').to") == 4.6)
         check('change summary', await ev("__editor.describe()") == ['wardrobe-b2: to 5.55 → 4.60'], await ev("__editor.describe()"))
         # the five one-value edits from PLAN.md Phase 3
-        await ev("__editor.edit(() => { __editor.plan.items.find(i => i.id === 'closet-b1').unitDepth = 0.35; }, { item: 'closet-b1' })")
+        await ev("__editor.edit(() => { __editor.plan.items.find(i => i.id === 'closet-b1').sides.east.depth = 0.55; }, { item: 'closet-b1' })")
         await ev("__editor.edit(() => { __editor.plan.items.find(i => i.id === 'wardrobe-corridor').to = 4.2; }, { item: 'wardrobe-corridor' })")
         await ev("__editor.edit(() => { const a = __editor.plan.items.find(i => i.id === 'bed-b1').anchor; a.wall = 'w-north'; a.side = 'S'; a.offset = 1.5; }, { item: 'bed-b1' })")
         await ev("__editor.edit(() => { __editor.plan.items.find(i => i.id === 'shower-wc').along = 'S'; }, { item: 'shower-wc' })")

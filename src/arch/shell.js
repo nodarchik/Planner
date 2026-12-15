@@ -5,6 +5,7 @@ import { lamp } from '../lighting.js';
 import { M } from '../materials.js';
 import { B, C, add } from '../primitives.js';
 import { H, PASSABLE, plan, wallRect, wallAxis, openingsOf, faceCoord, bbox } from '../plan/plan.js';
+import { doorSwitch } from '../plan/electrical.js';
 import { tinted } from '../tint.js';
 import { door, setFrame, skirt, wallRun } from './walls.js';
 import { softArch, softBullnose, softPanels, softTray } from './soft.js';
@@ -57,12 +58,11 @@ function buildLeaves(w) {
     const along = lf.hinge === 'start' ? o.a : o.b, closed = lf.hinge === 'start' ? 1 : -1, face = faceCoord(w.id, lf.swing), sw = lf.swing === 'S' || lf.swing === 'E' ? 1 : -1;
     const ang = lf.open * Math.PI / 180, opt = lf.handle ? { handle: lf.handle } : {}, m = tinted(lf.material || 'skirting', lf.color);
     if (axis === 'y') door(face, along, 0, closed, o.w, ang, -sw * closed, m, opt); else door(along, face, closed, 0, o.w, ang, sw * closed, m, opt);
-    if (lf.switch === false) continue; // placed by hand as a `switch` item instead
-    // light switch on the latch side, on the face the door opens towards, 0.12 from the frame, centre 1.05 above the floor
-    const latch = lf.hinge === 'start' ? o.b + .12 : o.a - .2, [x1, y1, x2, y2] = wallRect(w); if (latch < (axis === 'x' ? x1 : y1) + .05 || latch + .08 > (axis === 'x' ? x2 : y2) - .05) continue;
+    // light switch on the latch side (src/plan/electrical.js), none when `leaf.switch` is false: placed by hand as a `switch` item instead
+    const ds = doorSwitch(w, o, { faceCoord }); if (!ds) continue; const latch = ds.at - .04;
     const d1 = face, d2 = face + sw * .008, d3 = face + sw * .012, lo = Math.min, hi = Math.max;
-    if (axis === 'x') { B(latch, lo(d1, d2), latch + .08, hi(d1, d2), 1.01, 1.09, M.lacquerCream, { cast: false }); B(latch + .02, lo(d2, d3), latch + .06, hi(d2, d3), 1.03, 1.07, M.ceramic, { cast: false }); }
-    else { B(lo(d1, d2), latch, hi(d1, d2), latch + .08, 1.01, 1.09, M.lacquerCream, { cast: false }); B(lo(d2, d3), latch + .02, hi(d2, d3), latch + .06, 1.03, 1.07, M.ceramic, { cast: false }); } }
+    if (axis === 'x') { B(latch, lo(d1, d2), latch + .08, hi(d1, d2), ds.h - .04, ds.h + .04, M.lacquerCream, { cast: false }); B(latch + .02, lo(d2, d3), latch + .06, hi(d2, d3), ds.h - .02, ds.h + .02, M.ceramic, { cast: false }); }
+    else { B(lo(d1, d2), latch, hi(d1, d2), latch + .08, ds.h - .04, ds.h + .04, M.lacquerCream, { cast: false }); B(lo(d2, d3), latch + .02, hi(d2, d3), latch + .06, ds.h - .02, ds.h + .02, M.ceramic, { cast: false }); } }
 }
 
 export function buildArchitecture() {
@@ -79,7 +79,7 @@ export function buildArchitecture() {
       add(new THREE.BoxGeometry(len + .02, .06, .05), tinted('frame', st.frameTint), (ax + bx) / 2, .0, (ay + by) / 2, { rotY: -ang }); }
     const c = new THREE.CurvePath(); for (let k = 0; k < 3; k++) c.add(new THREE.LineCurve3(new V3(edge[k][0], 1.05, edge[k][1]), new V3(edge[k + 1][0], 1.05, edge[k + 1][1])));
     add(new THREE.TubeGeometry(c, 120, .022, 12, false), M.steel, 0, 0, 0); }
-  for (const w of plan.walls) { const n = world.children.length; buildLeaves(w); world.children.slice(n).forEach(o => { o.userData.wall = w.id; }); } // leaves pick as their wall
+  for (const w of plan.walls) { const n = world.children.length; buildLeaves(w); world.children.slice(n).forEach(o => { o.userData.wall = w.id; o.userData.leaf = true; }); } // leaves pick as their wall; `leaf` lets the wardrobe mode hide one
   // per room: skirting or wall cladding on every wall-backed edge
   for (const room of plan.rooms) for (const r of roomRuns(room)) {
     if (room.skirting) for (const [a, b] of cut(r.a, r.b, r.gaps, .1)) skirt(r.axis, r.at, r.inSign, a, b, [], tinted('skirting', room.trimColor));
@@ -94,10 +94,11 @@ export function buildArchitecture() {
     const gaps = openingsOf(w).filter(o => PASSABLE.has(o.type)).map(o => [o.a - .05, o.b + .05]);
     for (const it of plan.items) if (it.wall === w.id && it.side === side && it.coversWall !== undefined) gaps.push([it.from - it.coversWall, it.to + it.coversWall]);
     for (const [a, b] of fin.panels) softPanels(axis, at, s, a, b, gaps); }
-  // fluted rounded corners
+  // fluted rounded corners (meta.style.corners:false = plain square corners)
+  const corners = plan.meta.style.corners !== false;
   const Q = { SW: [0, 3, -1, 1], SE: [2, 3, 1, 1], NW: [0, 1, -1, -1], NE: [2, 1, 1, -1] };
-  for (const b of plan.blocks) for (const c of b.bullnose || []) { const [ix, iy, qx, qy] = Q[c]; softBullnose(b.rect[ix], b.rect[iy], qx, qy, undefined, tinted('wall', b.color)); }
-  for (const w of plan.walls) for (const c of w.bullnose || []) { const p = w[c.end], dir = c.end === 'to' ? 1 : -1, sd = c.side === 'S' || c.side === 'E' ? 1 : -1;
+  for (const b of corners ? plan.blocks : []) for (const c of b.bullnose || []) { const [ix, iy, qx, qy] = Q[c]; softBullnose(b.rect[ix], b.rect[iy], qx, qy, undefined, tinted('wall', b.color)); }
+  for (const w of corners ? plan.walls : []) for (const c of w.bullnose || []) { const p = w[c.end], dir = c.end === 'to' ? 1 : -1, sd = c.side === 'S' || c.side === 'E' ? 1 : -1;
     const wm = tinted('wall', w.color); wallAxis(w) === 'x' ? softBullnose(p[0], p[1], dir, sd, undefined, wm) : softBullnose(p[0], p[1], sd, dir, undefined, wm); }
   // ceiling (shown from eye level): slab, spots, coffered trays with LED cove
   const ceil = new THREE.Group(); world.add(ceil); ceil.userData.ceiling = true;

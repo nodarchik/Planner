@@ -58,6 +58,8 @@ export function buildMaterials() {
     linenWhite: T('linen', .1, { color: 0xf5f2ec, sheen: .6, sheenColor: 0xffffff, sheenRoughness: .5, side: THREE.DoubleSide }),
     linenSand: T('linen', .1, { color: 0xdcc3a0, sheen: .6, sheenColor: 0xfff1dc, sheenRoughness: .5, side: THREE.DoubleSide }),
     linenSage: T('linen', .1, { color: 0x9da88c, sheen: .6, sheenColor: 0xe6f0d6, sheenRoughness: .5, side: THREE.DoubleSide }),
+    garment: T('linen', .1, { color: 0xffffff, vertexColors: true, side: THREE.DoubleSide, normalScale: .5 }), // wardrobe garments, tinted per vertex (src/furniture/garments.js)
+    hanger: P({ color: 0xffffff, vertexColors: true, roughness: .5 }),
     linenOut: T('linen', .14, { color: 0xe6ddcf, sheen: .4, sheenRoughness: .6 }),
     velvetTerra: T('velvet', .25, { color: 0xae4f2c, sheen: 1, sheenColor: 0xff9e74, sheenRoughness: .32, normalScale: .5 }),
     velvetSage: T('velvet', .25, { color: 0x75845f, sheen: 1, sheenColor: 0xcfe0b4, sheenRoughness: .32, normalScale: .5 }),

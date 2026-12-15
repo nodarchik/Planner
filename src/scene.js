@@ -47,6 +47,9 @@ export const state = {
   showRooms: true,
   showDims: false,
   showFurn: false,
+  wardrobeOpen: null, // id of the hinged wardrobe drawn without doors
+  showElec: false, // 3D overlay of the electrical points (ui/electrical3d.js)
+  elecRoomOnly: false, // overlay shows only the room the viewer is in
   anim: null,
   pt: null,
   photo: false,
@@ -60,6 +63,12 @@ export const state = {
   moveMode: false,
   leaveMove: null,
   walk: false,
+  elec: false, // Electrical plan overlay (ui/electrical.js)
+  elecDraw: null, // set while the Electrical plan is open: redraws it after every rebuild
+  leaveElec: null, // Walk, Photo, Cut and Edit plan switching on call it
+  wardrobe: false, // Wardrobe planner docked beside the 3D view (ui/wardrobe.js)
+  wardrobeDraw: null, // set while the planner is open: redraws it after every rebuild
+  leaveWardrobe: null, // Walk, Photo, Cut, Edit plan and Electrical switching on call it
   teleport: null,
   resumeWalk: null, // set by ui/walk.js: Photo calls it on exit when it was started from Walk
   leaveWalk: null, // set by ui/walk.js: Photo, Cut and Edit plan switching on call it

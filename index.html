@@ -82,6 +82,8 @@
       <button id="tlab" type="button" aria-pressed="true">Rooms</button>
       <button id="tdim" type="button" aria-pressed="false">Dims</button>
       <button id="tfur" type="button" aria-pressed="false">Furniture</button>
+      <button id="telec" type="button" aria-pressed="false" title="Show the electrical points (sockets, switches, lights) in the 3D view">Electric points</button>
+      <button id="telecroom" type="button" aria-pressed="false" hidden title="Show only the electrical points of the room you are in">This room only</button>
     </div>
     <select id="style" class="sel" aria-label="Interior style">
       <option value="warm">Style: Warm 2026</option>
@@ -91,7 +93,7 @@
       <option value="luxe">Style: Dark luxe</option>
       <option value="midcentury">Style: Mid-century</option>
     </select>
-    <div class="seg" role="group" aria-label="Interaction modes"><button id="walk" type="button" aria-pressed="false" title="First-person view at eye height">Walk</button><button id="move" type="button" aria-pressed="false">Edit plan</button><button id="chatBtn" type="button" aria-pressed="false" aria-expanded="false" aria-controls="chatpanel">Assistant</button></div>
+    <div class="seg" role="group" aria-label="Interaction modes"><button id="walk" type="button" aria-pressed="false" title="First-person view at eye height">Walk</button><button id="move" type="button" aria-pressed="false">Edit plan</button><button id="electrical" type="button" aria-pressed="false" title="Electrical plan: sockets, switches and lights for the electrician">Electrical</button><button id="wardrobe" type="button" aria-pressed="false" title="Wardrobe planner: sections, shelves, rails and drawers with a parts list">Wardrobe</button><button id="chatBtn" type="button" aria-pressed="false" aria-expanded="false" aria-controls="chatpanel">Assistant</button></div>
     <div class="seg" role="group" aria-label="Performance"><button id="fast" type="button" aria-pressed="false" title="Fast: no reflections, shadows or light effects">Fast</button></div>
     <div class="seg" role="group" aria-label="Render quality"><button id="photo" type="button" aria-pressed="false">Photo render</button></div>
   </div>
