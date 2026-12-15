@@ -99,8 +99,8 @@ async def main():
         await ev("__editor.select({kind:'item', id:'radiator-living'})"); r0 = await ev("__editor.box('radiator-living')")
         await setsz('szD', '0.20'); rr = await ev("__editor.box('radiator-living')"); ri = await itm('radiator-living')
         check('wall item without depth key: depth edit writes resize, back stays', ri.get('resize') is not None and 'depth' not in ri and abs(rr[3] - r0[3]) < .005 and abs((rr[3] - rr[0]) - .2) < .02, [r0, rr, ri.get('resize')])
-        await ev("__editor.select({kind:'item', id:'wardrobe-entrance'})"); check('size box shown for a parts item', await ev("!document.getElementById('sizebox').hidden"))
-        h0 = await ev("__editor.box('wardrobe-entrance')"); await setsz('szH', '2.00'); h1 = await ev("__editor.box('wardrobe-entrance')"); check('parts item height edit works', abs((h1[4] - h1[1]) - 2.0) < .02, [h0, h1])
+        await ev("__editor.select({kind:'item', id:'cupboard-office'})"); check('size box shown for a parts item', await ev("!document.getElementById('sizebox').hidden"))
+        h0 = await ev("__editor.box('cupboard-office')"); await setsz('szH', '2.00'); h1 = await ev("__editor.box('cupboard-office')"); check('parts item height edit works', abs((h1[4] - h1[1]) - 2.0) < .02, [h0, h1])
         await ev("__editor.select({kind:'item', id:'product'})"); await ev("__editor.select({kind:'item', id:'product'})"); await setsz('szH', '0.80'); check('product height edit works', (await itm('product')).get('resize') is not None)
         await ev("__editor.select({kind:'item', id:'wc-bath'})"); await pg.wait_for_function("__editor.model('wc-bath')", timeout=30000); w0 = await ev("__editor.box('wc-bath')")
         await setsz('szW', '0.50'); await pg.wait_for_function("__editor.model('wc-bath')", timeout=30000); await pg.wait_for_timeout(300); w1 = await ev("__editor.box('wc-bath')")
@@ -124,7 +124,7 @@ async def main():
         for _ in range(30):
             if await ev("__editor.describe()") == d0: break
             await ev("__editor.undo()")
-        rz = [await itm(i) for i in ['laundry', 'wardrobe-entrance', 'product']]; check('undo clears size edits', all('resize' not in x for x in rz) and (await itm('laundry'))['depth'] == .78)
+        rz = [await itm(i) for i in ['laundry', 'cupboard-office', 'product']]; check('undo clears size edits', all('resize' not in x for x in rz) and (await itm('laundry'))['depth'] == .78)
         # persistence
         await load(); check('edits persist per device', await ev("__editor.plan.items.find(i => i.id === 'wardrobe-b2').to") == 4.6 and await ev("__editor.plan.walls.find(w => w.id === 'w-b2-east').from[0]") == 5.75)
         await pg.click('#move'); await pg.click('#resetPlan'); check('reset to published', await ev("__editor.describe().length") == 0)

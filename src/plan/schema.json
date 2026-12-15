@@ -6,9 +6,9 @@
    "type": "object",
    "required": ["type", "z"],
    "properties": {
-    "type": { "enum": ["shelf", "rail", "drawer", "tray", "shoe", "basket"] },
+    "type": { "enum": ["shelf", "rail", "drawer", "tray", "shoe", "basket", "bench", "hooks"] },
     "z": { "type": "number", "minimum": 0, "description": "underside height above the floor, m (rod height for a rail)" },
-    "h": { "type": "number", "exclusiveMinimum": 0, "description": "drawer, tray, shoe, basket: height, m" }
+    "h": { "type": "number", "exclusiveMinimum": 0, "description": "drawer, tray, shoe, basket, bench, hooks: height, m (bench default 0.10 = board + cushion, hooks 0.02)" }
    }
   },
   "wardrobeSection": {
@@ -17,6 +17,8 @@
    "properties": {
     "id": { "type": "string", "maxLength": 12, "description": "short stable name; seeds the section's random details" },
     "w": { "type": "number", "exclusiveMinimum": 0 },
+    "open": { "type": "boolean", "description": "hinged wardrobe: no door in front of this section (below doorSplit, if set)" },
+    "sideOpen": { "type": "boolean", "description": "first or last section: no end panel (below doorSplit, if set)" },
     "parts": { "type": "array", "items": { "$ref": "#/definitions/wardrobePart" } }
    }
   },
@@ -728,6 +730,11 @@
      "unitDepth": {
       "type": "number",
       "exclusiveMinimum": 0
+     },
+     "doorSplit": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "wardrobe: doors follow the sections and are split at this height, m (lower doors below, upper doors above; open sections have no lower door)"
      },
      "sections": {
       "type": "array",

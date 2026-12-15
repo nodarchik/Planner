@@ -72,7 +72,7 @@ function sectionLines(b, a, pre) {
   b = b.filter(s => s && typeof s === 'object'); a = a.filter(s => s && typeof s === 'object'); const out = [], key = (s, i) => s.id ?? `#${i + 1}`, bm = new Map(b.map((s, i) => [key(s, i), s])), am = new Map(a.map((s, i) => [key(s, i), s]));
   for (const [k, s] of am) { const o = bm.get(k), q = [];
     if (!o) { out.push(`${pre}section ${k}: + added (w ${dn(s.w)}, ${(s.parts || []).length} parts)`); continue; }
-    q.push(...partDiff(o.parts || [], s.parts || [])); if (o.w !== s.w) q.push(`w ${dn(o.w)} → ${dn(s.w)}`); if (q.length) out.push(`${pre}section ${k}: ${q.join('; ')}`); }
+    q.push(...partDiff(o.parts || [], s.parts || [])); if (o.w !== s.w) q.push(`w ${dn(o.w)} → ${dn(s.w)}`); if (!!o.open !== !!s.open) q.push(s.open ? 'open bay' : 'door back'); if (!!o.sideOpen !== !!s.sideOpen) q.push(s.sideOpen ? 'open side' : 'side panel back'); if (q.length) out.push(`${pre}section ${k}: ${q.join('; ')}`); }
   for (const k of bm.keys()) if (!am.has(k)) out.push(`${pre}section ${k}: − removed`);
   return out;
 }
