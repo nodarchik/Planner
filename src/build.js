@@ -27,7 +27,7 @@ function finish(root) {
   emissives.forEach(m => m.emissiveIntensity = state.night ? m.userData.night : m.userData.day);
   world.updateMatrixWorld(true);
   root.traverse(o => { if (o.isMesh && !o.userData.clamp && o.userData.minY === undefined) { const bb = new THREE.Box3().setFromObject(o); o.userData.minY = bb.min.y; o.userData.maxY = bb.max.y; } });
-  syncLights(); fastSync();
+  syncLights(); fastSync(); state.elecDraw?.(); state.wardrobeDraw?.();
   if (state.cutOn) applyCut(true);
 }
 function dress(it) { // per-item look and resize factors [x, height, y] stored in the plan
@@ -48,7 +48,7 @@ export function refreshOverlays() { refreshFurnitureLabels(); }
 export function removeItemObjects(id) { for (const o of itemObjects.get(id) || []) { disposeObject(o, textured); o.parent && o.parent.remove(o); } itemObjects.delete(id); itemGroups.delete(id); prune(); markShadows(); }
 export function rebuildItem(id, quiet) {
   state.planVer++; removeItemObjects(id); const it = plan.items.find(i => i.id === id);
-  if (!it) { pruneMaterials(world, m => disposeMaterial(m, textured)); return []; }
+  if (!it) { pruneMaterials(world, m => disposeMaterial(m, textured)); state.wardrobeDraw?.(); return []; }
   const groups = buildItem(it); dress(it); pruneMaterials(world, m => disposeMaterial(m, textured)); finish(world); markShadows(); if (state.photo) ptMats(true); // new materials: clearcoat etc. off in Photo
   if (!quiet) { clearOverlays(); setupOverlays(); furnitureLabels(); renderPlanNotes(); rebuildPT(); }
   return groups;

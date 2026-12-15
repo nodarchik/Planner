@@ -41,6 +41,7 @@ export function step(dt) {
 
 export function enter() {
   if (state.walk) return;
+  state.leaveElec?.(); state.leaveWardrobe?.();
   if (state.photo) { const r = state.resumeWalk; state.resumeWalk = null; setPhoto(false); state.resumeWalk = r; } applyCut(false); setMove(false);
   prev = { p: camera.position.clone(), t: controls.target.clone() }; state.walk = true; document.body.classList.add('walking'); $('walk').setAttribute('aria-pressed', 'true'); photoBtn.textContent = 'Take photo (P)'; photoBtn.title = 'Photo render from here (P)'; $('hint').textContent = 'W A S D / arrows move · Shift runs · P photo · click the view, then move the mouse to look · Esc leaves'; if (MOBILE) $('hint').textContent = 'Left stick moves · drag to look';
   const t = controls.target; pitch = 0; keys.clear(); joy[0] = joy[1] = 0; state.anim = null; controls.enabled = false;
@@ -49,7 +50,7 @@ export function enter() {
 // back to walking at the stored pose after a Photo taken from here
 function resume() {
   if (state.walk) return;
-  setMove(false); state.walk = true; document.body.classList.add('walking'); $('walk').setAttribute('aria-pressed', 'true'); photoBtn.textContent = 'Take photo (P)'; photoBtn.title = 'Photo render from here (P)';
+  state.leaveElec?.(); state.leaveWardrobe?.(); setMove(false); state.walk = true; document.body.classList.add('walking'); $('walk').setAttribute('aria-pressed', 'true'); photoBtn.textContent = 'Take photo (P)'; photoBtn.title = 'Photo render from here (P)';
   $('hint').textContent = MOBILE ? 'Left stick moves · drag to look' : 'W A S D / arrows move · Shift runs · P photo · click the view, then move the mouse to look · Esc leaves';
   keys.clear(); joy[0] = joy[1] = 0; state.anim = null; controls.enabled = false; dirty = true; place();
 }

@@ -46,7 +46,8 @@ function resolveWarnings() {
       plant.pos = [plant.pos[0], 3.75];
     }
     const closet = byId('closet-b1');
-    if (closet && closet.unitDepth > 0.30) closet.unitDepth = 0.30;
+    if (closet && closet.unitDepth > 0.50) closet.unitDepth = 0.50;
+    for (const sd of Object.values((closet && closet.sides) || {})) if (sd && sd.depth > 0.50) sd.depth = 0.50;
   });
 }
 

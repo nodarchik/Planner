@@ -219,7 +219,7 @@ export async function setPhoto(on, opts = {}) {
   if (state.photo && !opts.headless) return;
   const myRun = ++runId;
   fromWalk = state.walk; resumeAfter = fromWalk && !opts.headless; const walkFov = fromWalk && state.fovNow ? state.fovNow() : camera.fov;
-  state.leaveWalk?.(true); state.leaveMove?.(); setFast(false);
+  state.leaveWalk?.(true); state.leaveMove?.(); state.leaveElec?.(); state.leaveWardrobe?.(); setFast(false);
   const prevEnabled = controls.enabled, prevDamping = controls.enableDamping;
   if (state.anim) { camera.position.copy(state.anim.to.p); controls.target.copy(state.anim.to.t); state.anim = null; }
   controls.enableDamping = false; controls.update(); controls.enabled = false;

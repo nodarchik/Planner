@@ -5,6 +5,7 @@ import { plan } from '../plan/plan.js';
 import { emissives } from '../materials.js';
 import { bloom, composer } from '../post.js';
 import { dimGroup } from './dims.js';
+import { setRoomOnly, setShow3d } from './electrical3d.js';
 import { rebuildPT } from '../pathtracer.js';
 
 const gf = document.getElementById('gfonts');
@@ -23,7 +24,7 @@ export function setMood(n) {
   rebuildPT();
 }
 export function applyCut(on) {
-  if (on) state.leaveWalk?.();
+  if (on) { state.leaveWalk?.(); state.leaveElec?.(); state.leaveWardrobe?.(); }
   state.cutOn = on;
   document.getElementById('wfull').setAttribute('aria-pressed', !on); document.getElementById('wcut').setAttribute('aria-pressed', on);
   for (const { me, h1, h2 } of clampables) { if (!on) { me.visible = true; me.scale.y = 1; me.position.y = (h1 + h2) / 2; continue; }
@@ -44,6 +45,8 @@ const tog = (id, fn) => document.getElementById(id).onclick = e => { state.dirty
 tog('tlab', () => state.showRooms = !state.showRooms);
 tog('tdim', () => { state.showDims = !state.showDims; dimGroup.visible = state.showDims; return state.showDims; });
 tog('tfur', () => state.showFurn = !state.showFurn);
+document.getElementById('telec').onclick = () => setShow3d(!state.showElec);
+document.getElementById('telecroom').onclick = () => setRoomOnly(!state.elecRoomOnly);
 
 function resize() {
   if (state.photo) return; // Photo render locks the viewport resolution until exited

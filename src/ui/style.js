@@ -15,18 +15,18 @@ const CAT = {};
 ['walnut', 'oakFurn', 'rattanDark'].forEach(k => CAT[k] = 'wood');
 ['lacquerCream', 'lacquerChoco'].forEach(k => CAT[k] = 'laq');
 ['brass', 'steel', 'steelDark', 'blackMetal', 'frame'].forEach(k => CAT[k] = 'met');
-['trav', 'travSmall', 'marble', 'resin', 'ceramic', 'stoneware', 'stonewareDark'].forEach(k => CAT[k] = 'stone');
+['trav', 'travSmall', 'marble', 'resin', 'ceramic', 'stoneware', 'stonewareDark', 'quartz'].forEach(k => CAT[k] = 'stone');
 const PART_NAME = { boucle: 'Main upholstery', boucleOat: 'Seat cushion', linenWhite: 'White linen', linenSand: 'Sand linen', linenSage: 'Sage linen', linenOut: 'Outdoor cushions',
   velvetTerra: 'Accent fabric', velvetSage: 'Second accent', velvetToffee: 'Third accent', velvetChoco: 'Throw', towel: 'Towels', rattan: 'Woven seat',
   walnut: 'Wood', oakFurn: 'Light wood', rattanDark: 'Rattan frame', lacquerCream: 'Fronts', lacquerChoco: 'Fronts',
   brass: 'Metal details', steel: 'Steel', steelDark: 'Steel', blackMetal: 'Black metal', frame: 'Frame',
-  trav: 'Top / stone', travSmall: 'Stone', marble: 'Marble', resin: 'Solid surface', ceramic: 'Ceramic', stoneware: 'Stoneware', stonewareDark: 'Stoneware' };
+  trav: 'Top / stone', travSmall: 'Stone', marble: 'Marble', resin: 'Solid surface', ceramic: 'Ceramic', stoneware: 'Stoneware', stonewareDark: 'Stoneware', quartz: 'Stone top' };
 const FIN = { fab: ['Bouclé', 'Velvet', 'Linen', 'Leather', 'Rattan'], wood: ['Walnut', 'Oak', 'Ash', 'Black oak'], laq: ['Gloss', 'Matte', 'Veneer'],
   met: ['Brass', 'Chrome', 'Black', 'Bronze'], stone: ['Travertine', 'Red marble', 'Concrete', 'Solid white'] };
 const FIN_OF = { boucle: 'Bouclé', boucleOat: 'Bouclé', towel: 'Bouclé', linenWhite: 'Linen', linenSand: 'Linen', linenSage: 'Linen', linenOut: 'Linen', rattan: 'Rattan',
   velvetTerra: 'Velvet', velvetSage: 'Velvet', velvetToffee: 'Velvet', velvetChoco: 'Velvet', walnut: 'Walnut', oakFurn: 'Oak', rattanDark: 'Walnut',
   lacquerCream: 'Gloss', lacquerChoco: 'Gloss', brass: 'Brass', steel: 'Chrome', steelDark: 'Chrome', blackMetal: 'Black', frame: 'Black',
-  trav: 'Travertine', travSmall: 'Travertine', marble: 'Red marble', resin: 'Solid white', ceramic: 'Solid white', stoneware: 'Concrete', stonewareDark: 'Concrete' };
+  trav: 'Travertine', travSmall: 'Travertine', marble: 'Red marble', resin: 'Solid white', ceramic: 'Solid white', stoneware: 'Concrete', stonewareDark: 'Concrete', quartz: 'Solid white' };
 const FIN_COLOR = { Walnut: '#7a5236', Oak: '#d2a676', Ash: '#e8d6b8', 'Black oak': '#2a221d', Brass: '#d8b273', Chrome: '#e2e2e4', Black: '#1a1918', Bronze: '#7d5636',
   Travertine: '#ffffff', 'Red marble': '#ffffff', Concrete: '#e2dcd2', 'Solid white': '#f4f2ee', Veneer: '#a77a52' };
 const SW = {

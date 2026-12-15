@@ -9,7 +9,7 @@ const hemi = new THREE.HemisphereLight(0xfff6ea, 0xb9a994, 0), shape = new THREE
 hemi.visible = shape.visible = false; shape.position.set(-.4, 1, .6); scene.add(hemi, shape);
 const kept = new Map(); // material -> original values
 
-const mats = () => { const s = new Set(); scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => s.add(m)); }); return s; };
+const mats = () => { const s = new Set(); scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => m.userData.noFast || s.add(m)); }); return s; };
 const FIELDS = ['clearcoat', 'sheen', 'transmission', 'transparent', 'opacity', 'depthWrite', 'metalness', 'envMapIntensity', 'normalMap', 'roughnessMap'];
 const prog = m => [m.clearcoat > 0, m.sheen > 0, m.transmission > 0, m.transparent, !!m.normalMap, !!m.roughnessMap].join(); // what changes the shader program
 function flatten(m) {

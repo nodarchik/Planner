@@ -23,5 +23,5 @@ export function cab(o) { // run of cabinets with 2 mm bevelled fronts, real 3.5 
       if (mode !== 'none' && !(o.skip && o.skip(ci, r))) pulls.push(pullFor(mode, ci, a, b, z1, z2));
       axis === 'x' ? RB(a + g / 2, Math.min(cf, front), b - g / 2, Math.max(cf, front), z1, z2, .002, fm, { seg: 1, clamp: true }) : RB(Math.min(cf, front), a + g / 2, Math.max(cf, front), b - g / 2, z1, z2, .002, fm, { seg: 1, clamp: true }); }
     a = b; });
-  placePulls(pulls, { axis, front, s });
+  placePulls(pulls, { axis, front, s, mat: o.pullMat });
 }

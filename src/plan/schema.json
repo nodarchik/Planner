@@ -1,6 +1,41 @@
 {
  "$schema": "http://json-schema.org/draft-07/schema#",
  "title": "Palace 1 plan",
+ "definitions": {
+  "wardrobePart": {
+   "type": "object",
+   "required": ["type", "z"],
+   "properties": {
+    "type": { "enum": ["shelf", "rail", "drawer", "tray", "shoe", "basket"] },
+    "z": { "type": "number", "minimum": 0, "description": "underside height above the floor, m (rod height for a rail)" },
+    "h": { "type": "number", "exclusiveMinimum": 0, "description": "drawer, tray, shoe, basket: height, m" }
+   }
+  },
+  "wardrobeSection": {
+   "type": "object",
+   "required": ["w", "parts"],
+   "properties": {
+    "id": { "type": "string", "maxLength": 12, "description": "short stable name; seeds the section's random details" },
+    "w": { "type": "number", "exclusiveMinimum": 0 },
+    "parts": { "type": "array", "items": { "$ref": "#/definitions/wardrobePart" } }
+   }
+  },
+  "closetSide": {
+   "oneOf": [
+    { "type": "array" },
+    {
+     "type": "object",
+     "required": ["depth", "sections"],
+     "properties": {
+      "depth": { "type": "number", "exclusiveMinimum": 0 },
+      "height": { "type": "number", "exclusiveMinimum": 0 },
+      "pull": { "type": "string", "description": "drawer pulls: auto (default, black), none, knob, edge-top, edge-bottom" },
+      "sections": { "type": "array", "items": { "$ref": "#/definitions/wardrobeSection" } }
+     }
+    }
+   ]
+  }
+ },
  "type": "object",
  "additionalProperties": false,
  "required": [
@@ -72,6 +107,12 @@
     },
     "style": {
      "type": "object",
+     "properties": {
+      "corners": {
+       "type": "boolean",
+       "description": "false = no fluted rounded corner trims (block and wall bullnose); default true"
+      }
+     },
      "required": [
       "preset",
       "wallTint",
@@ -688,9 +729,45 @@
       "type": "number",
       "exclusiveMinimum": 0
      },
+     "sections": {
+      "type": "array",
+      "description": "wardrobe interior: sections along the item (widths add up to the item length), each with parts; z = underside of the part (rod height for a rail)",
+      "items": { "$ref": "#/definitions/wardrobeSection" }
+     },
+     "sides": {
+      "type": "object",
+      "description": "walkInCloset: east, north, west = a run { depth, height, pull?, sections } or the older array of bays",
+      "properties": {
+       "east": { "$ref": "#/definitions/closetSide" },
+       "north": { "$ref": "#/definitions/closetSide" },
+       "west": { "$ref": "#/definitions/closetSide" }
+      }
+     },
      "basins": {
       "type": "integer",
       "minimum": 1
+     },
+     "metal": {
+      "enum": ["brass", "black"],
+      "description": "bathtub, shower, wc, vanity, basinUnit, towelRadiator: metal finish of taps, frames, plates and rails (default brass)"
+     },
+     "mirrorLights": {
+      "enum": ["sides", "backlit"],
+      "description": "vanity: sides = shortened mirror with a lit bar at each end; backlit = frameless mirror with an LED line along its top and bottom edge (2 lamps, kind mirrorGlow)"
+     },
+     "tap": {
+      "enum": ["deck", "wall"],
+      "description": "vanity: wall = wall-mounted tap (two round controls and a spout out of the wall above the basin) instead of the deck tap"
+     },
+     "drawers": {
+      "enum": ["grid"],
+      "description": "vanity: 2 x 2 handle-less drawer fronts per basin (no pulls)"
+     },
+     "topT": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 0.2,
+      "description": "vanity: stone top thickness in m (default 0.02, top face stays at 0.85)"
      },
      "doors": {
       "type": "integer",
@@ -717,6 +794,41 @@
       "minimum": 1000,
       "maximum": 12000,
       "description": "light: colour temperature, kelvin"
+     },
+     "kind": {
+      "enum": ["single", "double", "ip44", "tv", "data"],
+      "description": "socket: type drawn on the electrical plan (default double)"
+     },
+     "note": {
+      "type": "string",
+      "description": "socket / switch: free text on the electrical plan, e.g. fridge"
+     },
+     "plate": {
+      "type": "boolean",
+      "description": "socket / switch: false = no 3D plate (drawing only)"
+     },
+     "gang": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 3,
+      "description": "switch: number of gangs (default 1)"
+     },
+     "way": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2,
+      "description": "switch: 2 = two-way (default 1)"
+     },
+     "ctrl": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "switch: ids of the light items (or items owning built lamps) it controls"
+     },
+     "sym": {
+      "enum": ["ceiling", "down", "pendant", "strip", "track", "wall"],
+      "description": "light: electrical plan symbol (guessed from the id, height and lumens when missing)"
      },
      "solid": {
       "type": "boolean",

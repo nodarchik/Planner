@@ -23,12 +23,12 @@ const reach = (p) => p.kind === 'bar' && p.vertical ? p.len / 2 : p.kind === 'ed
 
 // list: { kind, a, h, len?, vertical? }, a = coordinate along the cabinet run; ctx: { axis, front, s } = front plane and outward sign.
 // One merged mesh below the wall cut and one above it (hidden in Cut mode); their bounding boxes stop at the front plane so item sizes ignore pulls.
-export function placePulls(list, { axis, front, s }) {
+export function placePulls(list, { axis, front, s, mat }) {
   const lo = [], hi = [], rot = axis === 'x' ? (s > 0 ? 0 : Math.PI) : (s > 0 ? PI2 : -PI2);
   for (const p of list) { const g = base(p.kind, p.len, p.vertical).clone();
     g.applyMatrix4(new THREE.Matrix4().makeRotationY(rot).setPosition(...(axis === 'x' ? [p.a, p.h, front] : [front, p.h, p.a])));
     (p.h + reach(p) > CUT ? hi : lo).push(g); }
   for (const [gs, cut] of [[lo, false], [hi, true]]) { if (!gs.length) continue;
     const g = mergeGeometries(gs, false), d = axis === 'x' ? 'z' : 'x'; g.computeBoundingBox(); g.boundingBox.min[d] = g.boundingBox.max[d] = front;
-    add(g, M.brass, 0, 0, 0, { uv: false, cast: false, hideInCut: cut }); }
+    add(g, mat || M.brass, 0, 0, 0, { uv: false, cast: false, hideInCut: cut }); }
 }

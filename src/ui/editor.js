@@ -39,7 +39,7 @@ export function discardEdits() { try { localStorage.removeItem(PKEY); localStora
 function saveLocal(p) { if (isEmpty(p)) discardEdits(); else { localStorage.setItem(PKEY, JSON.stringify(p)); localStorage.setItem(BKEY, JSON.stringify(baseOf(PUBLISHED, p))); } }
 function persist() { let p; try { p = diffPlan(PUBLISHED, plan); if (isEmpty(p)) p = null; saveLocal(p || {}); } catch (e) {} if (p !== undefined) syncSave(p); updateBar(); }
 // edits from another session (sync.js): replaces the plan without a new save; false = the patch could not be built and the plan is unchanged
-setApplier(patch => { const before = snapshot(); try { undoStack.length = redoStack.length = 0; setPlan(applyPatch(PUBLISHED, patch || {})); buildAll(); try { patch ? localStorage.setItem(PKEY, JSON.stringify(patch)) : localStorage.removeItem(PKEY); localStorage.removeItem(BKEY); } catch (e) {} reselect(); updateBar(); return true; } catch (e) { console.error(e); try { setPlan(JSON.parse(before)); buildAll(); reselect(); } catch (e2) { console.error(e2); } return false; } });
+setApplier((patch, ren) => { const before = snapshot(); try { undoStack.length = redoStack.length = 0; setPlan(applyPatch(PUBLISHED, patch || {})); buildAll(); if (ren && sel?.kind === 'item' && ren[sel.id]) sel = { ...sel, id: ren[sel.id] }; try { patch ? localStorage.setItem(PKEY, JSON.stringify(patch)) : localStorage.removeItem(PKEY); localStorage.removeItem(BKEY); } catch (e) {} reselect(); updateBar(); return true; } catch (e) { console.error(e); try { setPlan(JSON.parse(before)); buildAll(); reselect(); } catch (e2) { console.error(e2); } return false; } });
 function updateBar() { const n = describe(PUBLISHED, plan).length; $('changeCount').textContent = n ? `${n} change${n > 1 ? 's' : ''} vs published` : 'no changes';
   $('undoBtn').disabled = !undoStack.length; $('redoBtn').disabled = !redoStack.length;
   if ($('chatundo')) $('chatundo').disabled = !undoStack.length; }
@@ -51,8 +51,8 @@ export function edit(fn, opts = {}) { pushUndo(snapshot()); redoStack.length = 0
 export function tryEdit(fn) { const before = snapshot(); try { edit(fn); return null; } catch (e) { if (undoStack[undoStack.length - 1] === before) undoStack.pop(); try { restore(before); } catch (e2) { console.error(e2); } return String((e && e.message) || e); } }
 function restore(json) { setPlan(JSON.parse(json)); persist(); buildAll(); reselect(); }
 let drag = null;
-function undo() { if (drag?.op || !undoStack.length) return; redoStack.push(snapshot()); restore(undoStack.pop()); }
-function redo() { if (drag?.op || !redoStack.length) return; pushUndo(snapshot()); restore(redoStack.pop()); }
+export function undo() { if (drag?.op || !undoStack.length) return; redoStack.push(snapshot()); restore(undoStack.pop()); }
+export function redo() { if (drag?.op || !redoStack.length) return; pushUndo(snapshot()); restore(redoStack.pop()); }
 // reset every edit back to the published plan (one undo step); false when there is nothing to reset
 export function resetPlan() { if (isEmpty(diffPlan(PUBLISHED, plan))) return false; pushUndo(snapshot()); redoStack.length = 0; sel = null; restore(JSON.stringify(PUBLISHED)); return true; }
 // undo / redo up to `steps` times, or reset; returns how many steps ran and what changed
@@ -208,7 +208,7 @@ $('szReset').onclick = () => { if (sel && sel.kind === 'item' && itemOf(sel.id).
 /* ---------- actions ---------- */
 function rotate(deg) { if (!sel || sel.kind !== 'item') return; const it = itemOf(sel.id); if (!(DESIGNS[it.type] || it.type === 'product' || ROT_WALL.has(it.type) || (it.type === 'bed' && it.pos))) return;
   edit(() => { let r = it.rot || 0; if (it.lookAt) { r = Math.round(Math.atan2(it.lookAt[0] - it.pos[0], it.lookAt[1] - it.pos[1]) * 180 / Math.PI); delete it.lookAt; } it.rot = ((r + deg) % 360 + 360) % 360; }, { item: it.id }); }
-const freshId = base => { let n = 2, id = base; while (plan.items.some(i => i.id === id)) id = `${base}-${n++}`; return id; };
+export const freshId = base => { let n = 2, id = base; while (plan.items.some(i => i.id === id)) id = `${base}-${n++}`; return id; };
 function duplicate() { if (!sel || sel.kind !== 'item') return; const src = itemOf(sel.id), it = structuredClone(src), mv = mover(it); it.id = freshId(src.id.replace(/-\d+$/, ''));
   if (mv) mv.move(mv.axis === 'y' ? 0 : .3, mv.axis === 'x' ? 0 : .3); edit(() => plan.items.push(it), { item: it.id }); select({ kind: 'item', id: it.id }); }
 function remove() { if (!sel || sel.kind !== 'item') return; const id = sel.id; sel = null; edit(() => { plan.items.splice(plan.items.findIndex(i => i.id === id), 1); }, { item: id }); }
@@ -318,7 +318,7 @@ function pickPoint(ev) {
 }
 
 /* ---------- edit mode, dragging with snapping, keyboard ---------- */
-export function setMove(on) { if (on) { state.leaveWalk?.(); if (state.photo) setPhoto(false); ensureProducts(); } if (!on) cancelOp(); state.moveMode = on; $('move').setAttribute('aria-pressed', on); bar.hidden = !on;
+export function setMove(on) { if (on) { state.leaveWalk?.(); state.leaveElec?.(); state.leaveWardrobe?.(); if (state.photo) setPhoto(false); ensureProducts(); } if (!on) cancelOp(); state.moveMode = on; $('move').setAttribute('aria-pressed', on); bar.hidden = !on;
   hintEl.textContent = on ? 'Click an item or wall to edit its values · drag to move (snaps to walls, items, 5 cm; Shift = free) · drag empty space to orbit' : 'W A S D move · Drag rotate · Right-drag pan · Scroll zoom';
   if (!on) { setMeasure(false); select(null); } updateBar(); renderer.domElement.style.cursor = ''; }
 state.leaveMove = () => setMove(false);

@@ -46,6 +46,8 @@ export function buildMaterials() {
     travertine60: T('travertine60', 1.2, { normalScale: .3 }), // light cream travertine-look tile 60 x 120 cm (scan = 2 tiles side by side)
     onyxWave: T('onyxWave', 3.3, { normalScale: 1 }), // onyx wave relief tile 33.3 x 55 cm, portrait (scan = 3 x 2 tiles, 0.999 x 1.10 m)
     linBeige: T('linBeige', 1.2, { normalScale: 1 }), // Pamesa RLV.LIN BEIGE MT 60 x 120 ribbed relief tile, vertical ribs, matt (scan = 1 tile)
+    oregonCream: T('oregonCream', 1.2, { normalScale: .5 }), // KERATILE Oregon Cream MT 60 x 120, plain matt cream limestone (scan = 2 tiles side by side)
+    oregonGroove: T('oregonGroove', 1.2, { normalScale: 1 }), // KERATILE Oregon Groove Cream 60 x 120, fine irregular grooves, portrait (scan = 2 tiles side by side)
     pulpis: P({ color: 0xbcac9a, roughness: .65 }), // CL KER Pulpis Beige Matt 60 x 120; flat colour until the photo map loads (and in the single-file build)
     woodTile: P({ color: 0xad7a48, roughness: .5 }), // wood-look porcelain planks; this flat colour stays until the photo map loads (and in the single-file build)
     concrete: T('micro', 3, { color: 0xd8d2c8, normalScale: .6 }),
@@ -56,6 +58,8 @@ export function buildMaterials() {
     linenWhite: T('linen', .1, { color: 0xf5f2ec, sheen: .6, sheenColor: 0xffffff, sheenRoughness: .5, side: THREE.DoubleSide }),
     linenSand: T('linen', .1, { color: 0xdcc3a0, sheen: .6, sheenColor: 0xfff1dc, sheenRoughness: .5, side: THREE.DoubleSide }),
     linenSage: T('linen', .1, { color: 0x9da88c, sheen: .6, sheenColor: 0xe6f0d6, sheenRoughness: .5, side: THREE.DoubleSide }),
+    garment: T('linen', .1, { color: 0xffffff, vertexColors: true, side: THREE.DoubleSide, normalScale: .5 }), // wardrobe garments, tinted per vertex (src/furniture/garments.js)
+    hanger: P({ color: 0xffffff, vertexColors: true, roughness: .5 }),
     linenOut: T('linen', .14, { color: 0xe6ddcf, sheen: .4, sheenRoughness: .6 }),
     velvetTerra: T('velvet', .25, { color: 0xae4f2c, sheen: 1, sheenColor: 0xff9e74, sheenRoughness: .32, normalScale: .5 }),
     velvetSage: T('velvet', .25, { color: 0x75845f, sheen: 1, sheenColor: 0xcfe0b4, sheenRoughness: .32, normalScale: .5 }),
