@@ -108,9 +108,44 @@ async def main():
         check('Esc closes', not await ev('__wardrobe.isOpen()') and await pg.get_attribute('#wardrobe', 'aria-pressed') == 'false'); check('doors back after close', await ev('__sceneTriangles()') == tri0); check('leaf visible again', await ev('__wardrobe.leavesHidden()') == 0)
         await pg.wait_for_function('!__wardrobe.cam().anim', timeout=20000); await pg.wait_for_timeout(600); c = await ev('__wardrobe.cam()')
         check('near, FOV and view offset restored on close', c['near'] == cam0['near'] and c['fov'] in (42, 62) and not (c['view'] and c['view']['enabled']), (cam0['near'], c['near'], cam0['fov'], c['fov'], c['view']))
+        # entrance wardrobe: listed with the other three, doors, open bay, bench, hooks, door split
+        opts = await pg.eval_on_selector_all('#wrItem option', 'es => es.map(e => e.value)')
+        check('the list has all four real wardrobes', all(i in opts for i in ('closet-b1', 'wardrobe-b2', 'wardrobe-corridor', 'wardrobe-entrance')), opts)
+        await ev('__wardrobe.open("wardrobe-entrance")'); await pg.wait_for_timeout(500); s = await st(); tri2 = await ev('__sceneTriangles()')
+        check('entrance: 3 sections, bench bay open, widths add up, no findings', s['item'] == 'wardrobe-entrance' and len(s['sections']) == 3 and s['sections'][0].get('open') and abs(wsum(s) - s['length']) < .002 and not s['findings'], (len(s['sections']), s['findings']))
+        check('entrance: bench and hooks in the parts list', cnt(s, 'bench') == 1 and cnt(s, 'hooks') == 1 and s['totals']['benches'] == 1, s['totals'])
+        check('entrance: doors gone while open', tri2 < tri0, (tri0, tri2)); check('entrance: Open bay and Door split controls shown', not await pg.is_hidden('#wrOpenRow') and not await pg.is_hidden('#wrSplitRow'))
+        if shots: await pg.screenshot(path=f'{shots}/entrance.png')
+        await ev('__wardrobe.select(1)'); await pg.check('#wrOpen'); s = await st(); check('Open bay checkbox sets open on the section', s['sections'][1].get('open') is True and await ev("__editor.describe()") != desc0)
+        await pg.uncheck('#wrOpen'); s = await st(); check('unchecking removes the key', 'open' not in s['sections'][1])
+        a = await st(); await pg.click('[data-add=bench]'); await pg.click('[data-add=hooks]'); c = await st(); ps = c['sections'][1]['parts']
+        check('add bench and hooks: parts, list rows, totals', ps[-2]['type'] == 'bench' and ps[-1]['type'] == 'hooks' and cnt(c, 'bench') == cnt(a, 'bench') + 1 and cnt(c, 'hooks') == cnt(a, 'hooks') + 1 and c['totals']['hooks'] == a['totals']['hooks'] + 1, (ps[-2:], c['totals']))
+        await ev('__wardrobe.setField("split", 1.9)'); it = await ev("__editor.plan.items.find(i => i.id === 'wardrobe-entrance').doorSplit"); s = await st(); check('Door split field sets doorSplit, widths still add up', it == 1.9 and abs(wsum(s) - s['length']) < .002, it)
+        await pg.fill('#wrSplitZ', ''); await pg.dispatch_event('#wrSplitZ', 'change'); check('empty Door split removes it', await ev("__editor.plan.items.find(i => i.id === 'wardrobe-entrance').doorSplit") is None)
+        await ev('__wardrobe.setField("split", 1.75)'); await ev('__wardrobe.select(0)'); await ev('__wardrobe.toggleSideOpen(false)'); check('side panel can be put back', 'sideOpen' not in (await st())['sections'][0])
+        for _ in range(120):
+            if await ev('__editor.describe()') == desc0: break
+            await ev('__editor.undo()')
+        await ev('__wardrobe.close()'); await pg.wait_for_timeout(300); check('entrance: doors back after close, plan as before', await ev('__sceneTriangles()') == tri0 and await ev('__editor.describe()') == desc0)
+        # Start interior: a hinged wardrobe and a closet in the old array form, both without sections
+        await ev("__editor.edit(() => { __editor.plan.items.push({ id: 'tmp-wd', type: 'wardrobe', wall: 'w-south', side: 'N', depth: 0.6, height: 2.6, doors: 3, from: 1.0, to: 2.5 }, { id: 'tmp-cl', type: 'walkInCloset', room: 'closet1', unitDepth: 0.45, sides: { east: [{ to: 1.2, type: 'single' }, { to: 2.78, type: 'double' }], north: true, west: [{ depth: 0.3, from: 0.5 }] } }); })")
+        await ev('__wardrobe.open("tmp-wd")'); await pg.wait_for_timeout(400); s = await st(); opts = await pg.eval_on_selector_all('#wrItem option', 'es => es.map(e => e.value)')
+        check('item without sections is listed and shows Start interior', s['empty'] and 'tmp-wd' in opts and 'tmp-cl' in opts and not await pg.is_hidden('#wrEmpty'), (s['empty'], opts))
+        n0 = len(errs); await ev('__wardrobe.printPrepare()'); await ev('__wardrobe.printDone()'); check('empty item: Print disabled, printPrepare does not throw', await pg.is_disabled('#wrPrint') and len(errs) == n0, errs[n0:])
+        await pg.click('#wrStart'); s = await st(); check('Start interior (hinged): one section per door, a rail and a shelf each, widths add up, no findings', not s['empty'] and len(s['sections']) == 3 and all([p['type'] for p in x['parts']] == ['rail', 'shelf'] for x in s['sections']) and abs(wsum(s) - s['length']) < .002 and not s['findings'], s['sections'])
+        check('Start interior hides the button', await pg.is_hidden('#wrEmpty')); await ev('__editor.undo()'); s = await st(); check('undo returns to the empty state', s['empty'])
+        await ev('__wardrobe.open("tmp-cl")'); await pg.wait_for_timeout(400); s = await st(); check('closet in the old array form is listed as empty', s['empty'])
+        await pg.click('#wrStart'); await pg.wait_for_timeout(300); s = await st(); rs = await pg.eval_on_selector_all('#wrRuns button', 'es => es.map(e => e.dataset.run)')
+        check('Start interior (closet): east, north and west runs, widths add up, no errors', sorted(rs) == ['east', 'north', 'west'] and not [f for f in s['findings'] if f['level'] == 'error'], (rs, s['findings']))
+        await ev('__wardrobe.run("east")'); s = await st(); check('closet east bays kept as 2 sections (one with 2 rails)', len(s['sections']) == 2 and [p['type'] for p in s['sections'][1]['parts']].count('rail') == 2 and abs(wsum(s) - s['length']) < .002, s['sections'])
+        await ev('__wardrobe.close()')
+        for _ in range(120):
+            if await ev('__editor.describe()') == desc0 and not await ev("__editor.plan.items.some(i => i.id.startsWith('tmp-'))"): break
+            await ev('__editor.undo()')
+        check('temporary wardrobes gone, plan as before', not await ev("__editor.plan.items.some(i => i.id.startsWith('tmp-'))") and await ev('__editor.describe()') == desc0)
         # whole run (four corners) inside the free part of the view, every run
         async def whole(pg_, tag):
-            for it, k in (('closet-b1', 'east'), ('closet-b1', 'north'), ('closet-b1', 'west'), ('wardrobe-b2', None), ('wardrobe-corridor', None)):
+            for it, k in (('closet-b1', 'east'), ('closet-b1', 'north'), ('closet-b1', 'west'), ('wardrobe-b2', None), ('wardrobe-corridor', None), ('wardrobe-entrance', None)):
                 await pg_.evaluate('([a, b]) => __wardrobe.open(a, b || undefined)', [it, k]); await pg_.wait_for_function('!__wardrobe.cam().anim', timeout=20000); await pg_.wait_for_timeout(300)
                 c = await pg_.evaluate('__wardrobe.cam()'); x0, y0, x1, y1 = c['free']
                 check(f'{tag} {it} {k or ""}: whole run inside the free view', all(x0 - 1 <= x <= x1 + 1 and y0 - 1 <= y <= y1 + 1 for x, y in c['corners']), (c['corners'], c['free']))

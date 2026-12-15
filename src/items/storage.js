@@ -12,10 +12,20 @@ import { hang, buildRun } from './wardrobe.js';
 import { runsOf } from '../plan/wardrobe.js';
 import { state } from '../scene.js';
 
+// door fronts follow the sections: lower zone skips open bays, the zone above doorSplit covers every section; neighbouring closed sections share one cab() run
+function sectionDoors(F, it, run, D, pl, Ht, fm) {
+  const secs = run.sections, edge = secs.reduce((a, s) => [...a, a[a.length - 1] + s.w], [0]), sp = it.doorSplit > pl && it.doorSplit < Ht ? it.doorSplit : null, zones = sp != null ? [[pl, sp, s => !s.open], [sp, Ht, () => true]] : [[pl, Ht, s => !s.open]];
+  for (const [h1, h2, ok] of zones) for (let i = 0, j; i < secs.length; i = j) { j = i; if (!ok(secs[i])) { j++; continue; } const cols = [];
+    for (; j < secs.length && ok(secs[j]); j++) { const k = Math.max(1, Math.ceil(secs[j].w / .62 - 1e-6)); for (let c = 0; c < k; c++) cols.push([secs[j].w / k, 1]); }
+    F.cab({ u1: edge[i], u2: edge[j], d0: run.depth, d1: D, h1, h2, cols, fm, pull: it.pull }); }
+}
+
 export const storage = {
   wardrobe(it) { const { F, L, D } = framed(it), Ht = it.height, n = it.doors, pl = it.plinth || 0, ins = it.inlay, k = L / n, run = runsOf(it)[0];
     group(it, () => { if (run) buildRun(F, run, { id: it.id }); // interior behind the doors; wardrobeOpen = this id leaves the doors out
-      if (!(run && state.wardrobeOpen === it.id)) F.cab({ u1: 0, u2: L, d0: run ? run.depth : 0, d1: D, h1: pl, h2: Ht, cols: Array.from({ length: n }, () => [1, 1]), fm: mat(it.front, 'lacquerCream'), pull: it.pull });
+      const bySec = run && ((it.doorSplit > pl && it.doorSplit < Ht) || run.sections.some(s => s.open)), fm = mat(it.front, 'lacquerCream');
+      if (bySec && state.wardrobeOpen !== it.id) sectionDoors(F, it, run, D, pl, Ht, fm); // one door per section (a pair when wider than 0.62), open bays left out, split into lower and upper doors at doorSplit
+      else if (!(run && state.wardrobeOpen === it.id)) F.cab({ u1: 0, u2: L, d0: run ? run.depth : 0, d1: D, h1: pl, h2: Ht, cols: Array.from({ length: n }, () => [1, 1]), fm, pull: it.pull });
       if (it.top !== false) F.B(0, 0, L, D, Ht, Ht + .03, M.oakFurn);
       if (pl) { F.B(0, 0, L, D - .05, 0, pl, M.carcass); F.B(.04, D - .052, L - .04, D - .048, pl - .025, pl - .015, M.led, { cast: false }); } // recessed lit plinth
       if (ins) for (let i = 0; i < n; i++) { const a = i * k + ins, b = (i + 1) * k - ins, z1 = pl + ins, z2 = Ht - ins, w = .012; // brass inlay frame on each door
