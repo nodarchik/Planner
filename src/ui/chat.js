@@ -597,7 +597,7 @@ async function post(messages) {
       body: JSON.stringify({ messages: kept, model }),
     });
   } catch (e) {
-    throw new Error('Could not reach the assistant.');
+    throw new Error('Could not reach the assistant.', { cause: e });
   }
   if (r.status === 404)
     throw new Error('The assistant runs only on the deployed site (Vercel), not in this build.');

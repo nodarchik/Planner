@@ -1337,7 +1337,7 @@ stage.addEventListener(
       if (!o.isLight) bb.expandByObject(o);
     });
     let mv = null,
-      axis = null;
+      axis;
     if (h.kind === 'item') {
       mv = mover(itemOf(h.id));
       if (!mv) return;

@@ -227,7 +227,7 @@ export function drape(x1, y1, x2, y2, top, hangSide, hangFoot, foot, m, o = {}) 
       e = Math.hypot(ex, ey);
     let px = cs,
       py = ct,
-      hh = top;
+      hh;
     if (e > 1e-6) {
       const dx = ex / e,
         dy = ey / e;
