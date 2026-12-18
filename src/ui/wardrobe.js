@@ -1324,18 +1324,11 @@ function mount() {
   }).observe(svg);
   let rt = 0;
   addEventListener('resize', () => {
-    place();
     clearTimeout(rt);
     rt = setTimeout(() => {
       if (state.wardrobe) aim();
     }, 120);
   });
-}
-function place() {
-  if (!root || root.hidden) return;
-  const bar = document.querySelector('.bar');
-  root.style.top =
-    innerWidth < 800 ? '' : `${Math.ceil(bar ? bar.getBoundingClientRect().bottom : 0)}px`;
 }
 export function open(id, key) {
   if (state.wardrobe) {
@@ -1366,7 +1359,6 @@ export function open(id, key) {
   document.body.classList.add('wardrobe');
   $('wardrobe').setAttribute('aria-pressed', 'true');
   setHint(WARDROBE_HINT);
-  place();
   addEventListener('keydown', onKey, true);
   use(
     id ||
