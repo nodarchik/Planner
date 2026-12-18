@@ -170,7 +170,7 @@
     {"id": "organiser-b1", "type": "beautyOrganiser", "name": "Beauty organiser (B1)", "label": "Beauty organiser (B1)", "wall": "w-bedrooms", "side": "N", "depth": 0.38, "from": 1.72, "to": 2.12},
     {"id": "stool-b1", "type": "vanityStool", "name": "Vanity stool", "pos": [1.15, 3.05]},
     {"id": "tv-wall", "type": "tvWall", "name": "TV wall panel", "label": "TV wall + 65\" TV", "wall": "w-studio-south", "side": "N", "from": 11.75, "to": 13.97, "look": {"walnut": {"fin": "Ash", "color": "#B5A491"}, "blackMetal": {"fin": "Black", "color": "#1a1918"}, "brass": {"fin": "Black", "color": "#1a1918"}}},
-    {"id": "coffee-living", "type": "coffee", "variant": 7, "pos": [13.1, 1.52], "look": {"walnut": {"fin": "Black oak", "color": "#4a3424"}, "trav": {"fin": "Travertine", "color": "#efe6da"}}, "rot": 90},
+    {"id": "coffee-living", "type": "coffee", "variant": 7, "pos": [13.1, 1.58], "look": {"walnut": {"fin": "Black oak", "color": "#4a3424"}, "trav": {"fin": "Travertine", "color": "#efe6da"}}, "rot": 90},
     {"id": "dining", "label": "Dining table 1.40 (4 seats)", "type": "dining", "variant": 5, "pos": [10.54, 3.81]},
     {"id": "chair-dining-1", "type": "chair", "variant": 0, "pos": [10.29, 3.46], "rot": 180, "look": {"velvetTerra": {"fin": "Velvet", "color": "#CDBBA0"}}},
     {"id": "chair-dining-2", "type": "chair", "variant": 0, "pos": [10.86, 3.46], "rot": 180, "look": {"velvetTerra": {"fin": "Velvet", "color": "#CDBBA0"}}},
