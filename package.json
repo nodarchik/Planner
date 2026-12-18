@@ -34,7 +34,7 @@
     "format:check": "prettier --check \"src/**/*.{js,css}\" \"api/**/*.js\" \"tools/**/*.{js,mjs}\" \"*.{js,mjs}\""
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.8.0",
+    "@anthropic-ai/sdk": "^1.23.0",
     "@vercel/blob": "^2.9.0",
     "three": "0.160.0",
     "three-gpu-pathtracer": "0.0.23",
