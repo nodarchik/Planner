@@ -116,6 +116,8 @@ window.__sceneTriangles = () => {
   return Math.round(n);
 }; // budget check
 
+window.__perf = { renderer, scene, camera, state, buildAll }; // test hook: tools/perf_probe.py
+
 /* ================= loop ================= */
 const v = new V3(),
   reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');

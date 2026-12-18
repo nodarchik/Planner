@@ -18,6 +18,7 @@
     "electrical:test": "python3 tools/electrical_test.py http://localhost:4173/",
     "wardrobe:test": "python3 tools/wardrobe_test.py http://localhost:4173/",
     "bindings:test": "python3 tools/bindings_test.py http://localhost:4173/",
+    "perf:probe": "python3 tools/perf_probe.py http://localhost:4173/",
     "fast:test": "python3 tools/fast_test.py http://localhost:4173/",
     "photo:test": "python3 tools/photo_test.py http://localhost:4173/",
     "sync:test": "node tools/patch_merge_test.mjs && node tools/plan_api_test.mjs && python3 tools/sync_test.py http://localhost:4173/",

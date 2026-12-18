@@ -1117,6 +1117,10 @@ window.__editor = {
     return [...bb.min.toArray(), ...bb.max.toArray()];
   },
   plan,
+  screen: (x, y, z) => {
+    const p = new V3(x, z, y).project(camera);
+    return [((p.x + 1) / 2) * innerWidth, ((1 - p.y) / 2) * innerHeight];
+  }, // test hook: plan point (x, y, height) to page pixels
   select,
   edit,
   tryEdit,
