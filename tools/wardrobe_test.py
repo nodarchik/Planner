@@ -186,6 +186,13 @@ async def main():
         await q.wait_for_function('!__wardrobe.cam().anim', timeout=20000); c = await q.evaluate('__wardrobe.cam()'); x0, y0, x1, y1 = c['free']
         check('phone closet east: whole run inside the free view', all(x0 - 1 <= x <= x1 + 1 and y0 - 1 <= y <= y1 + 1 for x, y in c['corners']), (c['corners'], c['free']))
         check('phone: no page errors', not perr, perr[:3])
+        # first click on a fresh page, no __loadMode: the lazy loader imports the module and then opens the mode
+        fc = await b.new_context(viewport={'width': 1440, 'height': 900}); f = await fc.new_page(); ferr = []; f.on('pageerror', lambda e: ferr.append(str(e)))
+        await f.goto(sys.argv[1]); await f.wait_for_selector('#loader[hidden]', state='attached', timeout=240000); await f.wait_for_function('window.__assetsReady !== false', timeout=240000)
+        check('first click: module not loaded yet', not await f.evaluate('!!window.__wardrobe || !!window.__elec'))
+        await f.click('#wardrobe'); await f.wait_for_selector('#wrui:not([hidden])', timeout=30000); check('first click on Wardrobe opens it', await f.evaluate('__wardrobe.isOpen()'))
+        await f.click('#electrical'); await f.wait_for_function('window.__elec && __elec.on', timeout=30000); check('first click on Electrical opens it and closes Wardrobe', await f.evaluate('__elec.on && !__wardrobe.isOpen()'))
+        check('first click: no page errors', not ferr, ferr[:3])
         await b.close()
     print('\n%d failed' % len(fails) if fails else '\nall ok'); sys.exit(1 if fails else 0)
 asyncio.run(main())
