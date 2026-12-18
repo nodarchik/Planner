@@ -14,8 +14,8 @@ Interactive, photoreal-leaning 3D model of one real apartment ("Palace 1", Tbili
 - `baseline/*.png` — 13 reference screenshots (12 views day + `top_night`) of the current plan with models, scanned maps and sky loaded. Recapture them after any intended visual change.
 
 ## Commands
-- `npm run dev` — dev server. `npm run check` — lint + validate + build. `npm run preview` — serve `dist/` on :4173.
-- `npm run validate` — schema + reference checks, then the geometric checks (overlaps, clearances, door swings, routes). Findings are listed; `-- --strict` makes errors fail. `-- --all` lists passed checks too.
+- `npm run dev` — dev server. `npm run check` — lint + strict validate + build. `npm run preview` — serve `dist/` on :4173.
+- `npm run validate` — schema + reference checks, then the geometric checks (overlaps, clearances, door swings, routes). Findings are listed; `-- --strict` makes errors and warnings fail (findings in `meta.accepted` do not). `-- --all` lists passed checks too.
 - `npm run build:single` — `dist-single/index.html`, one self-contained file without external assets, for the Claude artifact.
 - `node tools/fetch_assets.mjs` / `node tools/fetch_textures.mjs` — re-download and convert the Poly Haven assets (needs network access to polyhaven.com).
 - `npm run shots` — 13 screenshots of the preview server into `shots/` (~40 s with `SHOT_GPU=1` on an M4; ~22 min with default software GL); `npm run shots:diff` — compare with `baseline/` (fails above 2 % differing pixels; identical builds differ by 0.1–1.5 % on GPU (software-GL and GPU shots differ by 1–3 %, so keep the baseline from one mode) from unseeded ambient-occlusion noise, so also look at `shots/diff/*.png`: grain is noise, shapes are real changes).
@@ -39,7 +39,7 @@ Interactive, photoreal-leaning 3D model of one real apartment ("Palace 1", Tbili
 - `npm run dev` — app only, http://localhost:5173 (no assistant). It calls `/api/plan`, gets `index.html` back, and goes local-only (badge).
 - `npm run dev:full` — app + assistant API with `.env.local` loaded, http://127.0.0.1:3000 (`tools/dev-full.sh`; stops with a clear message if `.env.local` or `vercel` is missing).
 - `npm run format` / `npm run format:check` — Prettier (src, api, tools JS and CSS; JSON, Markdown, HTML and Python are not formatted). `.git-blame-ignore-revs` hides the one-time reformat commit: `git config blame.ignoreRevsFile .git-blame-ignore-revs`.
-- `npm run check` — lint + validate + build.
+- `npm run check` — lint + strict validate + build.
 - Screenshots / stills: `npm run build && npm run preview`, then in another shell `SHOT_GPU=1 npm run shots` and `SHOT_GPU=1 npm run stills`.
 
 ## How to make a change
