@@ -27,7 +27,9 @@
     "editor:test": "python3 tools/editor_test.py http://localhost:4173/",
     "build:single": "vite build --mode single",
     "products:test": "python3 tools/products_test.py http://localhost:4173/",
-    "fetch:comforter": "node tools/fetch_comforter.mjs"
+    "fetch:comforter": "node tools/fetch_comforter.mjs",
+    "format": "prettier --write \"src/**/*.{js,css}\" \"api/**/*.js\" \"tools/**/*.{js,mjs}\" \"*.{js,mjs}\"",
+    "format:check": "prettier --check \"src/**/*.{js,css}\" \"api/**/*.js\" \"tools/**/*.{js,mjs}\" \"*.{js,mjs}\""
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.8.0",
@@ -42,6 +44,7 @@
     "ajv": "^8.20.0",
     "eslint": "^9.0.0",
     "globals": "^15.0.0",
+    "prettier": "^3.10.3",
     "vite": "^5.4.0",
     "vite-plugin-singlefile": "^2.3.4"
   }
