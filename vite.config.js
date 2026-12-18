@@ -18,12 +18,13 @@ export default defineConfig(({ mode }) =>
     : {
         build: {
           chunkSizeWarningLimit: 1200,
-          rollupOptions: {
+          rolldownOptions: {
             output: {
-              manualChunks(id) {
-                if (id.includes('three-gpu-pathtracer') || id.includes('three-mesh-bvh'))
-                  return 'pathtracer';
-                if (id.includes('node_modules/three/')) return 'three';
+              codeSplitting: {
+                groups: [
+                  { name: 'three', test: /node_modules\/three\//, priority: 2 },
+                  { name: 'pathtracer', test: /three-gpu-pathtracer|three-mesh-bvh/, priority: 1 },
+                ],
               },
             },
           },
