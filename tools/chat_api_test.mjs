@@ -42,7 +42,7 @@ const hcall = async (h, method) => { const out = {}; await h({ method, headers: 
 process.env.VERCEL_ENV = 'production'; delete process.env.CHAT_PASSWORD;
 r = await call({ messages: msgs }); check('production without CHAT_PASSWORD: chat gives 503 naming CHAT_PASSWORD, no client call', r.code === 503 && /CHAT_PASSWORD/.test(r.json.error) && sent === null);
 r = await hcall(historyHandler, 'GET'); check('production without CHAT_PASSWORD: history GET gives 503', r.code === 503 && /CHAT_PASSWORD/.test(r.json.error));
-r = await hcall(historyHandler, 'PUT'); check('production without CHAT_PASSWORD: history PUT gives 503', r.code === 503);
+r = await hcall(historyHandler, 'PUT'); check('production without CHAT_PASSWORD: history PUT gives 503', r.code === 503 && /CHAT_PASSWORD/.test(r.json.error));
 process.env.CHAT_PASSWORD = 'pw'; r = await call({ messages: msgs }); check('production with CHAT_PASSWORD set still asks for the password (401)', r.code === 401);
 process.env.VERCEL_ENV = 'preview'; delete process.env.CHAT_PASSWORD; r = await call({ messages: msgs }); check('preview without CHAT_PASSWORD still works', r.code === 200);
 process.exit(fails ? 1 : 0);
