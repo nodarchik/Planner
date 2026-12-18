@@ -38,3 +38,26 @@ export function toggleBadge(badge, id, text, on, cls = '') {
   badge.hidden = !on;
   return badge;
 }
+
+/** Fold a device-local badge into a small icon 5 s after it appears; a tap shows it again for 5 s. */
+export function collapsible(badge, on) {
+  clearTimeout(badge._fold);
+  badge.classList.remove('collapsed');
+  badge.removeAttribute('title');
+  badge.removeAttribute('aria-label');
+  badge.onclick = null;
+  if (!on) return;
+  const full = badge.textContent,
+    arm = () => {
+      clearTimeout(badge._fold);
+      badge._fold = setTimeout(() => badge.classList.add('collapsed'), 5000);
+    };
+  badge.title = full;
+  badge.setAttribute('aria-label', full);
+  badge.onclick = () => {
+    if (!badge.classList.contains('collapsed')) return;
+    badge.classList.remove('collapsed');
+    arm();
+  };
+  arm();
+}

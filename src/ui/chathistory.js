@@ -1,5 +1,5 @@
 // Assistant chats: kept in localStorage and, where the server has storage, in api/history.js (one rev-checked copy per chat plus a chat list, shared by all devices).
-import { showToast, toggleBadge } from './toast.js';
+import { collapsible, showToast, toggleBadge } from './toast.js';
 const KEY = 'palace1-chat-history-v1',
   REVKEY = 'palace1-chat-rev',
   PWKEY = 'palace1-chat-password',
@@ -339,14 +339,10 @@ const note = (text) => {
   if (!OFF) showToast(text, { ms: 5000 });
 };
 const setLocalOnly = (on) => {
-  if (!OFF)
-    badge = toggleBadge(
-      badge,
-      'chatlocalbadge',
-      'Chat saved on this device only',
-      on,
-      'chat-local',
-    );
+  if (OFF) return;
+  const shown = badge && !badge.hidden;
+  badge = toggleBadge(badge, 'chatlocalbadge', 'Chat saved on this device only', on, 'chat-local');
+  if (!shown || !on) collapsible(badge, on);
 };
 
 // the chat list: [{id, title, updated, count}], newest first, at most 50 (older ones leave the list only, their copies stay)

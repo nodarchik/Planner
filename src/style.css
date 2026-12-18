@@ -1013,8 +1013,8 @@ progress.photo-prog::-moz-progress-bar {
 }
 .local-badge {
   position: fixed;
-  left: 0.75rem;
-  bottom: 0.75rem;
+  left: max(0.75rem, env(safe-area-inset-left, 0px));
+  bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
   z-index: 9;
   font:
     600 0.75rem system-ui,
@@ -1026,7 +1026,26 @@ progress.photo-prog::-moz-progress-bar {
   pointer-events: none;
 }
 .local-badge.chat-local {
-  bottom: 3rem;
+  bottom: calc(max(0.75rem, env(safe-area-inset-bottom, 0px)) + 2.25rem);
+}
+.local-badge.collapsed {
+  box-sizing: border-box;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  border-radius: 50%;
+  overflow: hidden;
+  font-size: 0;
+  line-height: 1.75rem;
+  text-align: center;
+  pointer-events: auto;
+  cursor: pointer;
+}
+.local-badge.collapsed::before {
+  content: 'i';
+  font:
+    700 0.875rem/1.75rem system-ui,
+    sans-serif;
 }
 .local-badge button {
   pointer-events: auto;
@@ -1085,6 +1104,14 @@ summary:focus-visible,
 
 /* ---- phones & tablets ---- */
 @media (max-width: 700px) {
+  .local-badge {
+    top: calc(var(--bar-h, 60px) + 6px);
+    bottom: auto;
+  }
+  .local-badge.chat-local {
+    top: calc(var(--bar-h, 60px) + 6px + 2.25rem);
+    bottom: auto;
+  }
   .bar {
     flex-wrap: nowrap;
     overflow-x: auto;
@@ -1179,7 +1206,8 @@ summary:focus-visible,
     border: 1px solid var(--line);
     border-radius: 999px;
   }
-  body:has(.bar.menu-open) .local-badge {
+  body:has(.bar.menu-open) .local-badge,
+  body.electrical .local-badge {
     display: none;
   }
   .bar-menu .status {
@@ -2480,6 +2508,7 @@ g.wr-hooks {
     bottom: calc(55vh + 0.5rem);
   }
   body.wardrobe .local-badge.chat-local {
+    top: auto;
     bottom: calc(55vh + 2.5rem);
   }
   .wr-head {

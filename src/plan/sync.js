@@ -2,7 +2,7 @@
 import { PUBLISHED } from './plan.js';
 import { mergePatch, isEmpty } from './patch.js';
 import { ensureProducts } from './products.js';
-import { showToast, toggleBadge } from '../ui/toast.js';
+import { collapsible, showToast, toggleBadge } from '../ui/toast.js';
 
 const PKEY = 'palace1-plan-patch-v1',
   PWKEY = 'palace1-chat-password',
@@ -86,6 +86,7 @@ const show = (s) => {
   badge = toggleBadge(badge, 'localbadge', '', !!s);
   if (s === state) return;
   state = s;
+  collapsible(badge, false);
   if (!s) return;
   badge.textContent =
     s === 'retry'
@@ -100,6 +101,7 @@ const show = (s) => {
     b.onclick = retryNow;
     badge.append(b);
   }
+  collapsible(badge, s === 'local');
 };
 const delay = () => BACKOFF[Math.min(attempt++, BACKOFF.length - 1)];
 const transient = (s) => s === 0 || s === 429 || (s >= 500 && (s !== 503 || known)); // 503 = no store, unless a store already answered
