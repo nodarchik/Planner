@@ -1023,7 +1023,7 @@ function mount() {
       .join('')}</div>
     <select id="esub" class="sel" data-ta="Type to add" aria-label="${t('Type to add')}" hidden></select>
     ${LAYERS.map(([k, n]) => `<label class="lay-chk"><input type="checkbox" data-layer="${k}"${layers[k] ? ' checked' : ''}> <span ${T(n)}>${t(n)}</span></label>`).join('')}
-    ${B('eundo', 'Undo')}${B('eredo', 'Redo')}${B('efit', 'Fit')}${B('eprint', 'Print')}${B('e3d', '3D view')}${B('eclose', 'Close')}
+    ${B('eundo', 'Undo')}${B('eredo', 'Redo')}${B('efit', 'Fit')}${B('eprint', 'Print')}${B('e3d', '3D view')}<button type="button" id="eclose" title="Esc" ${T('✕ Close / დახურვა')}>✕ Close / დახურვა</button>
     <span class="status" id="ehint" role="status" aria-live="polite"></span></div>
     <div id="emain"><div id="eview"><svg id="esvg" xmlns="http://www.w3.org/2000/svg"><g id="ezoom"></g></svg></div>
     <aside id="eside"><section id="esel"></section><section id="elegend"></section><section id="etitle"></section><section id="esched"></section></aside></div>`;
