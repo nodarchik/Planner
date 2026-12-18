@@ -18,7 +18,7 @@ import {
 } from '../plan/electrical.js';
 import { edit, freshId, redo, setMove, undo } from './editor.js';
 import { applyCut } from './toolbar.js';
-import { resetHint, setHint } from './hint.js';
+import { ELEC_HINT, resetHint, setHint } from './hint.js';
 import { setPhoto } from '../pathtracer.js';
 import { showToast } from './toast.js';
 import { getLang, roomName, setLang, t, tn } from './electrical-i18n.js';
@@ -1130,7 +1130,7 @@ export function open() {
     textContent: '@page{size:A3 landscape;margin:10mm}',
   })).isConnected || document.head.append(pageStyle);
   $('electrical').setAttribute('aria-pressed', 'true');
-  setHint('Electrical plan: Esc closes it');
+  setHint(ELEC_HINT);
   state.elecDraw = queue;
   state.leaveElec = close;
   sel = null;
