@@ -36,4 +36,13 @@ check('apply_changes takes list_checks (strict: required, nullable) and says so'
 check('find_products and get_items schemas: required fields and limits', tool('find_products').input_schema.required.join() === 'query' && tool('find_products').input_schema.properties.limit.maximum === 50 && tool('get_items').input_schema.properties.ids.maxItems === 20);
 check('get_room needs a room, get_plan takes nothing', tool('get_room').input_schema.required.join() === 'room' && Object.keys(tool('get_plan').input_schema.properties).length === 0);
 check('system prompt names find_products, get_items and the omitted-parts rule', /find_products/.test(sent.system) && /get_items/.test(sent.system) && /omitted/.test(sent.system) && /get_room/.test(sent.system) && /index/.test(sent.system) && /checks_not_passing_count/.test(sent.system) && !/list in the first message/.test(sent.system));
+// production without CHAT_PASSWORD: chat and history refuse every request with 503
+const { default: historyHandler } = await import('../api/history.js');
+const hcall = async (h, method) => { const out = {}; await h({ method, headers: {}, body: { messages: msgs } }, { setHeader() {}, status(c) { out.code = c; return this; }, json(j) { out.json = j; return this; } }); return out; };
+process.env.VERCEL_ENV = 'production'; delete process.env.CHAT_PASSWORD;
+r = await call({ messages: msgs }); check('production without CHAT_PASSWORD: chat gives 503 naming CHAT_PASSWORD, no client call', r.code === 503 && /CHAT_PASSWORD/.test(r.json.error) && sent === null);
+r = await hcall(historyHandler, 'GET'); check('production without CHAT_PASSWORD: history GET gives 503', r.code === 503 && /CHAT_PASSWORD/.test(r.json.error));
+r = await hcall(historyHandler, 'PUT'); check('production without CHAT_PASSWORD: history PUT gives 503', r.code === 503);
+process.env.CHAT_PASSWORD = 'pw'; r = await call({ messages: msgs }); check('production with CHAT_PASSWORD set still asks for the password (401)', r.code === 401);
+process.env.VERCEL_ENV = 'preview'; delete process.env.CHAT_PASSWORD; r = await call({ messages: msgs }); check('preview without CHAT_PASSWORD still works', r.code === 200);
 process.exit(fails ? 1 : 0);

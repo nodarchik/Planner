@@ -151,6 +151,7 @@ const setHeaders = res => {
 
 export const createHandler = newClient => async function handler(req, res) {
   setHeaders(res);
+  if (process.env.VERCEL_ENV === 'production' && !process.env.CHAT_PASSWORD) return bad(res, 503, 'The assistant is off until CHAT_PASSWORD is set in the Vercel project; set it and redeploy.');
   if (req.method !== 'POST') return bad(res, 405, 'POST only');
   if (process.env.CHAT_PASSWORD && !sameKey(req.headers?.['x-chat-password'], process.env.CHAT_PASSWORD)) return bad(res, 401, 'password required');
   if (!process.env.ANTHROPIC_API_KEY) return bad(res, 500, 'ANTHROPIC_API_KEY is not set in the Vercel project (Settings → Environment Variables); add it and redeploy.');
