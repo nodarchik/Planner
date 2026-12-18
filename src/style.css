@@ -1246,7 +1246,7 @@ summary:focus-visible,
     border-radius: 999px;
   }
   body:has(.bar.menu-open) .local-badge,
-  body.electrical .local-badge {
+  body.electrical .local-badge:not(:has(button)) {
     display: none;
   }
   .bar-menu .sunctl {
