@@ -107,13 +107,34 @@ canvas {
   max-width: 100%;
   align-items: center;
   gap: 8px;
-  margin-right: 14px;
+  margin-right: 4px;
 }
 .bar-group:nth-child(2) {
   order: 3;
 }
 .bar-group:nth-child(3) {
   order: 2;
+}
+.bar-break {
+  display: none;
+}
+@media (min-width: 1280px) {
+  .bar-break {
+    display: block;
+    order: 1;
+    flex-basis: 100%;
+    height: 0;
+  }
+}
+@media (min-width: 701px) and (max-width: 1279px) {
+  .bar-tools > #view {
+    max-width: 170px;
+  }
+}
+@media (min-width: 701px) and (max-width: 1439px) {
+  .sunctl #sunInfo {
+    display: none;
+  }
 }
 .bar-lbl {
   font: 700 0.75rem var(--f-mono);
@@ -804,7 +825,7 @@ progress.photo-prog::-moz-progress-bar {
 }
 #sunInfo {
   display: inline-block;
-  min-width: 24ch;
+  min-width: 18ch;
   white-space: nowrap;
 }
 .chatpanel {

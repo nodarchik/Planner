@@ -140,6 +140,7 @@ export function applySun(save) {
     t = fmtHour(hour);
   sunTime.setAttribute('aria-valuetext', t);
   sunInfo.textContent = `${t} · sun ${s.el > 0 ? `${Math.round(s.az)}° / ${Math.round(s.el)}° up` : 'down'}${plan.meta.north === null ? ' · north not set' : ''}`;
+  sunTime.title = sunInfo.textContent;
   if (save) {
     try {
       localStorage.setItem(SUNKEY, JSON.stringify({ month, hour }));
