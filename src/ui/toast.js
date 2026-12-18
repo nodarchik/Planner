@@ -46,18 +46,33 @@ export function collapsible(badge, on) {
   badge.removeAttribute('title');
   badge.removeAttribute('aria-label');
   badge.onclick = null;
+  badge.onkeydown = null;
+  badge.removeAttribute('tabindex');
+  badge.setAttribute('role', 'status');
   if (!on) return;
   const full = badge.textContent,
     arm = () => {
       clearTimeout(badge._fold);
-      badge._fold = setTimeout(() => badge.classList.add('collapsed'), 5000);
+      badge._fold = setTimeout(() => {
+        badge.classList.add('collapsed');
+        badge.tabIndex = 0;
+        badge.setAttribute('role', 'button');
+      }, 5000);
+    },
+    expand = () => {
+      if (!badge.classList.contains('collapsed')) return;
+      badge.classList.remove('collapsed');
+      badge.removeAttribute('tabindex');
+      badge.setAttribute('role', 'status');
+      arm();
     };
   badge.title = full;
   badge.setAttribute('aria-label', full);
-  badge.onclick = () => {
-    if (!badge.classList.contains('collapsed')) return;
-    badge.classList.remove('collapsed');
-    arm();
+  badge.onclick = expand;
+  badge.onkeydown = (ev) => {
+    if (ev.key !== 'Enter' && ev.key !== ' ') return;
+    ev.preventDefault();
+    expand();
   };
   arm();
 }
