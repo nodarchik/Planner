@@ -1270,6 +1270,7 @@ summary:focus-visible,
   .layouts {
     top: auto;
     bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    box-sizing: border-box;
     width: calc(50dvw - 16px);
     max-height: none;
     padding: 10px 12px;
@@ -1290,6 +1291,10 @@ summary:focus-visible,
     max-height: 62dvh;
     overflow: auto;
     overscroll-behavior: contain;
+  }
+  body:has(.spec[open]) .layouts:not([open]),
+  body:has(.layouts[open]) .spec:not([open]) {
+    display: none;
   }
   .spec .scroll {
     max-height: none;
