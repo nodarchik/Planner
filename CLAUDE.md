@@ -15,6 +15,7 @@ Interactive, photoreal-leaning 3D model of one real apartment ("Palace 1", Tbili
 
 ## Commands
 - `npm run dev` — dev server. `npm run check` — lint + strict validate + build. `npm run preview` — serve `dist/` on :4173.
+- `npm run test:unit` — `node:test` unit tests of the pure plan logic in `tools/unit/*.test.mjs` (geom, frame, walk, footprints, checks, products, wardrobe, electrical; no browser, ~1 s).
 - `npm run validate` — schema + reference checks, then the geometric checks (overlaps, clearances, door swings, routes). Findings are listed; `-- --strict` makes errors and warnings fail (findings in `meta.accepted` do not). `-- --all` lists passed checks too.
 - `npm run build:single` — `dist-single/index.html`, one self-contained file without external assets, for the Claude artifact.
 - `node tools/fetch_assets.mjs` / `node tools/fetch_textures.mjs` — re-download and convert the Poly Haven assets (needs network access to polyhaven.com).

@@ -253,4 +253,4 @@ check(
     !('p' in r.patch.items.set.x),
   r,
 );
-process.exit(bad ? 1 : 0);
+process.exitCode = bad ? 1 : 0;
