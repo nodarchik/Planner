@@ -228,7 +228,9 @@ export function runChecks(plan) {
               : w.axis === 'y'
                 ? w.rect[0]
                 : w.rect[1];
-        const r = w.axis === 'y' ? [face, o.a, face, o.b] : [o.a, face, o.b, face],
+        const a = o.a + 0.1, // door span inset 0.10 each end: a corner touch is not a block
+          b = o.b - 0.1,
+          r = w.axis === 'y' ? [face, a, face, b] : [a, face, b, face],
           v = freeDepth(r, w.axis === 'y' ? [inSign, 0] : [0, inSign], obstacles([], false));
         add(
           grade(v, NEED.balconyDoor),
