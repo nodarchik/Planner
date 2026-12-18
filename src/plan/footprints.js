@@ -222,14 +222,14 @@ export function footprints(plan, G) {
       const toWorld = ([a, b]) => [x + a * c + b * sn, y - a * sn + b * c];
       const rects =
         s.kind === 'cornerSofa'
-          ? cornerSofaRects(it, s).map((r) =>
+          ? cornerSofaRects(it, s0).map((r) =>
               bbox(
                 [
                   [r.a0, r.b0],
                   [r.a1, r.b0],
                   [r.a1, r.b1],
                   [r.a0, r.b1],
-                ].map(toWorld),
+                ].map(([a, b]) => toWorld([a * (it.resize?.[0] ?? 1), b * (it.resize?.[2] ?? 1)])),
               ),
             )
           : [
