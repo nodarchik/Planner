@@ -136,6 +136,7 @@
       "required": [
        "item",
        "check",
+       "value",
        "note"
       ],
       "properties": {
@@ -144,6 +145,9 @@
        },
        "check": {
         "type": "string"
+       },
+       "value": {
+        "type": "number"
        },
        "note": {
         "type": "string"

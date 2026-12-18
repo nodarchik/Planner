@@ -30,7 +30,7 @@
     },
     "style": {"preset": "luxe", "wallTint": "#D2C4B2", "ceilingTint": "#F4F1E9", "trimTint": "#f1ebdd", "corners": false, "frameTint": "#1a1918"},
     "notes": {"why": "Your reference applied to the original plan (studio + office): warm greige walls with picture-frame mouldings and chair rail, light oak chevron floor everywhere, rounded-shoulder arches corridor → hall → studio, fluted rounded corners on the column and shaft, coffered ceilings with rounded corners, fluted lip and LED cove in every room, arched mirror fronts with oak knobs on the hall wardrobe, sculptural stone console under a textured plaster artwork with a brass sconce, bouclé and light-oak palette.", "metrics": "Studio: corner sofa 4 + armchair + dining 4 + 3 bar stools · TV 3.31 m · Office: 2.66 m built-in desk"},
-    "accepted": [{"item": "wc-bath", "check": "Front clear", "note": "owner keeps the 1.20 vanity"}, {"item": "door-wc", "check": "Route from entrance (narrowest point)", "note": "0.70 door leaf, owner keeps the console"}]
+    "accepted": [{"item": "wc-bath", "check": "Front clear", "value": 0.51, "note": "owner keeps the 1.20 vanity"}, {"item": "door-wc", "check": "Route from entrance (narrowest point)", "value": 0.6, "note": "0.70 door leaf, owner keeps the console"}]
   },
   "slabs": [
     {"rect": [-1.95, -0.42, 16.12, 7.39]},

@@ -30,8 +30,8 @@ export function runChecks(plan) {
   const G = planGeom(plan),
     out = [],
     fps = footprints(plan, G);
-  const add = (severity, item, check, value, required, note = '') =>
-    out.push({ severity, item, check, value, required, note });
+  const add = (severity, item, check, value, required, note = '', num) =>
+    out.push({ severity, item, check, value, required, note, num });
   const grade = (v, need) => (v >= need - 0.005 ? 'ok' : 'warn');
   const walls = plan.walls.map((w) => ({
     id: w.id,
@@ -162,7 +162,15 @@ export function runChecks(plan) {
         f.front,
         obstacles([f.id], f.type === 'desk' || f.type === 'builtInDesk'),
       );
-      add(grade(v, NEED[f.type]), f.id, 'Front clear', shown(v), '≥ ' + fmt(NEED[f.type]), f.name);
+      add(
+        grade(v, NEED[f.type]),
+        f.id,
+        'Front clear',
+        shown(v),
+        '≥ ' + fmt(NEED[f.type]),
+        f.name,
+        v,
+      );
     }
     if (f.type === 'wardrobe') {
       const leaf = f.sp.len / f.doors,
@@ -363,14 +371,22 @@ export function runChecks(plan) {
         'Route from entrance (narrowest point)',
         v === 0 ? '< 0.40' : best === 0 ? '≥ 1.20' : '≈ ' + fmt(v),
         '≥ ' + fmt(need),
+        '',
+        v,
       );
     }
   }
-  // meta.accepted: a reviewed warning or error keeps its value, shows as accepted with the owner's note
+  // meta.accepted: a finding stays accepted only while its measured value is not worse than the accepted `value`
   for (const c of out) {
     const a =
       c.severity !== 'ok' &&
-      (plan.meta.accepted || []).find((x) => x.item === c.item && x.check === c.check);
+      (plan.meta.accepted || []).find(
+        (x) =>
+          x.item === c.item &&
+          x.check === c.check &&
+          typeof c.num === 'number' &&
+          c.num >= x.value - 0.005,
+      );
     if (a) {
       c.severity = 'accepted';
       c.accepted = a.note;
