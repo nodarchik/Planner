@@ -3,7 +3,7 @@ import asyncio, sys, os, json, math
 from playwright.async_api import async_playwright
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from launch import launch
-INIT = """(() => { const t = () => { if ((window.__frames || 0) > 2) window.__t3 = performance.now(); else requestAnimationFrame(t); }; requestAnimationFrame(t); })()"""
+INIT = """(() => { window.__lt = 0; try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!window.__t3) window.__lt += e.duration; }).observe({ type: 'longtask', buffered: true }); } catch (e) {} const t = () => { if ((window.__frames || 0) > 2) window.__t3 = performance.now(); else requestAnimationFrame(t); }; requestAnimationFrame(t); })()"""
 HOOK = """(() => { const P = window.__perf, r = P.renderer, o = r.render.bind(r); r.info.autoReset = false; window.__rec = [];
   r.render = (s, c) => { const a = r.info.render.calls, b = r.info.render.triangles; o(s, c); if (s === P.scene) window.__rec.push([r.info.render.calls - a, r.info.render.triangles - b]); }; })()"""
 REC = """async () => { const f0 = window.__frames; window.__rec.length = 0; window.__perf.state.dirty = true; while (window.__frames < f0 + 2) await new Promise(requestAnimationFrame); return window.__rec[window.__rec.length - 1]; }"""
@@ -17,6 +17,7 @@ async def main():
         await pg.wait_for_function('window.__assetsReady !== false', timeout=240000)
         out['first_frame_s'] = round(await ev('window.__t3') / 1000, 2)
         js = await ev("(t3 => performance.getEntriesByType('resource').filter(e => e.responseEnd <= t3 && /\\.js(\\?|$)/.test(e.name)).reduce((a, e) => a + (e.decodedBodySize || 0), 0))(window.__t3)")
+        out['long_tasks_before_first_frame_ms'] = round(await ev('window.__lt'))
         out['js_before_first_frame_kb'] = round(js / 1024)
         await pg.wait_for_function('window.__settled', timeout=240000); await pg.wait_for_timeout(1500)
         await ev(HOOK); calls, tris = await ev(REC)
