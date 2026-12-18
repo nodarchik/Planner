@@ -236,12 +236,13 @@ if (!('focusGroup' in HTMLElement.prototype)) {
     'keydown',
     (ev) => {
       if (ev.key !== 'Escape' || !bar.classList.contains('menu-open')) return;
-      ev.stopPropagation();
+      ev.stopImmediatePropagation();
       setOpen(false);
       btn.focus();
     },
     true,
   );
+  matchMedia('(max-width:700px)').addEventListener('change', (e) => e.matches || setOpen(false));
   new MutationObserver(syncChip).observe(bar, {
     attributes: true,
     attributeFilter: ['aria-pressed'],
