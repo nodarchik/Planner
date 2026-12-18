@@ -169,12 +169,15 @@ export function loadSky() {
 
 if (!('focusGroup' in HTMLElement.prototype)) {
   const activeButtons = (bar) =>
-    [...bar.querySelectorAll('button')].filter((b) => !b.disabled && !b.hidden);
+    [...bar.querySelectorAll('button')].filter(
+      (b) => !b.disabled && !b.hidden && !b.matches('.menu-btn, .mode-chip'),
+    );
   for (const bar of document.querySelectorAll('[role="toolbar"]')) {
     const syncRoving = (current) => {
       const list = activeButtons(bar),
         keep = current && list.includes(current) ? current : list[0];
-      for (const b of bar.querySelectorAll('button')) b.tabIndex = b === keep ? 0 : -1;
+      const phone = matchMedia('(max-width: 700px)').matches; // the phone menu keeps plain Tab order
+      for (const b of activeButtons(bar)) b.tabIndex = phone || b === keep ? 0 : -1;
     };
     syncRoving();
     bar.addEventListener('focusin', (ev) => {
@@ -199,4 +202,51 @@ if (!('focusGroup' in HTMLElement.prototype)) {
       }
     });
   }
+}
+
+/* ================= phone menu ================= */
+{
+  const bar = document.querySelector('.bar'),
+    btn = document.getElementById('menuBtn'),
+    chip = document.getElementById('modeChip'),
+    modes = ['walk', 'move', 'electrical', 'wardrobe', 'chatBtn', 'photo'].map((id) =>
+      document.getElementById(id),
+    ),
+    setOpen = (on) => {
+      bar.classList.toggle('menu-open', on);
+      btn.setAttribute('aria-expanded', on);
+    },
+    syncChip = () => {
+      const on = modes.find((b) => b.getAttribute('aria-pressed') === 'true');
+      chip.hidden = !on;
+      if (!on) return;
+      chip.textContent = `${on.id === 'photo' ? 'Photo' : on.textContent} ✕`;
+      chip.setAttribute('aria-label', `${on.textContent}: tap to leave`);
+      chip.title = 'Tap to leave this mode';
+      chip.onclick = () => on.click();
+    },
+    syncH = () => document.documentElement.style.setProperty('--bar-h', `${bar.offsetHeight}px`);
+  btn.onclick = () => setOpen(!bar.classList.contains('menu-open'));
+  for (const m of modes) m.addEventListener('click', () => setOpen(false));
+  document.addEventListener('pointerdown', (ev) => {
+    if (bar.classList.contains('menu-open') && !bar.contains(ev.target)) setOpen(false);
+  });
+  addEventListener(
+    'keydown',
+    (ev) => {
+      if (ev.key !== 'Escape' || !bar.classList.contains('menu-open')) return;
+      ev.stopPropagation();
+      setOpen(false);
+      btn.focus();
+    },
+    true,
+  );
+  new MutationObserver(syncChip).observe(bar, {
+    attributes: true,
+    attributeFilter: ['aria-pressed'],
+    subtree: true,
+  });
+  new ResizeObserver(syncH).observe(bar);
+  syncChip();
+  syncH();
 }
