@@ -77,6 +77,7 @@ async def main():
         check('Copy changes: short readable lines', 0 < len(mine) <= 6 and all(l.startswith('closet-b1') and len(l) < 200 and '{' not in l for l in mine), mine)
         # mouse: click does not move a part, drag moves it on the 0.05 grid
         await ev('__editor.undo()'); await ev('__wardrobe.select(0)'); s = await st(); ps = s['sections'][0]['parts']; k25 = next(k for k, q in enumerate(ps) if q['type'] == 'shelf' and abs(q['z'] - 2.25) < 1e-9)
+        await pg.locator(f'.wr-hit[data-s="0"][data-p="{k25}"]').scroll_into_view_if_needed()
         hit = await pg.eval_on_selector(f'.wr-hit[data-s="0"][data-p="{k25}"]', 'e=>{const r=e.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]}'); sc = await ev('__wardrobe.scale')
         await pg.mouse.move(*hit); await pg.mouse.down(); await pg.mouse.up(); check('a click leaves the shelf where it is', (await st())['sections'][0]['parts'][k25]['z'] == 2.25)
         await pg.mouse.move(*hit); await pg.mouse.down(); await pg.mouse.move(hit[0], hit[1] + 6, steps=3); await pg.mouse.move(hit[0], hit[1] - .05 * sc * 1000, steps=5); await pg.mouse.up()
