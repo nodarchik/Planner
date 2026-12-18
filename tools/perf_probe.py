@@ -38,7 +38,8 @@ async def main():
                     k = 40 * math.sin(i / 5); await pg.mouse.move(c['px'] + k * c['ux'], c['py'] + k * c['uy']); await asyncio.sleep(0.016)
                 d = await t; d = d[1:]
                 out['drag_opening'] = c['w'] + ' ' + str(c['o']); out['drag_frame_ms'] = round(sum(d) / len(d), 1); out['drag_worst_ms'] = round(max(d)); out['drag_frames_over_100ms'] = sum(1 for x in d if x > 100); out['drag_frames'] = len(d); done = True
-                await pg.mouse.up(); break
+                await pg.mouse.up(); await pg.wait_for_timeout(600)
+                out['drag_changed_plan'] = await ev("__editor.describe().length"); await ev('__editor.undo()'); out['one_undo_reverts_drag'] = await ev("JSON.stringify(__editor.plan.walls.map(w => (w.openings || []).map(o => o.at)))") == base; break
             await pg.mouse.up()
         if not done: out['drag_frame_ms'] = None
         await b.close()

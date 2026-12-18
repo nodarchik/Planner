@@ -16,7 +16,7 @@ import {
 } from '../scene.js';
 import { M } from '../materials.js';
 import { DESIGNS } from '../catalog.js';
-import { PUBLISHED, plan, setPlan, wallAxis, wallRect, frameSpec } from '../plan/plan.js';
+import { PUBLISHED, plan, setPlan, wallAxis, wallRect, frameSpec, KIND } from '../plan/plan.js';
 import { wallSpec, footprints, ROT_WALL } from '../plan/footprints.js';
 import { planGeom } from '../plan/geom.js';
 import { applyPatch, baseOf, describe, diffPlan, dropStale, isEmpty } from '../plan/patch.js';
@@ -1158,6 +1158,31 @@ function setGuideLine(line, x1, y1, z1, x2, y2, z2) {
 const guideX = makeGuideLine(0x1f56b5, 12),
   guideZ = makeGuideLine(0x1f56b5, 12);
 scene.add(guideX, guideZ);
+// outline of the opening that follows the pointer while the scene rebuild waits for the pointer to rest
+const opGhost = new THREE.LineSegments(
+  new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1)),
+  new THREE.LineBasicMaterial({ color: 0xc4552f, depthTest: false, transparent: true }),
+);
+opGhost.renderOrder = 12;
+opGhost.frustumCulled = false;
+opGhost.visible = false;
+opGhost.userData.shared = true;
+scene.add(opGhost);
+function showGhost(w, q) {
+  const r = wallRect(w),
+    k = KIND[q.type] || {},
+    sill = k.sill || 0,
+    head = k.head || 2.1,
+    x = wallAxis(w) === 'x';
+  opGhost.scale.set(x ? q.w : r[2] - r[0] + 0.06, head - sill, x ? r[3] - r[1] + 0.06 : q.w);
+  opGhost.position.set(
+    x ? q.at + q.w / 2 : (r[0] + r[2]) / 2,
+    (head + sill) / 2,
+    x ? (r[1] + r[3]) / 2 : q.at + q.w / 2,
+  );
+  opGhost.visible = true;
+  state.dirty = true;
+}
 const measureGroup = new THREE.Group();
 measureGroup.visible = false;
 measureGroup.userData.shared = true;
@@ -1399,14 +1424,15 @@ renderer.domElement.addEventListener('pointermove', (ev) => {
       if (q.at !== nat) {
         q.at = nat;
         const d0 = drag;
-        d0.raf ||= requestAnimationFrame(() => {
-          if (drag === d0) {
-            d0.raf = 0;
-            d0.built = q.at;
-            buildAll();
-            reselect();
-          }
-        });
+        showGhost(w, q);
+        clearTimeout(d0.tm); // one pending rebuild, run when the pointer has rested
+        d0.tm = setTimeout(() => {
+          if (drag !== d0) return;
+          d0.built = q.at;
+          buildAll();
+          reselect();
+          opGhost.visible = false;
+        }, 120);
       }
       $('selpos').textContent =
         `${o.wall} · ${q.id || 'opening'} ${drag.d >= 0 ? '+' : ''}${drag.d.toFixed(2)} m`;
@@ -1487,7 +1513,9 @@ renderer.domElement.addEventListener('pointermove', (ev) => {
 // ends an opening drag: original `at` back in the plan (one undo step on commit), scene rebuilt if it shows another position
 function stopOp(d, commit) {
   drag = null;
-  cancelAnimationFrame(d.raf);
+  clearTimeout(d.tm);
+  opGhost.visible = false;
+  state.dirty = true;
   controls.enabled = true;
   renderer.domElement.style.cursor = measureMode ? 'crosshair' : 'grab';
   try {
