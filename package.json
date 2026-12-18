@@ -45,7 +45,7 @@
     "@gltf-transform/cli": "^4.5.1",
     "ajv": "^8.20.0",
     "eslint": "^10.17.0",
-    "globals": "^15.0.0",
+    "globals": "^17.15.0",
     "prettier": "^3.10.3",
     "vite": "^5.4.0",
     "vite-plugin-singlefile": "^2.3.4"
