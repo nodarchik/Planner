@@ -45,6 +45,7 @@ export const ka = {
   Fit: 'მორგება',
   Print: 'ბეჭდვა',
   Close: 'დახურვა',
+  'Esc closes': 'Esc ხურავს',
   Delete: 'წაშლა',
   Kind: 'ტიპი',
   Note: 'შენიშვნა',

@@ -10,6 +10,7 @@ import { SHAPES } from '../items/parts.js';
 import { M } from '../materials.js';
 import { lookKeys, setPreset, styleInfo } from './style.js';
 import { history as editHistory, tryEdit } from './editor.js';
+import { CHAT_HINT, resetHint, setHint } from './hint.js';
 import { setView } from './views.js';
 import { camera, controls, state } from '../scene.js';
 import { enter as walkEnter, leave as walkLeave, walkError, walkPos, walkTo } from './walk.js';
@@ -890,6 +891,7 @@ function setChatOpen(open) {
     btn.setAttribute('aria-pressed', String(open));
     btn.setAttribute('aria-expanded', String(open));
   }
+  open ? setHint(CHAT_HINT) : resetHint();
   if (open) {
     ensureProducts();
     input.focus();

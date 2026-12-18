@@ -1,6 +1,7 @@
 // In-page plan editor. Every edit changes the plan data, then the affected item (or everything) is rebuilt from it.
 // Edits are kept per device as a patch against the published plan; undo/redo, export/import and a pasteable change summary.
 import * as THREE from 'three';
+import { EDIT_HINT, resetHint, setHint } from './hint.js';
 import {
   V2,
   V3,
@@ -42,7 +43,6 @@ try {
 } catch (e) {}
 const $ = (id) => document.getElementById(id),
   selPanel = $('selpanel'),
-  hintEl = $('hint'),
   bar = $('editbar');
 const undoStack = [],
   redoStack = [],
@@ -1207,9 +1207,7 @@ export function setMove(on) {
   state.moveMode = on;
   $('move').setAttribute('aria-pressed', on);
   bar.hidden = !on;
-  hintEl.textContent = on
-    ? 'Click an item or wall to edit its values · drag to move (snaps to walls, items, 5 cm; Shift = free) · drag empty space to orbit'
-    : 'W A S D move · Drag rotate · Right-drag pan · Scroll zoom';
+  on ? setHint(EDIT_HINT) : resetHint();
   if (!on) {
     setMeasure(false);
     select(null);

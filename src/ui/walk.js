@@ -1,5 +1,6 @@
 // Walk mode: first-person camera at eye height with 2D collision against the plan (src/plan/walk.js).
-import { MOBILE, camera, controls, renderer, state } from '../scene.js';
+import { setHint, resetHint, WALK_HINT } from './hint.js';
+import { camera, controls, renderer, state } from '../scene.js';
 import { plan } from '../plan/plan.js';
 import { pointInPoly } from '../plan/geom.js';
 import { moveCircle, overlaps, walkSolids } from '../plan/walk.js';
@@ -13,8 +14,7 @@ const $ = (id) => document.getElementById(id),
   SPEED = 1.4,
   RUN = 2.5,
   SENS = 0.0022,
-  PITCH = 1.4,
-  HINT = 'W A S D move · Drag rotate · Right-drag pan · Scroll zoom';
+  PITCH = 1.4;
 const photoBtn = $('photo'),
   PHOTO_LABEL = photoBtn.textContent,
   PHOTO_TITLE = photoBtn.title; // while walking the button reads "Take photo (P)"
@@ -131,9 +131,7 @@ export function enter() {
   $('walk').setAttribute('aria-pressed', 'true');
   photoBtn.textContent = 'Take photo (P)';
   photoBtn.title = 'Photo render from here (P)';
-  $('hint').textContent =
-    'W A S D / arrows move · Shift runs · P photo · click the view, then move the mouse to look · Esc leaves';
-  if (MOBILE) $('hint').textContent = 'Left stick moves · drag to look';
+  setHint(WALK_HINT);
   const t = controls.target;
   pitch = 0;
   keys.clear();
@@ -159,9 +157,7 @@ function resume() {
   $('walk').setAttribute('aria-pressed', 'true');
   photoBtn.textContent = 'Take photo (P)';
   photoBtn.title = 'Photo render from here (P)';
-  $('hint').textContent = MOBILE
-    ? 'Left stick moves · drag to look'
-    : 'W A S D / arrows move · Shift runs · P photo · click the view, then move the mouse to look · Esc leaves';
+  setHint(WALK_HINT);
   keys.clear();
   joy[0] = joy[1] = 0;
   state.anim = null;
@@ -195,7 +191,7 @@ export function leave(instant, keepCam = false) {
   photoBtn.textContent = PHOTO_LABEL;
   photoBtn.title = PHOTO_TITLE;
   $('walk').setAttribute('aria-pressed', 'false');
-  if (!state.moveMode) $('hint').textContent = HINT;
+  resetHint();
   if (document.pointerLockElement === dom) document.exitPointerLock();
   if (keepCam) {
     state.anim = null;

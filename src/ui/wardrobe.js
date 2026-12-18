@@ -29,6 +29,7 @@ import {
 } from '../plan/wardrobe.js';
 import { edit, redo, setMove, undo } from './editor.js';
 import { applyCut } from './toolbar.js';
+import { WARDROBE_HINT, resetHint, setHint } from './hint.js';
 import { setPhoto } from '../pathtracer.js';
 import { rebuildItem } from '../build.js';
 
@@ -1236,7 +1237,7 @@ function mount() {
   root.innerHTML = `<div class="wr-head"><b>Wardrobe</b><select id="wrItem" class="sel" aria-label="Wardrobe"></select><div class="seg" id="wrRuns" role="group" aria-label="Run"></div><span class="wr-sp"></span>
     <button type="button" id="wrUndoB">Undo</button><button type="button" id="wrRedoB">Redo</button><button type="button" id="wrPrint">Print</button><button type="button" id="wrClose" aria-label="Close wardrobe planner" title="Close (Esc)">✕</button></div>
     <div class="wr-scroll"><div id="wrEmpty" hidden><p>This wardrobe has no interior yet.</p><button type="button" id="wrStart">Start interior</button></div><div id="wrDraw" aria-label="Front view of the wardrobe"></div>
-    <p class="wr-hint">Click a section or part · drag a part up or down (Alt = 1 cm) · drag a divider sideways<span id="wrSay" role="status" aria-live="polite"></span></p><ul id="wrFind" class="wr-find"></ul><button type="button" id="wrFit" hidden title="Make the section widths add up to the run length">Fit widths</button>
+    <p class="wr-hint">Click a section or part · drag a part up or down (Alt = 1 cm) · drag a divider sideways · Esc closes<span id="wrSay" role="status" aria-live="polite"></span></p><ul id="wrFind" class="wr-find"></ul><button type="button" id="wrFit" hidden title="Make the section widths add up to the run length">Fit widths</button>
     <div class="wr-ctl"><div class="wr-grp"><h3>Add to section</h3><div class="wr-pal" id="wrPal">${PALETTE.map(([k, n]) => `<button type="button" data-add="${k}">${n}</button>`).join('')}</div></div>
     <div class="wr-grp" id="wrPart"><h3 id="wrPartName"></h3><div class="wr-flds">${nf('wrZ', 'Height z', 'aria-label="Part height z, metres"')}<span id="wrHRow">${nf('wrH', 'Size h', 'aria-label="Part height h, metres"')}</span></div><div class="wr-pal"><button type="button" id="wrDup">Duplicate</button><button type="button" id="wrDel">Delete</button></div></div>
     <div class="wr-grp"><h3 id="wrSecName"></h3><div class="wr-flds">${nf('wrW', 'Width w', 'aria-label="Section width, metres"')}</div><div class="wr-pal"><button type="button" id="wrSplit">Split</button><button type="button" id="wrMerge">Merge with right</button><button type="button" id="wrCopyAll">Copy interior to all</button></div><label id="wrOpenRow" class="wr-chk"><input type="checkbox" id="wrOpen"> Open bay (no door)</label><label id="wrSideRow" class="wr-chk"><input type="checkbox" id="wrSide"> Open side (no end panel below the split)</label></div>
@@ -1364,6 +1365,7 @@ export function open(id, key) {
   root.hidden = false;
   document.body.classList.add('wardrobe');
   $('wardrobe').setAttribute('aria-pressed', 'true');
+  setHint(WARDROBE_HINT);
   place();
   addEventListener('keydown', onKey, true);
   use(
@@ -1398,6 +1400,7 @@ export function close() {
   document.body.classList.remove('wardrobe');
   printDone();
   $('wardrobe').setAttribute('aria-pressed', 'false');
+  resetHint();
   state.dirty = true;
 }
 $('wardrobe').onclick = () => (state.wardrobe ? close() : open());

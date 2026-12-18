@@ -18,6 +18,7 @@ import {
 } from '../plan/electrical.js';
 import { edit, freshId, redo, setMove, undo } from './editor.js';
 import { applyCut } from './toolbar.js';
+import { resetHint, setHint } from './hint.js';
 import { setPhoto } from '../pathtracer.js';
 import { showToast } from './toast.js';
 import { getLang, roomName, setLang, t, tn } from './electrical-i18n.js';
@@ -990,7 +991,7 @@ function setTool(tl) {
     sub = SUBS[tl][tl === 'socket' ? 1 : 0][0];
     s.value = sub;
   }
-  $('ehint').textContent = t(
+  $('ehint').textContent = `${t(
     {
       select:
         'Click a symbol · drag to move · Delete removes · wheel zooms · drag empty space pans',
@@ -998,7 +999,7 @@ function setTool(tl) {
       switch: 'Click near a wall to add a switch',
       light: 'Click in a room to add a light',
     }[tl],
-  );
+  )} · ${t('Esc closes')}`;
   draw();
 }
 function mount() {
@@ -1129,6 +1130,7 @@ export function open() {
     textContent: '@page{size:A3 landscape;margin:10mm}',
   })).isConnected || document.head.append(pageStyle);
   $('electrical').setAttribute('aria-pressed', 'true');
+  setHint('Electrical plan: Esc closes it');
   state.elecDraw = queue;
   state.leaveElec = close;
   sel = null;
@@ -1146,6 +1148,7 @@ export function close() {
   document.body.classList.remove('electrical');
   pageStyle?.remove();
   $('electrical').setAttribute('aria-pressed', 'false');
+  resetHint();
   state.dirty = true;
 }
 $('electrical').onclick = () => (state.elec ? close() : open());
