@@ -176,7 +176,7 @@ async def main():
         check('no console errors', not errs, errs[:3])
         # phone
         ph = await b.new_context(viewport={'width': 390, 'height': 844}); q = await ph.new_page(); perr = []; q.on('pageerror', lambda e: perr.append(str(e)))
-        await q.goto(sys.argv[1]); await ready(q); await q.click('#wardrobe'); await q.wait_for_selector('#wrui:not([hidden])'); await q.wait_for_timeout(800)
+        await q.goto(sys.argv[1]); await ready(q); await q.click('#menuBtn'); await q.click('#wardrobe'); await q.wait_for_selector('#wrui:not([hidden])'); await q.wait_for_timeout(800)
         box = await q.eval_on_selector('#wrui', 'e=>{const r=e.getBoundingClientRect();return [r.x,r.y,r.width,r.height]}'); dr = await q.eval_on_selector('#wrDraw', 'e=>{const r=e.getBoundingClientRect();return [r.y,r.bottom]}')
         check('phone: opens as a bottom sheet', box[2] >= 389 and box[1] > 300 and dr[1] - dr[0] > 150, (box, dr))
         ov = await q.evaluate('[...document.querySelectorAll(".toast-banner,.local-badge")].filter(e => !e.hidden).map(e => { const r = e.getBoundingClientRect(), d = document.getElementById("wrDraw").getBoundingClientRect(); return r.bottom > d.top && r.top < d.bottom && r.right > d.left && r.left < d.right; })')

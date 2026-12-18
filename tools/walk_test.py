@@ -96,7 +96,7 @@ async def main():
         # phone: stick and touch look
         ctx, pg = await page(viewport={'width': 390, 'height': 844}, device_scale_factor=2, is_mobile=True, has_touch=True); ev = pg.evaluate
         await pg.select_option('#view', 'hall'); await settle(pg)
-        check('stick hidden outside walk', not await pg.is_visible('#joy')); await pg.tap('#walk'); await ev('__walk.step(1/60)')
+        check('stick hidden outside walk', not await pg.is_visible('#joy')); await pg.tap('#menuBtn'); await pg.tap('#walk'); await ev('__walk.step(1/60)')
         check('stick shown in walk', await pg.is_visible('#joy')); bb = await pg.eval_on_selector('#joy', 'e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; }')
         check('Dimensions and Plan notes hidden', not await pg.is_visible('#spec') and not await pg.is_visible('#layouts'))
         cdp = await ctx.new_cdp_session(pg); cx, cy = bb[0] + bb[2] / 2, bb[1] + bb[3] / 2
