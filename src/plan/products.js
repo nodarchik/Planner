@@ -55,3 +55,21 @@ export function productSize(it) {
 }
 export const productLabel = (it) =>
   it.type === 'product' ? (productSize(it)?.p.title ?? `Unknown product ${it.product}`) : null;
+
+// Alikante (634) build constants, shared with items/product-designs.js: back block depth and chaise start from the chaise-side end
+export const ALIKANTE = { backDepth: 1.1, chaiseStart: 1.89 };
+
+// L-shape of a cornerSofa as local rects { a0, a1, b0, b1 } (a along the width, b along the depth, +b = back; chaise at +a for "R"); same numbers as the builders
+export function cornerSofaRects(it, s) {
+  const { w, d } = s,
+    alk = it.product === 634,
+    right = alk ? it.chaise === 'R' : it.chaise !== 'L',
+    dm = alk ? ALIKANTE.backDepth : Math.min(0.98, d * 0.55),
+    cw = alk ? w - ALIKANTE.chaiseStart : Math.max(0.9, Math.min(1.3, w * 0.3));
+  return [
+    { a0: -w / 2, a1: w / 2, b0: d / 2 - dm, b1: d / 2 },
+    right
+      ? { a0: w / 2 - cw, a1: w / 2, b0: -d / 2, b1: d / 2 - dm }
+      : { a0: -w / 2, a1: -w / 2 + cw, b0: -d / 2, b1: d / 2 - dm },
+  ];
+}

@@ -3,6 +3,7 @@ import { tinted, HEX } from '../tint.js';
 import * as THREE from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RB, add } from '../primitives.js';
+import { ALIKANTE } from '../plan/products.js';
 
 // Soft block (w x h x d, centred): rounded box whose edges reach the nominal size; faces crown outward by o.bow per axis, o.pw = crown profile exponent, o.cuts[axis] = [[at, width]] extra rings, o.disp(k, s, a, b, hf) = extra push of face k (sign s), o.ear lifts the top corners, o.rx tilts it.
 function soft(w, h, d, o = {}) {
@@ -82,7 +83,7 @@ function alikante(c) {
     const [p, q] = mx < 0 ? [-b, -a] : [a, b];
     return RB(p, y, q, ya, z1, z2, r, m, { seg: 2 });
   };
-  const D = 1.1,
+  const D = ALIKANTE.backDepth,
     yb = y2 - D,
     fz = 0.045,
     bz = 0.26,
@@ -91,7 +92,7 @@ function alikante(c) {
     xa = x1 + 0.29,
     xr = x1 + 2.66,
     xar = x2 - 0.02,
-    xc = x1 + 1.89,
+    xc = x1 + ALIKANTE.chaiseStart,
     ys = y2 - 0.1,
     pf = 0.025; // xr: inner edge of the chaise-side arm, xc: chaise start, ys: seat back, pf: cushion front proud of the base
   for (const [x, y] of [

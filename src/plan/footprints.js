@@ -2,7 +2,7 @@
 // Each entry: { id, name, type, kind: 'solid' | 'seat' | 'zone', rects: [[x1, y1, x2, y2], ...], front?: [dx, dy] }
 import { bbox } from './geom.js';
 import { runsOf } from './wardrobe.js';
-import { SEAT_KINDS, TUCK_KINDS, productSize } from './products.js';
+import { SEAT_KINDS, TUCK_KINDS, productSize, cornerSofaRects } from './products.js';
 
 // catalog footprints: [width, depth] in the item's own frame, centred on its position
 const SIZE = {
@@ -219,22 +219,36 @@ export function footprints(plan, G) {
           : (-(it.rot || 0) * Math.PI) / 180,
         c = Math.cos(th),
         sn = Math.sin(th);
-      const pts = [
-        [-1, -1],
-        [1, -1],
-        [1, 1],
-        [-1, 1],
-      ].map(([a, b]) => [
-        x + ((a * s.w) / 2) * c + ((b * s.d) / 2) * sn,
-        y - ((a * s.w) / 2) * sn + ((b * s.d) / 2) * c,
-      ]);
+      const toWorld = ([a, b]) => [x + a * c + b * sn, y - a * sn + b * c];
+      const rects =
+        s.kind === 'cornerSofa'
+          ? cornerSofaRects(it, s).map((r) =>
+              bbox(
+                [
+                  [r.a0, r.b0],
+                  [r.a1, r.b0],
+                  [r.a1, r.b1],
+                  [r.a0, r.b1],
+                ].map(toWorld),
+              ),
+            )
+          : [
+              bbox(
+                [
+                  [-1, -1],
+                  [1, -1],
+                  [1, 1],
+                  [-1, 1],
+                ].map(([a, b]) => toWorld([(a * s.w) / 2, (b * s.d) / 2])),
+              ),
+            ];
       done.add(it.id);
       out.push({
         id: it.id,
         name: it.label || s.p.title,
         type: t,
         kind: SEAT_KINDS.has(s.kind) ? 'seat' : 'solid',
-        rects: [bbox(pts)],
+        rects,
         ...(TUCK_KINDS.has(s.kind) ? { tuck: true } : {}),
       });
       continue;
