@@ -14,7 +14,7 @@ async def main():
         b = await launch(p); errs = []
         ctx = await b.new_context(viewport={'width': 1600, 'height': 900}); pg = await ctx.new_page(); ev = pg.evaluate
         pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' and '404' not in m.text else None); pg.on('pageerror', lambda e: errs.append('PAGE: ' + str(e)))
-        await pg.goto(sys.argv[1]); await pg.wait_for_selector('#loader[hidden]', state='attached', timeout=240000); await pg.wait_for_function('window.__assetsReady !== false', timeout=240000)
+        await pg.goto(sys.argv[1]); await pg.wait_for_selector('#loader[hidden]', state='attached', timeout=240000); await pg.wait_for_function('window.__assetsReady !== false', timeout=240000); await pg.evaluate("__loadMode('elec')")
         plan = await ev('JSON.parse(JSON.stringify(__editor.plan))'); items = plan['items']
         n_sock = sum(i['type'] == 'socket' for i in items); n_sw = sum(i['type'] == 'switch' for i in items); n_light = sum(i['type'] in ('light', 'sconce') for i in items)
         doors = sum(1 for w in plan['walls'] for o in w.get('openings', []) if o.get('leaf') and o['leaf'].get('switch') is not False)

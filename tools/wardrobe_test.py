@@ -12,7 +12,7 @@ async def main():
     shots = sys.argv[2] if len(sys.argv) > 2 else None
     if shots: os.makedirs(shots, exist_ok=True)
     async def ready(pg):
-        await pg.wait_for_selector('#loader[hidden]', state='attached', timeout=240000); await pg.wait_for_function('window.__assetsReady !== false', timeout=240000)
+        await pg.wait_for_selector('#loader[hidden]', state='attached', timeout=240000); await pg.wait_for_function('window.__assetsReady !== false', timeout=240000); await pg.evaluate("__loadMode('wardrobe')")
     async with async_playwright() as p:
         b = await launch(p); errs = []
         ctx = await b.new_context(viewport={'width': 1440, 'height': 900}); pg = await ctx.new_page(); ev = pg.evaluate
@@ -168,7 +168,7 @@ async def main():
         await pg.click('#wardrobe'); check('Wardrobe switches Walk off', await ev('__wardrobe.isOpen()') and not await ev('__walk.on'))
         await pg.click('#move'); check('Edit plan closes the mode', not await ev('__wardrobe.isOpen()'))
         await pg.click('#wardrobe'); check('Wardrobe switches Edit plan off', await ev('__wardrobe.isOpen()') and await pg.get_attribute('#move', 'aria-pressed') == 'false')
-        await pg.click('#electrical'); check('Electrical closes the mode', not await ev('__wardrobe.isOpen()') and await ev('__elec.on'))
+        await ev("__loadMode('elec')"); await pg.click('#electrical'); check('Electrical closes the mode', not await ev('__wardrobe.isOpen()') and await ev('__elec.on'))
         await ev("document.getElementById('wardrobe').click()"); check('Wardrobe switches Electrical off', await ev('__wardrobe.isOpen()') and not await ev('__elec.on'))
         await pg.click('#wcut'); check('Cut closes the mode', not await ev('__wardrobe.isOpen()')); await pg.click('#wfull')
         await ev("document.getElementById('wardrobe').click()"); await pg.click('#photo'); await pg.wait_for_timeout(500); check('Photo closes the mode', not await ev('__wardrobe.isOpen()') and await ev('__photo.on')); await pg.click('#photo'); await pg.wait_for_timeout(800)
