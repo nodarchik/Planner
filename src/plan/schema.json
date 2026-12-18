@@ -129,6 +129,28 @@
       "metrics"
      ]
     },
+    "accepted": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": [
+       "item",
+       "check",
+       "note"
+      ],
+      "properties": {
+       "item": {
+        "type": "string"
+       },
+       "check": {
+        "type": "string"
+       },
+       "note": {
+        "type": "string"
+       }
+      }
+     }
+    },
     "lights": {
      "type": "object",
      "required": [

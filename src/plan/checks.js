@@ -366,10 +366,21 @@ export function runChecks(plan) {
       );
     }
   }
+  // meta.accepted: a reviewed warning or error keeps its value, shows as accepted with the owner's note
+  for (const c of out) {
+    const a =
+      c.severity !== 'ok' &&
+      (plan.meta.accepted || []).find((x) => x.item === c.item && x.check === c.check);
+    if (a) {
+      c.severity = 'accepted';
+      c.accepted = a.note;
+    }
+  }
   return out;
 }
 export const summary = (list) => ({
   error: list.filter((c) => c.severity === 'error').length,
   warn: list.filter((c) => c.severity === 'warn').length,
   ok: list.filter((c) => c.severity === 'ok').length,
+  accepted: list.filter((c) => c.severity === 'accepted').length,
 });

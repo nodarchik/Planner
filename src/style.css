@@ -652,6 +652,10 @@ progress.photo-prog::-moz-progress-bar {
   box-shadow: inset 3px 0 0 #d79a2b;
   padding-left: 7px;
 }
+.layouts tr.chk.accepted td:first-child {
+  box-shadow: inset 3px 0 0 #8a8f98;
+  padding-left: 7px;
+}
 .layouts .passed {
   margin-top: 10px;
 }

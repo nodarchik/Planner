@@ -87,7 +87,7 @@ console.log(
   `plan OK — ${plan.rooms.length} rooms, ${plan.walls.length} walls, ${plan.items.length} items`,
 );
 
-// geometric checks: listed; they fail the run only with --strict (the published plan has known, reviewed findings)
+// geometric checks: listed; errors and warnings fail the run only with --strict; findings in meta.accepted do not
 const { loadProductsData } = await import('../src/plan/products.js');
 loadProductsData(comforterData);
 const { runChecks, summary } = await import('../src/plan/checks.js');
@@ -96,7 +96,9 @@ const list = runChecks(plan),
 for (const c of list)
   if (c.severity !== 'ok' || process.argv.includes('--all'))
     console.log(
-      `${c.severity === 'error' ? '✗' : c.severity === 'warn' ? '!' : '✓'} ${c.item.padEnd(20)} ${c.check.padEnd(38)} ${String(c.value).padEnd(16)} required ${c.required}${c.note ? '   (' + c.note + ')' : ''}`,
+      `${c.severity === 'error' ? '✗' : c.severity === 'warn' ? '!' : c.severity === 'accepted' ? '~' : '✓'} ${c.item.padEnd(20)} ${c.check.padEnd(38)} ${String(c.value).padEnd(16)} required ${c.required}${c.note ? '   (' + c.note + ')' : ''}${c.accepted ? '   [accepted: ' + c.accepted + ']' : ''}`,
     );
-console.log(`checks: ${s.error} errors, ${s.warn} warnings, ${s.ok} passed`);
-if (s.error && process.argv.includes('--strict')) process.exit(1);
+console.log(
+  `checks: ${s.error} errors, ${s.warn} warnings, ${s.ok} passed, ${s.accepted} accepted`,
+);
+if ((s.error || s.warn) && process.argv.includes('--strict')) process.exit(1);

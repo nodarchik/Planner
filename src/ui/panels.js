@@ -104,6 +104,7 @@ function buildChecksTable(items, sevLabel) {
     td2.appendChild(document.createTextNode(String(c.value ?? '')));
     td2.appendChild(document.createElement('br'));
     td2.appendChild(el('span', '', String(c.required ?? '')));
+    if (c.accepted) td2.appendChild(el('span', '', ` accepted: ${c.accepted}`));
     tr.append(td1, td2);
     tr.onclick = (ev) => {
       if (ev.target.closest('button') !== btn) highlight(c.item);
@@ -127,10 +128,15 @@ export function renderPlanNotes() {
     el('span', 'why', n.why ?? ''),
     el('span', 'met', n.metrics ?? ''),
   );
-  const h = el('h2', '', `Checks · ${s.error} errors · ${s.warn} warnings · ${s.ok} passed`);
+  const h = el(
+    'h2',
+    '',
+    `Checks · ${s.error} errors · ${s.warn} warnings · ${s.ok} passed · ${s.accepted} accepted`,
+  );
   const activeChecks = [
     ...list.filter((c) => c.severity === 'error'),
     ...list.filter((c) => c.severity === 'warn'),
+    ...list.filter((c) => c.severity === 'accepted'),
   ];
   let fixBtn = null;
   if (activeChecks.some((c) => FIXABLE_ITEMS.has(c.item))) {
