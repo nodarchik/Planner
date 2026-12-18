@@ -1010,7 +1010,7 @@ progress.photo-prog::-moz-progress-bar {
 .toast-banner {
   position: fixed;
   left: 50%;
-  top: 0.75rem;
+  top: calc(var(--bar-h, 56px) + 0.75rem);
   transform: translateX(-50%);
   z-index: 9;
   background: #2f2a24;
