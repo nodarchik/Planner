@@ -3,23 +3,33 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 // r160 scenes lack the rotation fields the path tracer reads
-if (!('backgroundRotation' in THREE.Scene.prototype)) { THREE.Scene.prototype.backgroundRotation = new THREE.Euler(); THREE.Scene.prototype.environmentRotation = new THREE.Euler(); }
+if (!('backgroundRotation' in THREE.Scene.prototype)) {
+  THREE.Scene.prototype.backgroundRotation = new THREE.Euler();
+  THREE.Scene.prototype.environmentRotation = new THREE.Euler();
+}
 export { H, CUT } from './plan/plan.js';
-export const V2 = THREE.Vector2, V3 = THREE.Vector3;
+export const V2 = THREE.Vector2,
+  V3 = THREE.Vector3;
 export const statusEl = document.getElementById('status');
 export const loader = document.getElementById('loader');
-export const frame = () => new Promise(r => requestAnimationFrame(() => r()));
+export const frame = () => new Promise((r) => requestAnimationFrame(() => r()));
 
 /* ================= renderer ================= */
 export const stage = document.getElementById('stage');
-export const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+export const renderer = new THREE.WebGLRenderer({
+  antialias: false,
+  powerPreference: 'high-performance',
+});
 export const MOBILE = matchMedia('(max-width: 700px), (pointer: coarse)').matches;
 export const DPR = Math.min(devicePixelRatio, MOBILE ? 1.3 : 1.75);
 renderer.setPixelRatio(DPR);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.shadowMap.autoUpdate = false; // sun shadows are re-rendered only when markShadows() says the scene or sun changed
-export const markShadows = () => { renderer.shadowMap.needsUpdate = true; state.dirty = true; };
+export const markShadows = () => {
+  renderer.shadowMap.needsUpdate = true;
+  state.dirty = true;
+};
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.0;
 renderer.domElement.setAttribute('role', 'img');
@@ -27,16 +37,20 @@ renderer.domElement.setAttribute('aria-label', 'Interactive 3D model of Palace 1
 stage.appendChild(renderer.domElement);
 
 export const scene = new THREE.Scene();
-export const camera = new THREE.PerspectiveCamera(40, 1, 0.05, 200); camera.filmGauge = 36; // full-frame mm; PhysicalCamera wraps this lazily in pathtracer.js
+export const camera = new THREE.PerspectiveCamera(40, 1, 0.05, 200);
+camera.filmGauge = 36; // full-frame mm; PhysicalCamera wraps this lazily in pathtracer.js
 export const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 controls.dampingFactor = 0.08;
-controls.addEventListener('change', () => { state.dirty = true; });
+controls.addEventListener('change', () => {
+  state.dirty = true;
+});
 
 // root group for everything in the apartment; movables = named furniture groups (drag, resize, restyle)
-export const world = new THREE.Group(); scene.add(world);
+export const world = new THREE.Group();
+scene.add(world);
 export const clampables = [];
- export const movables = [];
+export const movables = [];
 
 // mutable state shared between modules
 export const state = {

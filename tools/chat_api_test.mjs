@@ -2,47 +2,210 @@
 import { createHandler, clientOptions } from '../api/chat.js';
 import { CHAT_MODELS, DEFAULT_MODEL } from '../src/chat-models.js';
 
-let fails = 0, sent = null;
-const check = (name, ok, extra = '') => { console.log((ok ? 'ok   ' : 'FAIL ') + name + (extra === '' ? '' : ' — ' + extra)); if (!ok) fails++; };
-const handler = createHandler(() => ({ beta: { messages: { create: async p => { sent = p; return { content: [{ type: 'text', text: 'hi' }], stop_reason: 'end_turn', model: p.model, usage: {} }; } } } }));
-const call = async body => { const out = {}; sent = null; await handler({ method: 'POST', headers: {}, body }, { status(c) { out.code = c; return this; }, json(j) { out.json = j; return this; } }); return out; };
-process.env.ANTHROPIC_API_KEY = 'test'; delete process.env.CHAT_PASSWORD;
+let fails = 0,
+  sent = null;
+const check = (name, ok, extra = '') => {
+  console.log((ok ? 'ok   ' : 'FAIL ') + name + (extra === '' ? '' : ' — ' + extra));
+  if (!ok) fails++;
+};
+const handler = createHandler(() => ({
+  beta: {
+    messages: {
+      create: async (p) => {
+        sent = p;
+        return {
+          content: [{ type: 'text', text: 'hi' }],
+          stop_reason: 'end_turn',
+          model: p.model,
+          usage: {},
+        };
+      },
+    },
+  },
+}));
+const call = async (body) => {
+  const out = {};
+  sent = null;
+  await handler(
+    { method: 'POST', headers: {}, body },
+    {
+      status(c) {
+        out.code = c;
+        return this;
+      },
+      json(j) {
+        out.json = j;
+        return this;
+      },
+    },
+  );
+  return out;
+};
+process.env.ANTHROPIC_API_KEY = 'test';
+delete process.env.CHAT_PASSWORD;
 const msgs = [{ role: 'user', content: 'x' }];
 
 let r = await call({ messages: msgs });
-check('default model is Haiku 5.5', DEFAULT_MODEL === 'claude-haiku-5-5' && r.code === 200 && sent.model === 'claude-haiku-5-5');
+check(
+  'default model is Haiku 5.5',
+  DEFAULT_MODEL === 'claude-haiku-5-5' && r.code === 200 && sent.model === 'claude-haiku-5-5',
+);
 check('Haiku gets no fallback parameters', !('fallbacks' in sent) && !('betas' in sent));
-check('shared options on Haiku: adaptive thinking, low effort, 16000 tokens, cache', sent.thinking.type === 'adaptive' && sent.output_config.effort === 'low' && sent.max_tokens === 16000 && sent.cache_control.type === 'ephemeral');
-check('cache_control sent is exactly ephemeral with a 1-hour ttl', JSON.stringify(sent.cache_control) === '{"type":"ephemeral","ttl":"1h"}');
-for (const m of CHAT_MODELS.filter(m => m.id !== DEFAULT_MODEL)) { r = await call({ messages: msgs, model: m.id }); check(m.id + ' is accepted and sent with the server-side fallback and medium effort', r.code === 200 && sent.output_config.effort === 'medium' && sent.model === m.id && sent.fallbacks === 'default' && sent.betas.includes('server-side-fallback-2026-07-01')); }
-r = await call({ messages: msgs, model: 'claude-opus-4-1' }); check('unknown model gives 400 with the allowed list', r.code === 400 && CHAT_MODELS.every(m => r.json.error.includes(m.id)) && sent === null);
-r = await call({ messages: msgs, model: 5 }); check('non-string model gives 400', r.code === 400);
-r = await call({ messages: msgs, model: null }); check('null model falls to the default', r.code === 200 && sent.model === DEFAULT_MODEL);
-r = await call({ messages: [] }); check('empty conversation still gives 400', r.code === 400);
-const img = t => [{ type: 'text', text: '[photo: a.jpg]' }, { type: 'image', source: { type: 'base64', media_type: t, data: 'AAAA' } }, { type: 'text', text: 'hi' }];
-r = await call({ messages: [{ role: 'user', content: img('image/jpeg') }] }); check('image block (base64 jpeg) reaches the client call unchanged', r.code === 200 && sent.messages[0].content[1].source.data === 'AAAA');
-r = await call({ messages: [{ role: 'user', content: img('image/svg+xml') }] }); check('bad image media type gives 400', r.code === 400 && sent === null);
-r = await call({ messages: [{ role: 'user', content: [{ type: 'image', source: { type: 'url', url: 'http://x/a.png' } }] }] }); check('image from a URL gives 400', r.code === 400 && sent === null);
-r = await call({ messages: [{ role: 'user', content: [{ type: 'image', source: { type: 'base64', media_type: 'image/png', data: '<script>' } }] }] }); check('non-base64 image data gives 400', r.code === 400);
-r = await call({ messages: [{ role: 'user', content: 'x'.repeat(2_000_000) }] }); check('a 2 MB conversation is accepted (cap raised)', r.code === 200);
-r = await call({ messages: [{ role: 'user', content: 'x'.repeat(3_600_000) }] }); check('over the 3.5 MB cap gives 413', r.code === 413 && sent === null);
-delete process.env.ANTHROPIC_WORKSPACE_ID; check('no workspace header when ANTHROPIC_WORKSPACE_ID is unset', Object.keys(clientOptions()).length === 0);
-process.env.ANTHROPIC_WORKSPACE_ID = ' wrkspc_test '; check('workspace header is sent (trimmed) when ANTHROPIC_WORKSPACE_ID is set', clientOptions().defaultHeaders['anthropic-workspace-id'] === 'wrkspc_test');
-process.env.ANTHROPIC_WORKSPACE_ID = '  '; check('blank ANTHROPIC_WORKSPACE_ID adds no header', Object.keys(clientOptions()).length === 0);
+check(
+  'shared options on Haiku: adaptive thinking, low effort, 16000 tokens, cache',
+  sent.thinking.type === 'adaptive' &&
+    sent.output_config.effort === 'low' &&
+    sent.max_tokens === 16000 &&
+    sent.cache_control.type === 'ephemeral',
+);
+check(
+  'cache_control sent is exactly ephemeral with a 1-hour ttl',
+  JSON.stringify(sent.cache_control) === '{"type":"ephemeral","ttl":"1h"}',
+);
+for (const m of CHAT_MODELS.filter((m) => m.id !== DEFAULT_MODEL)) {
+  r = await call({ messages: msgs, model: m.id });
+  check(
+    m.id + ' is accepted and sent with the server-side fallback and medium effort',
+    r.code === 200 &&
+      sent.output_config.effort === 'medium' &&
+      sent.model === m.id &&
+      sent.fallbacks === 'default' &&
+      sent.betas.includes('server-side-fallback-2026-07-01'),
+  );
+}
+r = await call({ messages: msgs, model: 'claude-opus-4-1' });
+check(
+  'unknown model gives 400 with the allowed list',
+  r.code === 400 && CHAT_MODELS.every((m) => r.json.error.includes(m.id)) && sent === null,
+);
+r = await call({ messages: msgs, model: 5 });
+check('non-string model gives 400', r.code === 400);
+r = await call({ messages: msgs, model: null });
+check('null model falls to the default', r.code === 200 && sent.model === DEFAULT_MODEL);
+r = await call({ messages: [] });
+check('empty conversation still gives 400', r.code === 400);
+const img = (t) => [
+  { type: 'text', text: '[photo: a.jpg]' },
+  { type: 'image', source: { type: 'base64', media_type: t, data: 'AAAA' } },
+  { type: 'text', text: 'hi' },
+];
+r = await call({ messages: [{ role: 'user', content: img('image/jpeg') }] });
+check(
+  'image block (base64 jpeg) reaches the client call unchanged',
+  r.code === 200 && sent.messages[0].content[1].source.data === 'AAAA',
+);
+r = await call({ messages: [{ role: 'user', content: img('image/svg+xml') }] });
+check('bad image media type gives 400', r.code === 400 && sent === null);
+r = await call({
+  messages: [
+    { role: 'user', content: [{ type: 'image', source: { type: 'url', url: 'http://x/a.png' } }] },
+  ],
+});
+check('image from a URL gives 400', r.code === 400 && sent === null);
+r = await call({
+  messages: [
+    {
+      role: 'user',
+      content: [
+        { type: 'image', source: { type: 'base64', media_type: 'image/png', data: '<script>' } },
+      ],
+    },
+  ],
+});
+check('non-base64 image data gives 400', r.code === 400);
+r = await call({ messages: [{ role: 'user', content: 'x'.repeat(2_000_000) }] });
+check('a 2 MB conversation is accepted (cap raised)', r.code === 200);
+r = await call({ messages: [{ role: 'user', content: 'x'.repeat(3_600_000) }] });
+check('over the 3.5 MB cap gives 413', r.code === 413 && sent === null);
+delete process.env.ANTHROPIC_WORKSPACE_ID;
+check(
+  'no workspace header when ANTHROPIC_WORKSPACE_ID is unset',
+  Object.keys(clientOptions()).length === 0,
+);
+process.env.ANTHROPIC_WORKSPACE_ID = ' wrkspc_test ';
+check(
+  'workspace header is sent (trimmed) when ANTHROPIC_WORKSPACE_ID is set',
+  clientOptions().defaultHeaders['anthropic-workspace-id'] === 'wrkspc_test',
+);
+process.env.ANTHROPIC_WORKSPACE_ID = '  ';
+check('blank ANTHROPIC_WORKSPACE_ID adds no header', Object.keys(clientOptions()).length === 0);
 await call({ messages: msgs });
-const tn = sent.tools.map(t => t.name), tool = n => sent.tools.find(t => t.name === n);
-check('tools: apply_changes, set_view_state, history, find_products, get_items, get_room, get_plan', tn.join() === 'apply_changes,set_view_state,history,find_products,get_items,get_room,get_plan', tn.join());
-check('apply_changes takes list_checks (strict: required, nullable) and says so', tool('apply_changes').input_schema.required.includes('list_checks') && tool('apply_changes').input_schema.properties.list_checks.type.includes('null') && /list_checks/.test(tool('apply_changes').description));
-check('find_products and get_items schemas: required fields and limits', tool('find_products').input_schema.required.join() === 'query' && tool('find_products').input_schema.properties.limit.maximum === 50 && tool('get_items').input_schema.properties.ids.maxItems === 20);
-check('get_room needs a room, get_plan takes nothing', tool('get_room').input_schema.required.join() === 'room' && Object.keys(tool('get_plan').input_schema.properties).length === 0);
-check('system prompt names find_products, get_items and the omitted-parts rule', /find_products/.test(sent.system) && /get_items/.test(sent.system) && /omitted/.test(sent.system) && /get_room/.test(sent.system) && /index/.test(sent.system) && /checks_not_passing_count/.test(sent.system) && !/list in the first message/.test(sent.system));
+const tn = sent.tools.map((t) => t.name),
+  tool = (n) => sent.tools.find((t) => t.name === n);
+check(
+  'tools: apply_changes, set_view_state, history, find_products, get_items, get_room, get_plan',
+  tn.join() === 'apply_changes,set_view_state,history,find_products,get_items,get_room,get_plan',
+  tn.join(),
+);
+check(
+  'apply_changes takes list_checks (strict: required, nullable) and says so',
+  tool('apply_changes').input_schema.required.includes('list_checks') &&
+    tool('apply_changes').input_schema.properties.list_checks.type.includes('null') &&
+    /list_checks/.test(tool('apply_changes').description),
+);
+check(
+  'find_products and get_items schemas: required fields and limits',
+  tool('find_products').input_schema.required.join() === 'query' &&
+    tool('find_products').input_schema.properties.limit.maximum === 50 &&
+    tool('get_items').input_schema.properties.ids.maxItems === 20,
+);
+check(
+  'get_room needs a room, get_plan takes nothing',
+  tool('get_room').input_schema.required.join() === 'room' &&
+    Object.keys(tool('get_plan').input_schema.properties).length === 0,
+);
+check(
+  'system prompt names find_products, get_items and the omitted-parts rule',
+  /find_products/.test(sent.system) &&
+    /get_items/.test(sent.system) &&
+    /omitted/.test(sent.system) &&
+    /get_room/.test(sent.system) &&
+    /index/.test(sent.system) &&
+    /checks_not_passing_count/.test(sent.system) &&
+    !/list in the first message/.test(sent.system),
+);
 // production without CHAT_PASSWORD: chat and history refuse every request with 503
 const { default: historyHandler } = await import('../api/history.js');
-const hcall = async (h, method) => { const out = {}; await h({ method, headers: {}, body: { messages: msgs } }, { setHeader() {}, status(c) { out.code = c; return this; }, json(j) { out.json = j; return this; } }); return out; };
-process.env.VERCEL_ENV = 'production'; delete process.env.CHAT_PASSWORD;
-r = await call({ messages: msgs }); check('production without CHAT_PASSWORD: chat gives 503 naming CHAT_PASSWORD, no client call', r.code === 503 && /CHAT_PASSWORD/.test(r.json.error) && sent === null);
-r = await hcall(historyHandler, 'GET'); check('production without CHAT_PASSWORD: history GET gives 503', r.code === 503 && /CHAT_PASSWORD/.test(r.json.error));
-r = await hcall(historyHandler, 'PUT'); check('production without CHAT_PASSWORD: history PUT gives 503', r.code === 503 && /CHAT_PASSWORD/.test(r.json.error));
-process.env.CHAT_PASSWORD = 'pw'; r = await call({ messages: msgs }); check('production with CHAT_PASSWORD set still asks for the password (401)', r.code === 401);
-process.env.VERCEL_ENV = 'preview'; delete process.env.CHAT_PASSWORD; r = await call({ messages: msgs }); check('preview without CHAT_PASSWORD still works', r.code === 200);
+const hcall = async (h, method) => {
+  const out = {};
+  await h(
+    { method, headers: {}, body: { messages: msgs } },
+    {
+      setHeader() {},
+      status(c) {
+        out.code = c;
+        return this;
+      },
+      json(j) {
+        out.json = j;
+        return this;
+      },
+    },
+  );
+  return out;
+};
+process.env.VERCEL_ENV = 'production';
+delete process.env.CHAT_PASSWORD;
+r = await call({ messages: msgs });
+check(
+  'production without CHAT_PASSWORD: chat gives 503 naming CHAT_PASSWORD, no client call',
+  r.code === 503 && /CHAT_PASSWORD/.test(r.json.error) && sent === null,
+);
+r = await hcall(historyHandler, 'GET');
+check(
+  'production without CHAT_PASSWORD: history GET gives 503',
+  r.code === 503 && /CHAT_PASSWORD/.test(r.json.error),
+);
+r = await hcall(historyHandler, 'PUT');
+check(
+  'production without CHAT_PASSWORD: history PUT gives 503',
+  r.code === 503 && /CHAT_PASSWORD/.test(r.json.error),
+);
+process.env.CHAT_PASSWORD = 'pw';
+r = await call({ messages: msgs });
+check('production with CHAT_PASSWORD set still asks for the password (401)', r.code === 401);
+process.env.VERCEL_ENV = 'preview';
+delete process.env.CHAT_PASSWORD;
+r = await call({ messages: msgs });
+check('preview without CHAT_PASSWORD still works', r.code === 200);
 process.exit(fails ? 1 : 0);

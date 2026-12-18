@@ -11,7 +11,12 @@ export function showToast(text, { id, cls = '', ms = 0 } = {}) {
   b.textContent = text;
   const dismiss = () => n.remove();
   b.onclick = dismiss;
-  b.onkeydown = ev => { if (ev.key === 'Escape') { ev.stopPropagation(); dismiss(); } };
+  b.onkeydown = (ev) => {
+    if (ev.key === 'Escape') {
+      ev.stopPropagation();
+      dismiss();
+    }
+  };
   n.onclick = dismiss;
   n.appendChild(b);
   document.body.appendChild(n);

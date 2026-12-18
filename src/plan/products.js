@@ -7,18 +7,51 @@ export function loadProductsData(data) {
 }
 export function ensureProducts() {
   if (PRODUCTS.size) return Promise.resolve(PRODUCTS);
-  return (loadP ||= import('./comforter.json').then(m => loadProductsData(m.default)));
+  return (loadP ||= import('./comforter.json').then((m) => loadProductsData(m.default)));
 }
 
 // height used when the catalog has none, per kind (metres; close to the median of the products that have one)
-export const KIND_H = { table: .76, sofa: .85, cornerSofa: .85, tvStand: .5, coffeeTable: .45, armchair: .85, bed: .95, mattress: .25, wardrobe: 2.2, lounger: .9, barStool: .9, chair: .83, console: .8, showcase: 1.95,
-  cabinet: 1.2, chest: .8, bookcase: 1.95, outdoorChair: .76, nightstand: .5, shelf: .4, shoeStand: .9, desk: .75, storageChest: .48, pouf: .38, kidsBed: .7 };
+export const KIND_H = {
+  table: 0.76,
+  sofa: 0.85,
+  cornerSofa: 0.85,
+  tvStand: 0.5,
+  coffeeTable: 0.45,
+  armchair: 0.85,
+  bed: 0.95,
+  mattress: 0.25,
+  wardrobe: 2.2,
+  lounger: 0.9,
+  barStool: 0.9,
+  chair: 0.83,
+  console: 0.8,
+  showcase: 1.95,
+  cabinet: 1.2,
+  chest: 0.8,
+  bookcase: 1.95,
+  outdoorChair: 0.76,
+  nightstand: 0.5,
+  shelf: 0.4,
+  shoeStand: 0.9,
+  desk: 0.75,
+  storageChest: 0.48,
+  pouf: 0.38,
+  kidsBed: 0.7,
+};
 export const SEAT_KINDS = new Set(['chair', 'barStool', 'outdoorChair', 'pouf']);
 export const TUCK_KINDS = new Set(['table', 'desk', 'coffeeTable']);
 
 // { p, w, d, h, kind } for a product item, or null when the product id is unknown; "extended" uses the larger width
 export function productSize(it) {
-  const p = PRODUCTS.get(it.product); if (!p) return null;
-  return { p, kind: p.kind, w: it.extended && p.wMax ? p.wMax : p.w, d: p.d, h: p.h ?? KIND_H[p.kind] };
+  const p = PRODUCTS.get(it.product);
+  if (!p) return null;
+  return {
+    p,
+    kind: p.kind,
+    w: it.extended && p.wMax ? p.wMax : p.w,
+    d: p.d,
+    h: p.h ?? KIND_H[p.kind],
+  };
 }
-export const productLabel = it => it.type === 'product' ? (productSize(it)?.p.title ?? `Unknown product ${it.product}`) : null;
+export const productLabel = (it) =>
+  it.type === 'product' ? (productSize(it)?.p.title ?? `Unknown product ${it.product}`) : null;

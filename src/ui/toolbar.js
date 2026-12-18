@@ -9,31 +9,67 @@ import { setRoomOnly, setShow3d } from './electrical3d.js';
 import { rebuildPT } from '../pathtracer.js';
 
 const gf = document.getElementById('gfonts');
-if (gf) { const on = () => { gf.media = 'all'; }; if (gf.sheet) on(); else gf.addEventListener('load', on, { once: true }); }
+if (gf) {
+  const on = () => {
+    gf.media = 'all';
+  };
+  if (gf.sheet) on();
+  else gf.addEventListener('load', on, { once: true });
+}
 
 /* ================= modes ================= */
 
 export function setMood(n) {
   state.night = n;
-  document.getElementById('mday').setAttribute('aria-pressed', !n); document.getElementById('mnight').setAttribute('aria-pressed', n);
-  scene.environment = n ? SKY.night : SKY.day; scene.background = n ? SKY.night : SKY.back;
-  sun.visible = !n && SKY.sunUp; markShadows();
+  document.getElementById('mday').setAttribute('aria-pressed', !n);
+  document.getElementById('mnight').setAttribute('aria-pressed', n);
+  scene.environment = n ? SKY.night : SKY.day;
+  scene.background = n ? SKY.night : SKY.back;
+  sun.visible = !n && SKY.sunUp;
+  markShadows();
   syncLights();
-  emissives.forEach(m => m.emissiveIntensity = n ? m.userData.night : m.userData.day);
-  bloom.strength = n ? .22 : .12;
+  emissives.forEach((m) => (m.emissiveIntensity = n ? m.userData.night : m.userData.day));
+  bloom.strength = n ? 0.22 : 0.12;
   rebuildPT();
 }
 export function applyCut(on) {
-  if (on) { state.leaveWalk?.(); state.leaveElec?.(); state.leaveWardrobe?.(); }
+  if (on) {
+    state.leaveWalk?.();
+    state.leaveElec?.();
+    state.leaveWardrobe?.();
+  }
   state.cutOn = on;
-  document.getElementById('wfull').setAttribute('aria-pressed', !on); document.getElementById('wcut').setAttribute('aria-pressed', on);
-  for (const { me, h1, h2 } of clampables) { if (!on) { me.visible = true; me.scale.y = 1; me.position.y = (h1 + h2) / 2; continue; }
-    if (h1 >= CUT) me.visible = false; else if (h2 > CUT) { const nh = CUT - h1; me.scale.y = nh / (h2 - h1); me.position.y = h1 + nh / 2; } }
-  world.traverse(o => { if (!o.isMesh || o.userData.clamp) return;
-    if (!on) { o.visible = true; o.scale.y = 1; return; }
-    if (o.userData.clampMesh && o.userData.maxY > CUT) { o.scale.y = CUT / o.userData.maxY; return; }
-    if (o.userData.minY >= CUT || o.userData.hideInCut) o.visible = false; });
-  markShadows(); rebuildPT();
+  document.getElementById('wfull').setAttribute('aria-pressed', !on);
+  document.getElementById('wcut').setAttribute('aria-pressed', on);
+  for (const { me, h1, h2 } of clampables) {
+    if (!on) {
+      me.visible = true;
+      me.scale.y = 1;
+      me.position.y = (h1 + h2) / 2;
+      continue;
+    }
+    if (h1 >= CUT) me.visible = false;
+    else if (h2 > CUT) {
+      const nh = CUT - h1;
+      me.scale.y = nh / (h2 - h1);
+      me.position.y = h1 + nh / 2;
+    }
+  }
+  world.traverse((o) => {
+    if (!o.isMesh || o.userData.clamp) return;
+    if (!on) {
+      o.visible = true;
+      o.scale.y = 1;
+      return;
+    }
+    if (o.userData.clampMesh && o.userData.maxY > CUT) {
+      o.scale.y = CUT / o.userData.maxY;
+      return;
+    }
+    if (o.userData.minY >= CUT || o.userData.hideInCut) o.visible = false;
+  });
+  markShadows();
+  rebuildPT();
 }
 
 /* ================= UI wiring ================= */
@@ -41,58 +77,126 @@ document.getElementById('wfull').onclick = () => applyCut(false);
 document.getElementById('wcut').onclick = () => applyCut(true);
 document.getElementById('mday').onclick = () => setMood(false);
 document.getElementById('mnight').onclick = () => setMood(true);
-const tog = (id, fn) => document.getElementById(id).onclick = e => { state.dirty = true; e.currentTarget.setAttribute('aria-pressed', fn()); };
-tog('tlab', () => state.showRooms = !state.showRooms);
-tog('tdim', () => { state.showDims = !state.showDims; dimGroup.visible = state.showDims; return state.showDims; });
-tog('tfur', () => state.showFurn = !state.showFurn);
+const tog = (id, fn) =>
+  (document.getElementById(id).onclick = (e) => {
+    state.dirty = true;
+    e.currentTarget.setAttribute('aria-pressed', fn());
+  });
+tog('tlab', () => (state.showRooms = !state.showRooms));
+tog('tdim', () => {
+  state.showDims = !state.showDims;
+  dimGroup.visible = state.showDims;
+  return state.showDims;
+});
+tog('tfur', () => (state.showFurn = !state.showFurn));
 document.getElementById('telec').onclick = () => setShow3d(!state.showElec);
 document.getElementById('telecroom').onclick = () => setRoomOnly(!state.elecRoomOnly);
 
 function resize() {
   if (state.photo) return; // Photo render locks the viewport resolution until exited
   state.dirty = true;
-  const w = innerWidth, h = innerHeight;
-  renderer.setSize(w, h); composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(w, h);
-  camera.aspect = w / h; camera.updateProjectionMatrix();
+  const w = innerWidth,
+    h = innerHeight;
+  renderer.setSize(w, h);
+  composer.setPixelRatio(renderer.getPixelRatio());
+  composer.setSize(w, h);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
 }
-addEventListener('resize', resize); resize();
-{ const sp = document.getElementById('spec'), ly = document.getElementById('layouts'), narrow = () => innerWidth <= 700;
-  sp.addEventListener('toggle', () => { if (sp.open && narrow()) ly.open = false; }); ly.addEventListener('toggle', () => { if (ly.open && narrow()) sp.open = false; });
-  if (narrow()) { sp.open = false; ly.open = false; } }
+addEventListener('resize', resize);
+resize();
+{
+  const sp = document.getElementById('spec'),
+    ly = document.getElementById('layouts'),
+    narrow = () => innerWidth <= 700;
+  sp.addEventListener('toggle', () => {
+    if (sp.open && narrow()) ly.open = false;
+  });
+  ly.addEventListener('toggle', () => {
+    if (ly.open && narrow()) sp.open = false;
+  });
+  if (narrow()) {
+    sp.open = false;
+    ly.open = false;
+  }
+}
 
 /* ================= sun: month + time of day ================= */
-const SUNKEY = 'palace1-sun-v1', MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const sunTime = document.getElementById('sunTime'), sunMonth = document.getElementById('sunMonth'), sunInfo = document.getElementById('sunInfo');
-const fmtHour = h => { const hh = Math.floor(h), mm = Math.round((h - hh) * 60); return `${hh}:${String(mm).padStart(2, '0')}`; };
+const SUNKEY = 'palace1-sun-v1',
+  MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const sunTime = document.getElementById('sunTime'),
+  sunMonth = document.getElementById('sunMonth'),
+  sunInfo = document.getElementById('sunInfo');
+const fmtHour = (h) => {
+  const hh = Math.floor(h),
+    mm = Math.round((h - hh) * 60);
+  return `${hh}:${String(mm).padStart(2, '0')}`;
+};
 if (!sunMonth.options.length) MONTHS.forEach((m, i) => sunMonth.add(new Option(m, i + 1)));
-export function applySun(save) { const month = +sunMonth.value, hour = +sunTime.value, s = setSun(month, hour), t = fmtHour(hour);
+export function applySun(save) {
+  const month = +sunMonth.value,
+    hour = +sunTime.value,
+    s = setSun(month, hour),
+    t = fmtHour(hour);
   sunTime.setAttribute('aria-valuetext', t);
   sunInfo.textContent = `${t} · sun ${s.el > 0 ? `${Math.round(s.az)}° / ${Math.round(s.el)}° up` : 'down'}${plan.meta.north === null ? ' · north not set' : ''}`;
-  if (save) { try { localStorage.setItem(SUNKEY, JSON.stringify({ month, hour })); } catch (e) {} }
-  setMood(state.night); }
-{ let d = plan.meta.sun; try { d = JSON.parse(localStorage.getItem(SUNKEY) || 'null') || d; } catch (e) {} sunMonth.value = d.month; sunTime.value = d.hour; sunTime.setAttribute('aria-valuetext', fmtHour(d.hour)); }
-sunTime.oninput = () => applySun(true); sunMonth.onchange = () => applySun(true);
-export function loadSky() { loadSkyHDR().then(t => { useHDRI(t); applySun(false); }).catch(() => {}); } // without the HDRI the procedural sky stays
+  if (save) {
+    try {
+      localStorage.setItem(SUNKEY, JSON.stringify({ month, hour }));
+    } catch (e) {}
+  }
+  setMood(state.night);
+}
+{
+  let d = plan.meta.sun;
+  try {
+    d = JSON.parse(localStorage.getItem(SUNKEY) || 'null') || d;
+  } catch (e) {}
+  sunMonth.value = d.month;
+  sunTime.value = d.hour;
+  sunTime.setAttribute('aria-valuetext', fmtHour(d.hour));
+}
+sunTime.oninput = () => applySun(true);
+sunMonth.onchange = () => applySun(true);
+export function loadSky() {
+  loadSkyHDR()
+    .then((t) => {
+      useHDRI(t);
+      applySun(false);
+    })
+    .catch(() => {});
+} // without the HDRI the procedural sky stays
 
 if (!('focusGroup' in HTMLElement.prototype)) {
-  const activeButtons = bar => [...bar.querySelectorAll('button')].filter(b => !b.disabled && !b.hidden);
+  const activeButtons = (bar) =>
+    [...bar.querySelectorAll('button')].filter((b) => !b.disabled && !b.hidden);
   for (const bar of document.querySelectorAll('[role="toolbar"]')) {
-    const syncRoving = current => {
-      const list = activeButtons(bar), keep = current && list.includes(current) ? current : list[0];
+    const syncRoving = (current) => {
+      const list = activeButtons(bar),
+        keep = current && list.includes(current) ? current : list[0];
       for (const b of bar.querySelectorAll('button')) b.tabIndex = b === keep ? 0 : -1;
     };
     syncRoving();
-    bar.addEventListener('focusin', ev => { if (ev.target.tagName === 'BUTTON') syncRoving(ev.target); });
-    bar.addEventListener('keydown', ev => {
+    bar.addEventListener('focusin', (ev) => {
+      if (ev.target.tagName === 'BUTTON') syncRoving(ev.target);
+    });
+    bar.addEventListener('keydown', (ev) => {
       if (/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName || '')) return;
-      const list = activeButtons(bar); if (!list.length) return;
-      const i = list.indexOf(document.activeElement); if (i < 0) return;
+      const list = activeButtons(bar);
+      if (!list.length) return;
+      const i = list.indexOf(document.activeElement);
+      if (i < 0) return;
       let next = -1;
       if (ev.key === 'ArrowRight' || ev.key === 'ArrowDown') next = (i + 1) % list.length;
-      else if (ev.key === 'ArrowLeft' || ev.key === 'ArrowUp') next = (i - 1 + list.length) % list.length;
+      else if (ev.key === 'ArrowLeft' || ev.key === 'ArrowUp')
+        next = (i - 1 + list.length) % list.length;
       else if (ev.key === 'Home') next = 0;
       else if (ev.key === 'End') next = list.length - 1;
-      if (next >= 0) { ev.preventDefault(); syncRoving(list[next]); list[next].focus(); }
+      if (next >= 0) {
+        ev.preventDefault();
+        syncRoving(list[next]);
+        list[next].focus();
+      }
     });
   }
 }
