@@ -40,7 +40,7 @@ export function buildItem(it) {
     if (it.name) g.name = it.name;
   } else throw new Error(`plan: item ${it.id} has unknown type "${it.type}"`);
   const groups = movables.slice(m0);
-  if (!it.resize) groups.forEach(mergeStatic);
+  if (!it.resize) groups.forEach((g) => mergeStatic(g));
   const objs = [
     ...world.children.slice(w0),
     ...nightLights.slice(l0).filter((l) => l.parent === scene),
