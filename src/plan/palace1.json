@@ -173,7 +173,7 @@
     {"id": "coffee-living", "type": "coffee", "variant": 7, "pos": [13.1, 1.58], "look": {"walnut": {"fin": "Black oak", "color": "#4a3424"}, "trav": {"fin": "Travertine", "color": "#efe6da"}}, "rot": 90},
     {"id": "dining", "label": "Dining table 1.40 (4 seats)", "type": "dining", "variant": 5, "pos": [10.54, 3.81]},
     {"id": "chair-dining-1", "type": "chair", "variant": 0, "pos": [10.29, 3.46], "rot": 180, "look": {"velvetTerra": {"fin": "Velvet", "color": "#CDBBA0"}}},
-    {"id": "chair-dining-2", "type": "chair", "variant": 0, "pos": [10.86, 3.46], "rot": 180, "look": {"velvetTerra": {"fin": "Velvet", "color": "#CDBBA0"}}},
+    {"id": "chair-dining-2", "type": "chair", "variant": 0, "pos": [10.86, 3.43], "rot": 180, "look": {"velvetTerra": {"fin": "Velvet", "color": "#CDBBA0"}}},
     {"id": "chair-dining-3", "type": "chair", "variant": 0, "pos": [9.96, 3.94], "rot": 90, "look": {"velvetTerra": {"fin": "Velvet", "color": "#CDBBA0"}}},
     {"id": "chair-dining-4", "type": "chair", "variant": 0, "pos": [11.21, 3.91], "rot": -90, "look": {"velvetTerra": {"fin": "Velvet", "color": "#CDBBA0"}}},
     {"id": "desk-office", "type": "builtInDesk", "name": "Built-in desk", "label": "Built-in desk (wall to wall)", "wall": "w-south-e", "side": "N", "depth": 0.68, "seats": [12.32, 13.42], "from": 11.47, "to": 14.27, "look": {"oakFurn": {"fin": "Black oak", "color": "#3a2a1f"}, "stoneware": {"fin": "Travertine", "color": "#d8cfc4"}, "blackMetal": {"fin": "Black", "color": "#1a1918"}}},
