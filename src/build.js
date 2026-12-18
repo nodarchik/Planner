@@ -20,6 +20,7 @@ import {
 import { renderPlanNotes } from './ui/panels.js';
 import { applyBindings } from './ui/bindings.js';
 import { fastSync } from './fast.js';
+import { mergeStatic } from './merge.js';
 import { ptMats, rebuildPT } from './pathtracer.js';
 
 const inScene = (o) => {
@@ -91,6 +92,8 @@ export function buildAll() {
   state.planVer++;
   state.ceiling = buildArchitecture();
   state.lastCeil = null;
+  mergeStatic(world, 'wall');
+  mergeStatic(world, '*');
   buildItems();
   plan.items.forEach(dress);
   syncPreset();

@@ -4,6 +4,7 @@ import { nightLights } from '../lighting.js';
 import { reseed } from '../textures.js';
 import { DESIGNS, faceTo, typed } from '../catalog.js';
 import { plan } from '../plan/plan.js';
+import { mergeStatic } from '../merge.js';
 import { loose } from './loose.js';
 import { hall } from './hall.js';
 import { kitchen } from './kitchen.js';
@@ -38,11 +39,12 @@ export function buildItem(it) {
     const g = typed(it.type, it.variant || 0, x, y, face, it.opts);
     if (it.name) g.name = it.name;
   } else throw new Error(`plan: item ${it.id} has unknown type "${it.type}"`);
-  const groups = movables.slice(m0),
-    objs = [
-      ...world.children.slice(w0),
-      ...nightLights.slice(l0).filter((l) => l.parent === scene),
-    ];
+  const groups = movables.slice(m0);
+  if (!it.resize) groups.forEach(mergeStatic);
+  const objs = [
+    ...world.children.slice(w0),
+    ...nightLights.slice(l0).filter((l) => l.parent === scene),
+  ];
   objs.forEach((o) => {
     o.userData.item = it.id;
   });
