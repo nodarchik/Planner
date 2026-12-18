@@ -61,6 +61,7 @@ function keyAction(a, at) {
     `${at}: unknown key action "${a}"${k === 'view' ? ` (no view "${v}"; views: ${Object.keys(plan.views).join(', ')})` : ''}. Valid: ${KEY_FORMS.join(', ')}`,
   );
 }
+let lastWarn = '';
 // validate and resolve the list; throws with a message that lists the valid values
 function parse(list, lenient) {
   // lenient: skip invalid entries with one console warning (boot, shared plan, undo); strict: throw
@@ -84,7 +85,9 @@ function parse(list, lenient) {
         }
       })
       .filter(Boolean);
-  if (bad.length) console.warn('meta.bindings: skipped invalid entries: ' + bad.join(' | '));
+  const msg = bad.length ? 'meta.bindings: skipped invalid entries: ' + bad.join(' | ') : '';
+  if (msg !== lastWarn && msg) console.warn(msg); // every rebuild re-parses: warn once per distinct message
+  lastWarn = msg;
   return out;
 }
 function one(b, i, seen) {
