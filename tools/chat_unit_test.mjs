@@ -94,4 +94,4 @@ check(
     JSON.stringify(b1.slice(-6)) === JSON.stringify(big.slice(-6)),
 );
 check('and the next send leaves it byte-identical', JSON.stringify(b2) === JSON.stringify(b1));
-process.exit(fails ? 1 : 0);
+process.exitCode = fails ? 1 : 0;

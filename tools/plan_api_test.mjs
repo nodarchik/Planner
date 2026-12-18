@@ -307,4 +307,4 @@ check(
   );
   delete process.env.BLOB_READ_WRITE_TOKEN;
 }
-process.exit(fails ? 1 : 0);
+process.exitCode = fails ? 1 : 0;

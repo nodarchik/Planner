@@ -101,4 +101,4 @@ for (const c of list)
 console.log(
   `checks: ${s.error} errors, ${s.warn} warnings, ${s.ok} passed, ${s.accepted} accepted`,
 );
-if ((s.error || s.warn) && process.argv.includes('--strict')) process.exit(1);
+if ((s.error || s.warn) && process.argv.includes('--strict')) process.exitCode = 1;

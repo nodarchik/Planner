@@ -208,4 +208,4 @@ process.env.VERCEL_ENV = 'preview';
 delete process.env.CHAT_PASSWORD;
 r = await call({ messages: msgs });
 check('preview without CHAT_PASSWORD still works', r.code === 200);
-process.exit(fails ? 1 : 0);
+process.exitCode = fails ? 1 : 0;
