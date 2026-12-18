@@ -44,7 +44,7 @@ async def main():
         # east balcony: through the balcony door, then stop at its edge
         we = W['w-east']; bd = we['openings'][1]; by = bd['at'] + bd['w'] / 2; bx = we['from'][0] + we['t'] + .5  # middle balcony door; a point 0.5 m on the balcony
         await ev(f'__walk.setPos({we["from"][0] - 1.8}, {by})')
-        for w in [(we['from'][0] - 1.0, by), (bx, by)]: x, y = await go(*w)
+        for w in [(we['from'][0] - 1.5, by + .5), (we['from'][0] - .25, by + .5), (we['from'][0] - .25, by), (bx, by)]: x, y = await go(*w)  # round the coffee table (x 12.8-13.4, y to 2.18)
         check('studio to east balcony through the door', abs(x - bx) < .1 and abs(y - by) < .1, (x, y))
         await ev('__walk.setPos(14.9, 4.635)'); x, y = await go(20, 4.635); check('balcony edge stops at radius', abs(x - (16.11 - .25)) < .03, (x, y)); await ev('__walk.look(-Math.PI / 2, 0)'); await shot(pg, 'walk_balcony')
         # furniture blocks; a plan edit rebuilds the collision data
