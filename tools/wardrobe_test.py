@@ -12,7 +12,7 @@ async def main():
     shots = sys.argv[2] if len(sys.argv) > 2 else None
     if shots: os.makedirs(shots, exist_ok=True)
     async def ready(pg):
-        await pg.wait_for_selector('#loader[hidden]', state='attached', timeout=240000); await pg.wait_for_function('window.__assetsReady !== false', timeout=240000)
+        await pg.wait_for_selector('#loader[hidden]', state='attached', timeout=240000); await pg.wait_for_function('window.__assetsReady !== false', timeout=240000); await pg.evaluate("__loadMode('wardrobe')")
     async with async_playwright() as p:
         b = await launch(p); errs = []
         ctx = await b.new_context(viewport={'width': 1440, 'height': 900}); pg = await ctx.new_page(); ev = pg.evaluate
@@ -77,6 +77,7 @@ async def main():
         check('Copy changes: short readable lines', 0 < len(mine) <= 6 and all(l.startswith('closet-b1') and len(l) < 200 and '{' not in l for l in mine), mine)
         # mouse: click does not move a part, drag moves it on the 0.05 grid
         await ev('__editor.undo()'); await ev('__wardrobe.select(0)'); s = await st(); ps = s['sections'][0]['parts']; k25 = next(k for k, q in enumerate(ps) if q['type'] == 'shelf' and abs(q['z'] - 2.25) < 1e-9)
+        await pg.locator(f'.wr-hit[data-s="0"][data-p="{k25}"]').scroll_into_view_if_needed()
         hit = await pg.eval_on_selector(f'.wr-hit[data-s="0"][data-p="{k25}"]', 'e=>{const r=e.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]}'); sc = await ev('__wardrobe.scale')
         await pg.mouse.move(*hit); await pg.mouse.down(); await pg.mouse.up(); check('a click leaves the shelf where it is', (await st())['sections'][0]['parts'][k25]['z'] == 2.25)
         await pg.mouse.move(*hit); await pg.mouse.down(); await pg.mouse.move(hit[0], hit[1] + 6, steps=3); await pg.mouse.move(hit[0], hit[1] - .05 * sc * 1000, steps=5); await pg.mouse.up()
@@ -167,7 +168,7 @@ async def main():
         await pg.click('#wardrobe'); check('Wardrobe switches Walk off', await ev('__wardrobe.isOpen()') and not await ev('__walk.on'))
         await pg.click('#move'); check('Edit plan closes the mode', not await ev('__wardrobe.isOpen()'))
         await pg.click('#wardrobe'); check('Wardrobe switches Edit plan off', await ev('__wardrobe.isOpen()') and await pg.get_attribute('#move', 'aria-pressed') == 'false')
-        await pg.click('#electrical'); check('Electrical closes the mode', not await ev('__wardrobe.isOpen()') and await ev('__elec.on'))
+        await ev("__loadMode('elec')"); await pg.click('#electrical'); check('Electrical closes the mode', not await ev('__wardrobe.isOpen()') and await ev('__elec.on'))
         await ev("document.getElementById('wardrobe').click()"); check('Wardrobe switches Electrical off', await ev('__wardrobe.isOpen()') and not await ev('__elec.on'))
         await pg.click('#wcut'); check('Cut closes the mode', not await ev('__wardrobe.isOpen()')); await pg.click('#wfull')
         await ev("document.getElementById('wardrobe').click()"); await pg.click('#photo'); await pg.wait_for_timeout(500); check('Photo closes the mode', not await ev('__wardrobe.isOpen()') and await ev('__photo.on')); await pg.click('#photo'); await pg.wait_for_timeout(800)
@@ -176,7 +177,7 @@ async def main():
         check('no console errors', not errs, errs[:3])
         # phone
         ph = await b.new_context(viewport={'width': 390, 'height': 844}); q = await ph.new_page(); perr = []; q.on('pageerror', lambda e: perr.append(str(e)))
-        await q.goto(sys.argv[1]); await ready(q); await q.click('#wardrobe'); await q.wait_for_selector('#wrui:not([hidden])'); await q.wait_for_timeout(800)
+        await q.goto(sys.argv[1]); await ready(q); await q.click('#menuBtn'); await q.click('#wardrobe'); await q.wait_for_selector('#wrui:not([hidden])'); await q.wait_for_timeout(800)
         box = await q.eval_on_selector('#wrui', 'e=>{const r=e.getBoundingClientRect();return [r.x,r.y,r.width,r.height]}'); dr = await q.eval_on_selector('#wrDraw', 'e=>{const r=e.getBoundingClientRect();return [r.y,r.bottom]}')
         check('phone: opens as a bottom sheet', box[2] >= 389 and box[1] > 300 and dr[1] - dr[0] > 150, (box, dr))
         ov = await q.evaluate('[...document.querySelectorAll(".toast-banner,.local-badge")].filter(e => !e.hidden).map(e => { const r = e.getBoundingClientRect(), d = document.getElementById("wrDraw").getBoundingClientRect(); return r.bottom > d.top && r.top < d.bottom && r.right > d.left && r.left < d.right; })')
@@ -185,6 +186,13 @@ async def main():
         await q.wait_for_function('!__wardrobe.cam().anim', timeout=20000); c = await q.evaluate('__wardrobe.cam()'); x0, y0, x1, y1 = c['free']
         check('phone closet east: whole run inside the free view', all(x0 - 1 <= x <= x1 + 1 and y0 - 1 <= y <= y1 + 1 for x, y in c['corners']), (c['corners'], c['free']))
         check('phone: no page errors', not perr, perr[:3])
+        # first click on a fresh page, no __loadMode: the lazy loader imports the module and then opens the mode
+        fc = await b.new_context(viewport={'width': 1440, 'height': 900}); f = await fc.new_page(); ferr = []; f.on('pageerror', lambda e: ferr.append(str(e)))
+        await f.goto(sys.argv[1]); await f.wait_for_selector('#loader[hidden]', state='attached', timeout=240000); await f.wait_for_function('window.__assetsReady !== false', timeout=240000)
+        check('first click: module not loaded yet', not await f.evaluate('!!window.__wardrobe || !!window.__elec'))
+        await f.click('#wardrobe'); await f.wait_for_selector('#wrui:not([hidden])', timeout=30000); check('first click on Wardrobe opens it', await f.evaluate('__wardrobe.isOpen()'))
+        await f.click('#electrical'); await f.wait_for_function('window.__elec && __elec.on', timeout=30000); check('first click on Electrical opens it and closes Wardrobe', await f.evaluate('__elec.on && !__wardrobe.isOpen()'))
+        check('first click: no page errors', not ferr, ferr[:3])
         await b.close()
     print('\n%d failed' % len(fails) if fails else '\nall ok'); sys.exit(1 if fails else 0)
 asyncio.run(main())

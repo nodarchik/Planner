@@ -10,3 +10,8 @@ dist-single/
 .DS_Store
 renders/
 __pycache__/
+
+backups/
+plan-store-backup*.json
+.claude/
+artifacts/

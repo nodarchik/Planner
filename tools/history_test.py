@@ -85,13 +85,13 @@ async def main():
             await pg.route('**/api/chat', chat)
             if pw: await pg.add_init_script("try { localStorage.setItem('palace1-chat-password', '%s') } catch (e) {}" % pw)
             if hroute: await pg.route(re.compile(r'/api/history(\?.*)?$'), hroute)
-            await pg.goto(sys.argv[1], timeout=120000); await pg.wait_for_selector('#loader[hidden]', state='attached', timeout=240000); await pg.click('#chatBtn'); return pg
+            await pg.goto(sys.argv[1], timeout=120000); await pg.wait_for_selector('#loader[hidden]', state='attached', timeout=240000); await pg.evaluate("__loadMode('chat')"); await pg.click('#chatBtn'); return pg
         async def ask(pg, text, expect):
             await pg.fill('#chatinput', text); await pg.click('#chatsend')
             await pg.wait_for_function("t => [...document.querySelectorAll('#chatlog .msg')].some(m => m.textContent.includes(t)) && !document.getElementById('chatsend').disabled", arg=expect, timeout=60000)
             await pg.wait_for_timeout(300)
         async def reload(pg):
-            await pg.reload(); await pg.wait_for_selector('#loader[hidden]', state='attached', timeout=240000); await pg.click('#chatBtn'); await pg.wait_for_timeout(500)
+            await pg.reload(); await pg.wait_for_selector('#loader[hidden]', state='attached', timeout=240000); await pg.evaluate("__loadMode('chat')"); await pg.click('#chatBtn'); await pg.wait_for_timeout(500)
         plan_in = lambda m: 'wardrobe-b2|wardrobe|' in m['content'] and 'Plan without items' in m['content'] and 'Furniture catalog' in m['content']
 
         a = await page(); keep['a'] = a.context; check('fresh start: empty transcript, no history stored', await a.evaluate(LOG) == '' and store['rev'] == 0)
@@ -237,7 +237,7 @@ async def main():
         # a second device sees the same list
         d2 = await page(); await d2.click('#chatsbtn'); await d2.wait_for_function("document.querySelectorAll('#chatlist .chatitem').length === 2", timeout=10000)
         check('another device shows the same chats', sorted(await d2.evaluate(rows)) == ['brand new chat|false', 'old request 0|true'], await d2.evaluate(rows))
-        await m.goto(sys.argv[1], timeout=120000); await m.wait_for_selector('#loader[hidden]', state='attached', timeout=240000); await m.click('#chatBtn')   # page() parked this page
+        await m.goto(sys.argv[1], timeout=120000); await m.wait_for_selector('#loader[hidden]', state='attached', timeout=240000); await m.evaluate("__loadMode('chat')"); await m.click('#chatBtn')   # page() parked this page
         # opening a chat whose server copy cannot be read (and has no local copy) keeps the current chat
         idx.update(rev=idx['rev'] + 1, data={'chats': idx['data']['chats'] + [{'id': 'ghost-chat-1', 'title': 'Ghost chat', 'updated': 9999999999999, 'count': 1}]})
         await m.click('#chatsbtn'); await m.wait_for_function("[...document.querySelectorAll('#chatlist .title')].some(t => t.textContent === 'Ghost chat')", timeout=10000)

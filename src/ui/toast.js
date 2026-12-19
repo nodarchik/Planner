@@ -11,7 +11,12 @@ export function showToast(text, { id, cls = '', ms = 0 } = {}) {
   b.textContent = text;
   const dismiss = () => n.remove();
   b.onclick = dismiss;
-  b.onkeydown = ev => { if (ev.key === 'Escape') { ev.stopPropagation(); dismiss(); } };
+  b.onkeydown = (ev) => {
+    if (ev.key === 'Escape') {
+      ev.stopPropagation();
+      dismiss();
+    }
+  };
   n.onclick = dismiss;
   n.appendChild(b);
   document.body.appendChild(n);
@@ -32,4 +37,42 @@ export function toggleBadge(badge, id, text, on, cls = '') {
   }
   badge.hidden = !on;
   return badge;
+}
+
+/** Fold a device-local badge into a small icon 5 s after it appears; a tap shows it again for 5 s. */
+export function collapsible(badge, on) {
+  clearTimeout(badge._fold);
+  badge.classList.remove('collapsed');
+  badge.removeAttribute('title');
+  badge.removeAttribute('aria-label');
+  badge.onclick = null;
+  badge.onkeydown = null;
+  badge.removeAttribute('tabindex');
+  badge.setAttribute('role', 'status');
+  if (!on) return;
+  const full = badge.textContent,
+    arm = () => {
+      clearTimeout(badge._fold);
+      badge._fold = setTimeout(() => {
+        badge.classList.add('collapsed');
+        badge.tabIndex = 0;
+        badge.setAttribute('role', 'button');
+      }, 5000);
+    },
+    expand = () => {
+      if (!badge.classList.contains('collapsed')) return;
+      badge.classList.remove('collapsed');
+      badge.removeAttribute('tabindex');
+      badge.setAttribute('role', 'status');
+      arm();
+    };
+  badge.title = full;
+  badge.setAttribute('aria-label', full);
+  badge.onclick = expand;
+  badge.onkeydown = (ev) => {
+    if (ev.key !== 'Enter' && ev.key !== ' ') return;
+    ev.preventDefault();
+    expand();
+  };
+  arm();
 }

@@ -41,7 +41,7 @@ async def main():
         # rebuild by an edit, then a model swap-in
         await ev("__editor.edit(() => { __editor.plan.items.find(i => i.id === 'dining').pos[1] -= 0.2; }, { item: 'dining' })"); await settle(pg)
         r = await ev(BAD); check('after a rebuild (edit) still flat', r['bad'] == 0 and sorted(r['lights']) == ['DirectionalLight', 'HemisphereLight'], r)
-        await ev("__editor.edit(() => { __editor.plan.items.find(i => i.id === 'bowl-coffee').pos[0] += 0.1; }, { item: 'bowl-coffee' })")
+        await ev("__editor.edit(() => { __editor.plan.items.find(i => i.id === 'bowl-shelf-office').pos[0] += 0.1; }, { item: 'bowl-shelf-office' })")
         await pg.wait_for_function('window.__assetsReady !== false', timeout=60000); await settle(pg, 8)
         r = await ev(BAD); check('after a model swap-in still flat', r['bad'] == 0, r)
         await ev('__editor.undo()'); await ev('__editor.undo()'); await settle(pg, 8)

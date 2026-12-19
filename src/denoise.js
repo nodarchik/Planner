@@ -12,14 +12,22 @@ import * as THREE from 'three';
 // the half-difference noise estimate (it reads low, up to 3x measured, because a pixel's samples are correlated). vgain: how much less the
 // noise shrinks per pass than independent pixels would (heavy-tailed noise; 1 leaves blotches at 32 samples).
 // sigmaG2: guide (surface colour) stop, wider with depth of field.
-export const TUNE = { clamp: 4, steps: [1, 2, 4, 8, 16], tol: [5, 3, 2.5, 2, 2], tgain: 8, vgain: 4, sigmaG2: 0.1, sigmaG2Dof: 0.12 };
+export const TUNE = {
+  clamp: 4,
+  steps: [1, 2, 4, 8, 16],
+  tol: [5, 3, 2.5, 2, 2],
+  tgain: 8,
+  vgain: 4,
+  sigmaG2: 0.1,
+  sigmaG2Dof: 0.12,
+};
 
-const FULL_VERT = /* glsl */`
+const FULL_VERT = /* glsl */ `
 void main() {
   gl_Position = vec4(position.xy, 0.0, 1.0);
 }`;
 
-const ND_VERT = /* glsl */`
+const ND_VERT = /* glsl */ `
 varying vec3 vNorm;
 varying vec4 vViewPos;
 void main() {
@@ -29,7 +37,7 @@ void main() {
   gl_Position = projectionMatrix * mv;
 }`;
 
-const ND_FRAG = /* glsl */`
+const ND_FRAG = /* glsl */ `
 varying vec3 vNorm;
 varying vec4 vViewPos;
 void main() {
@@ -37,7 +45,7 @@ void main() {
   gl_FragColor = vec4(n * 0.5 + 0.5, max(-vViewPos.z, 0.002));
 }`;
 
-const COMMON = /* glsl */`
+const COMMON = /* glsl */ `
 const vec3 LUM = vec3(0.2126, 0.7152, 0.0722);
 uniform bool uFlat;
 // surface colour to divide out: the flat-lit guide (g = its texel), floored so dark and metallic surfaces stay finite;
@@ -61,7 +69,7 @@ float surfW(vec4 nd0, vec4 ndq) {
 }`;
 
 // luminance of the accumulated image, kept at two sample counts: the difference of the halves gives the noise level
-const SNAP_FRAG = /* glsl */`
+const SNAP_FRAG = /* glsl */ `
 uniform sampler2D tSrc;
 void main() {
   vec3 c = max(texelFetch(tSrc, ivec2(gl_FragCoord.xy), 0).rgb, vec3(0.0));
@@ -70,7 +78,7 @@ void main() {
 
 // resolved multisampled guide -> surface colour: divided by coverage so sky (cleared, alpha 0) does not darken silhouettes.
 // alpha = 0 where sky is within one pixel (the path tracer's pixel filter reaches that far), see skyEdge
-const GUIDE_FRAG = /* glsl */`
+const GUIDE_FRAG = /* glsl */ `
 uniform sampler2D tSrc;
 uniform sampler2D tND;
 void main() {
@@ -85,7 +93,7 @@ void main() {
 }`;
 
 // rgb = lighting (HDR x exposure / surface colour), fireflies capped; a = variance of its luminance
-const PREP_FRAG = /* glsl */`
+const PREP_FRAG = /* glsl */ `
 uniform sampler2D tSrc;
 uniform sampler2D tND;
 uniform sampler2D tGuide;
@@ -150,7 +158,7 @@ void main() {
   gl_FragColor = vec4(e, min(vr, 1.0e4));
 }`;
 
-const ATROUS_FRAG = /* glsl */`
+const ATROUS_FRAG = /* glsl */ `
 uniform sampler2D tIn;
 uniform sampler2D tND;
 uniform sampler2D tGuide;
@@ -252,14 +260,22 @@ void main() {
   gl_FragColor = finish(wsum > 0.0 ? vec4(acc / wsum, min(uVGain * vacc / (wsum * wsum), vlin / wsum)) : c0, albedoOf(gd0));
 }`;
 
-const makeRT = (type, depthBuffer, format = THREE.RGBAFormat) => new THREE.WebGLRenderTarget(1, 1, {
-  type,
-  format,
-  depthBuffer,
-  magFilter: THREE.NearestFilter,
-  minFilter: THREE.NearestFilter,
-});
-const quadMat = (fragmentShader, uniforms) => new THREE.ShaderMaterial({ vertexShader: FULL_VERT, fragmentShader, uniforms, depthTest: false, depthWrite: false });
+const makeRT = (type, depthBuffer, format = THREE.RGBAFormat) =>
+  new THREE.WebGLRenderTarget(1, 1, {
+    type,
+    format,
+    depthBuffer,
+    magFilter: THREE.NearestFilter,
+    minFilter: THREE.NearestFilter,
+  });
+const quadMat = (fragmentShader, uniforms) =>
+  new THREE.ShaderMaterial({
+    vertexShader: FULL_VERT,
+    fragmentShader,
+    uniforms,
+    depthTest: false,
+    depthWrite: false,
+  });
 
 export function createDenoiser(renderer) {
   const quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -269,46 +285,77 @@ export function createDenoiser(renderer) {
   quadMesh.frustumCulled = false;
   quadScene.add(quadMesh);
 
-  const ndMat = new THREE.ShaderMaterial({ vertexShader: ND_VERT, fragmentShader: ND_FRAG, side: THREE.DoubleSide });
+  const ndMat = new THREE.ShaderMaterial({
+    vertexShader: ND_VERT,
+    fragmentShader: ND_FRAG,
+    side: THREE.DoubleSide,
+  });
   const snapMat = quadMat(SNAP_FRAG, { tSrc: { value: null } });
   const copyMat = quadMat(GUIDE_FRAG, { tSrc: { value: null }, tND: { value: null } });
   const prepMat = quadMat(PREP_FRAG, {
-    tSrc: { value: null }, tND: { value: null }, tGuide: { value: null }, tHalf: { value: null },
-    uGain: { value: 1 }, uHalf: { value: 0 }, uSpatial: { value: 1 }, uTGain: { value: 8 }, uClamp: { value: 4 }, uFlat: { value: false },
+    tSrc: { value: null },
+    tND: { value: null },
+    tGuide: { value: null },
+    tHalf: { value: null },
+    uGain: { value: 1 },
+    uHalf: { value: 0 },
+    uSpatial: { value: 1 },
+    uTGain: { value: 8 },
+    uClamp: { value: 4 },
+    uFlat: { value: false },
   });
   const atrousMat = quadMat(ATROUS_FRAG, {
-    tIn: { value: null }, tND: { value: null }, tGuide: { value: null },
-    uStep: { value: 1 }, uTol: { value: 2 }, uVGain: { value: 1 }, uSigmaG2: { value: 0.1 }, uFinal: { value: false }, uFlat: { value: false },
+    tIn: { value: null },
+    tND: { value: null },
+    tGuide: { value: null },
+    uStep: { value: 1 },
+    uTol: { value: 2 },
+    uVGain: { value: 1 },
+    uSigmaG2: { value: 0.1 },
+    uFinal: { value: false },
+    uFlat: { value: false },
   });
 
   const rtND = makeRT(THREE.HalfFloatType, true);
   const rtGuide = makeRT(THREE.HalfFloatType, false); // linear surface colour: 8 bits band in dark colours once the image is divided by it
   const rtA = makeRT(THREE.HalfFloatType, false);
   const rtB = makeRT(THREE.HalfFloatType, false);
-  const rtHalf = [makeRT(THREE.HalfFloatType, false, THREE.RedFormat), makeRT(THREE.HalfFloatType, false, THREE.RedFormat)];
+  const rtHalf = [
+    makeRT(THREE.HalfFloatType, false, THREE.RedFormat),
+    makeRT(THREE.HalfFloatType, false, THREE.RedFormat),
+  ];
   const halfN = [0, 0];
   const hemi = new THREE.HemisphereLight(0xffffff, 0xeae6e0, 2.2);
-  let width = 1, height = 1;
+  let width = 1,
+    height = 1;
 
   function ensureSize(w, h) {
-    width = w; height = h;
+    width = w;
+    height = h;
     if (rtND.width === w && rtND.height === h) return;
     for (const rt of [rtND, rtGuide, rtA, rtB, ...rtHalf]) rt.setSize(w, h);
-    passes(() => { for (const rt of [rtA, rtB, ...rtHalf]) renderer.setRenderTarget(rt); }); // allocate now: running out of GPU memory must show before the render, not at the end
+    passes(() => {
+      for (const rt of [rtA, rtB, ...rtHalf]) renderer.setRenderTarget(rt);
+    }); // allocate now: running out of GPU memory must show before the render, not at the end
     reset();
   }
 
   function capture(scene, camera, w, h, skipMats = []) {
     ensureSize(w, h);
     const skip = new Set(skipMats.filter(Boolean));
-    const hiddenMeshes = [], hiddenLights = [];
-    scene.traverse(o => {
+    const hiddenMeshes = [],
+      hiddenLights = [];
+    scene.traverse((o) => {
       if (!o.visible) return;
       if (o.isMesh) {
         const ms = Array.isArray(o.material) ? o.material : [o.material];
-        if (ms.some(m => skip.has(m))) { o.visible = false; hiddenMeshes.push(o); }
+        if (ms.some((m) => skip.has(m))) {
+          o.visible = false;
+          hiddenMeshes.push(o);
+        }
       } else if (o.isLight) {
-        o.visible = false; hiddenLights.push(o);
+        o.visible = false;
+        hiddenLights.push(o);
       }
     });
 
@@ -342,13 +389,18 @@ export function createDenoiser(renderer) {
       scene.add(hemi);
       // the guide is rendered 4x multisampled: an edge pixel then holds the mix of both surface colours, like the path-traced
       // pixel it divides, so edges stay smooth and dark-next-to-bright edges do not turn into outliers
-      const gl = renderer.getContext(), counts = gl.getInternalformatParameter?.(gl.RENDERBUFFER, gl.RGBA16F, gl.SAMPLES); // largest first; empty where half-float buffers cannot be multisampled
-      aa = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: Math.min(4, counts?.[0] || 0) });
+      const gl = renderer.getContext(),
+        counts = gl.getInternalformatParameter?.(gl.RENDERBUFFER, gl.RGBA16F, gl.SAMPLES); // largest first; empty where half-float buffers cannot be multisampled
+      aa = new THREE.WebGLRenderTarget(w, h, {
+        type: THREE.HalfFloatType,
+        samples: Math.min(4, counts?.[0] || 0),
+      });
       renderer.setRenderTarget(aa);
       renderer.clear();
       renderer.render(scene, camera);
       scene.remove(hemi);
-      copyMat.uniforms.tSrc.value = aa.texture; copyMat.uniforms.tND.value = rtND.texture;
+      copyMat.uniforms.tSrc.value = aa.texture;
+      copyMat.uniforms.tND.value = rtND.texture;
       quadMesh.material = copyMat;
       renderer.setRenderTarget(rtGuide);
       renderer.render(quadScene, quadCam);
@@ -391,7 +443,9 @@ export function createDenoiser(renderer) {
   }
 
   // forget the kept halves (the accumulation restarted)
-  function reset() { halfN[0] = halfN[1] = 0; }
+  function reset() {
+    halfN[0] = halfN[1] = 0;
+  }
 
   // keep the image at `samples` (call at 1, 2, 4, 8… samples): the older of the two slots is replaced
   function snapshot(srcTex, samples) {
@@ -410,38 +464,59 @@ export function createDenoiser(renderer) {
   function run(srcTex, exposure, { samples = 1, dof = false } = {}) {
     // the larger kept half that still leaves a quarter of the samples in the other half
     let hi = -1;
-    for (let i = 0; i < 2; i++) if (halfN[i] > 0 && halfN[i] <= samples * 0.75 && (hi < 0 || halfN[i] > halfN[hi])) hi = i;
+    for (let i = 0; i < 2; i++)
+      if (halfN[i] > 0 && halfN[i] <= samples * 0.75 && (hi < 0 || halfN[i] > halfN[hi])) hi = i;
     const nA = hi < 0 ? 0 : halfN[hi];
     passes(() => {
       const u = prepMat.uniforms;
-      u.tSrc.value = srcTex; u.tND.value = rtND.texture; u.tGuide.value = rtGuide.texture; u.tHalf.value = rtHalf[Math.max(hi, 0)].texture;
+      u.tSrc.value = srcTex;
+      u.tND.value = rtND.texture;
+      u.tGuide.value = rtGuide.texture;
+      u.tHalf.value = rtHalf[Math.max(hi, 0)].texture;
       u.uGain.value = exposure / 0.6;
       u.uHalf.value = nA ? nA / (samples - nA) : 0;
       u.uSpatial.value = THREE.MathUtils.clamp((32 - samples) / 24, 0, 1);
-      u.uClamp.value = TUNE.clamp; u.uTGain.value = TUNE.tgain; u.uFlat.value = dof;
+      u.uClamp.value = TUNE.clamp;
+      u.uTGain.value = TUNE.tgain;
+      u.uFlat.value = dof;
       quadMesh.material = prepMat;
       renderer.setRenderTarget(rtA);
       renderer.render(quadScene, quadCam);
 
-      const a = atrousMat.uniforms, steps = TUNE.steps;
-      a.tND.value = rtND.texture; a.tGuide.value = rtGuide.texture;
-      a.uSigmaG2.value = dof ? TUNE.sigmaG2Dof : TUNE.sigmaG2; a.uFlat.value = dof;
+      const a = atrousMat.uniforms,
+        steps = TUNE.steps;
+      a.tND.value = rtND.texture;
+      a.tGuide.value = rtGuide.texture;
+      a.uSigmaG2.value = dof ? TUNE.sigmaG2Dof : TUNE.sigmaG2;
+      a.uFlat.value = dof;
       quadMesh.material = atrousMat;
-      let readRT = rtA, writeRT = rtB;
+      let readRT = rtA,
+        writeRT = rtB;
       for (let i = 0; i < steps.length; i++) {
         const last = i === steps.length - 1;
-        a.tIn.value = readRT.texture; a.uStep.value = steps[i]; a.uTol.value = TUNE.tol[i]; a.uVGain.value = TUNE.vgain; a.uFinal.value = last;
+        a.tIn.value = readRT.texture;
+        a.uStep.value = steps[i];
+        a.uTol.value = TUNE.tol[i];
+        a.uVGain.value = TUNE.vgain;
+        a.uFinal.value = last;
         renderer.setRenderTarget(last ? null : writeRT);
         if (last) renderer.setViewport(0, 0, width, height);
         renderer.render(quadScene, quadCam);
-        const tmp = readRT; readRT = writeRT; writeRT = tmp;
+        const tmp = readRT;
+        readRT = writeRT;
+        writeRT = tmp;
       }
     });
   }
 
   function dispose() {
     for (const rt of [rtND, rtGuide, rtA, rtB, ...rtHalf]) rt.dispose();
-    quadGeo.dispose(); ndMat.dispose(); snapMat.dispose(); copyMat.dispose(); prepMat.dispose(); atrousMat.dispose();
+    quadGeo.dispose();
+    ndMat.dispose();
+    snapMat.dispose();
+    copyMat.dispose();
+    prepMat.dispose();
+    atrousMat.dispose();
   }
 
   return { capture, snapshot, reset, run, dispose };
