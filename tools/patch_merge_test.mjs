@@ -278,4 +278,57 @@ check(
   q = mergePatch(P(ph('b')), P(ph('a', 'c')), undefined);
   check('photos: no base, union', keys(q) === 'b,a,c', q);
 }
+// photos of a note that travels in "add" (notes are never in the published plan)
+{
+  const ph = (...k) => k.map((key) => ({ key, w: 1, h: 1 })),
+    A = (o) => items({ add: [{ id: 'pin-1', type: 'pin', pos: [1, 1], text: 't', ...o }] }),
+    keys = (r) =>
+      (r.patch.items.add.find((i) => i.id === 'pin-1')?.photos || []).map((q) => q.key).join(),
+    one = (r) => r.patch.items.add.length === 1;
+  const base = A({ photos: ph('a') });
+  let q = mergePatch(A({ photos: ph('a', 'b') }), A({ photos: ph('a', 'c') }), base);
+  check(
+    'add path: both add a different photo, with base',
+    keys(q) === 'a,b,c' && q.conflicts === 0 && one(q),
+    q,
+  );
+  q = mergePatch(A({ photos: ph('a', 'b') }), A({ photos: ph('a', 'c') }), undefined);
+  check(
+    'add path: both add a different photo, no base',
+    keys(q) === 'a,b,c' && q.conflicts === 0 && one(q),
+    q,
+  );
+  q = mergePatch(A({ photos: ph('a', 'b') }), A({}), base);
+  check(
+    'add path: server adds, client removes all: only the server addition stays',
+    keys(q) === 'b' && q.conflicts === 0,
+    q,
+  );
+  q = mergePatch(A({}), A({}), base);
+  check('add path: both remove the same, no photos', keys(q) === '' && q.conflicts === 0, q);
+  q = mergePatch(A({ photos: 'oops' }), A({ photos: ph('a', 'c') }), base);
+  check(
+    'add path: non-array photos on the server counts as none',
+    keys(q) === 'c' && q.conflicts === 0,
+    q,
+  );
+  q = mergePatch(A({ photos: ph('a', 'b') }), A({ photos: 5 }), base);
+  check('add path: non-array photos on the client counts as none', keys(q) === 'b', q);
+  q = mergePatch(A({ text: 'srv', photos: ph('a', 'b') }), A({ photos: ph('a', 'c') }), base);
+  check(
+    'add path: client changed only photos, server text kept',
+    q.patch.items.add[0].text === 'srv' && keys(q) === 'a,b,c' && q.conflicts === 0,
+    q,
+  );
+  q = mergePatch(
+    A({ text: 'srv', photos: ph('a') }),
+    A({ text: 'me', photos: ph('a', 'c') }),
+    base,
+  );
+  check(
+    'add path: text changed on both sides is one conflict',
+    q.conflicts === 1 && q.patch.items.add[0].text === 'me' && keys(q) === 'a,c',
+    q,
+  );
+}
 process.exitCode = bad ? 1 : 0;

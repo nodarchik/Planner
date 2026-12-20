@@ -305,6 +305,20 @@ function mergePhotos(sv, lv, tv) {
   for (const ph of Lc) if (!has(T, ph) && !has(out, ph)) out.push(ph);
   return out.length ? { v: structuredClone(out) } : UNSET_P;
 }
+const nop = (x) => {
+  const c = { ...x };
+  delete c.photos;
+  return c;
+};
+// an item added on both sides: the client's copy (the server's when the client changed only the photos) with the photos merged by key
+function mergeAddedPhotos(o, mine, was, known) {
+  const v = (x) => ({ v: Array.isArray(x?.photos) ? x.photos : [] }),
+    m = structuredClone(known && was && same(nop(mine), nop(was)) ? o : mine),
+    ph = mergePhotos(v(o), v(mine), known && was ? v(was) : undefined);
+  if (ph.v) m.photos = ph.v;
+  else delete m.photos;
+  return m;
+}
 // Three-way merge of patches: `server` (current shared copy) + this client's changes since `sent` (the patch last synced; null/undefined = unknown, then every `local` value that differs from `server` counts as the client's). `pub` (published plan, optional) gives the meta values of a patch without `meta`. Returns { patch, conflicts, renamed } (conflicts: values both sides changed differently, the client's wins; renamed: [{ list, from, to }] client items added under an id the server also added differently, kept under a new id; the same item on both sides is kept once).
 export function mergePatch(server, local, sent, pub) {
   const S = server || {},
@@ -370,8 +384,13 @@ export function mergePatch(server, local, sent, pub) {
         continue;
       } // both sides added this id: identical = one copy, else the client's item gets a new id
       if (mine && !same(mine, was)) {
-        if (!same(mine, o) && (known ? !same(o, was) : true)) conflicts++;
-        p.add.push(structuredClone(mine));
+        const m = mergeAddedPhotos(o, mine, was, known);
+        if (
+          !same(nop(mine), nop(o)) &&
+          (!known || (!same(nop(mine), nop(was)) && !same(nop(o), nop(was))))
+        )
+          conflicts++;
+        p.add.push(m);
       } else p.add.push(structuredClone(o));
     }
     for (const o of l.add || [])
