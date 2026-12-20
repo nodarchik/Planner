@@ -13,6 +13,7 @@ import { bath } from './bath.js';
 import { living } from './living.js';
 import { parts } from './parts.js';
 import { product } from './product.js';
+import { pin } from './pin.js';
 
 export const BUILDERS = {
   ...loose,
@@ -23,6 +24,7 @@ export const BUILDERS = {
   ...living,
   ...parts,
   ...product,
+  ...pin,
 };
 export const itemGroups = new Map(); // item id → movable groups built for it
 export const itemObjects = new Map(); // item id → every object it added (groups, loose meshes, lights)

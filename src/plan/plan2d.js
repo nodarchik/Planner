@@ -2,12 +2,14 @@
 import { area, bbox, openingsOf, planGeom, pointInPoly, wallAxis, wallRect } from './geom.js';
 import { footprints } from './footprints.js';
 import { wallEdges } from './surfaces.js';
+import { pinNumber, pins } from './notes.js';
 
 export const LAYERS = ['WALLS', 'OPENINGS', 'DOORS', 'FURNITURE', 'DIMS', 'TEXT', 'BALCONY'];
 export const NORMAL = { N: [0, -1], S: [0, 1], E: [1, 0], W: [-1, 0] };
 // text heights in plan metres: 2.5 mm and 3.5 mm at 1:50
 export const DIM_H = 0.125,
-  NAME_H = 0.175;
+  NAME_H = 0.175,
+  NOTE_R = 0.2; // note circle radius, m
 const f = (v) => +v.toFixed(3),
   EPS = 1e-6;
 
@@ -365,7 +367,7 @@ function spot(poly, w, h, avoid, step = 0.1) {
 }
 
 export function drawing(plan, opts = {}) {
-  const { furniture = true, dims = true } = opts,
+  const { furniture = true, dims = true, notes = false } = opts,
     L = Object.fromEntries(LAYERS.map((k) => [k, []])),
     G = planGeom(plan),
     solids = [...plan.walls.map(wallRect), ...plan.blocks.map((b) => b.rect)],
@@ -564,6 +566,23 @@ export function drawing(plan, opts = {}) {
     if (A[2] - A[0] > B[2] - B[0] + 0.005)
       putText(mkDim([A[0], B[1]], [A[2], B[1]], front - 0.6 - B[1]));
     putText(mkDim([B[0], B[1]], [B[0], B[3]], Math.min(A[0], B[0]) - 0.6 - B[0]));
+  }
+
+  if (notes) {
+    L.NOTES = [];
+    for (const p of pins(plan))
+      if (!p.done && Array.isArray(p.pos)) {
+        const [x, y] = p.pos.map(f);
+        L.NOTES.push({ t: 'circle', c: [x, y], r: NOTE_R });
+        L.NOTES.push({
+          t: 'text',
+          at: [x, f(y + NAME_H * 0.36)],
+          s: String(pinNumber(p.id) ?? '?'),
+          h: NAME_H * 0.8,
+          rot: 0,
+          anchor: 'middle',
+        });
+      }
   }
 
   // extent: the plan with the margin of the Electrical plan, grown to hold every dimension and its text

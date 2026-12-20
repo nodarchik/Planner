@@ -11,8 +11,9 @@ const NS = 'http://www.w3.org/2000/svg',
     DIMS: 0.18,
     TEXT: 0.18,
     BALCONY: 0.25,
+    NOTES: 0.25,
   },
-  Z = ['BALCONY', 'FURNITURE', 'WALLS', 'OPENINGS', 'DOORS', 'DIMS', 'TEXT'],
+  Z = ['BALCONY', 'FURNITURE', 'WALLS', 'OPENINGS', 'DOORS', 'DIMS', 'TEXT', 'NOTES'],
   n = (v) => +v.toFixed(3);
 const el = (tag, at = {}, parent) => {
   const e = document.createElementNS(NS, tag);
@@ -104,6 +105,7 @@ export function toSvg(dr) {
           g,
         );
       else if (p.t === 'arc') el('path', { d: arcPath(p.c, p.r, p.a0, p.a1) }, g);
+      else if (p.t === 'circle') el('circle', { cx: p.c[0], cy: p.c[1], r: p.r, fill: '#fff' }, g);
       else if (p.t === 'dim') dim(g, p);
       else if (p.t === 'text') text(g, p);
     }

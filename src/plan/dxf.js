@@ -1,7 +1,16 @@
 // ASCII DXF (R2000, metres, y up) of a 2D plan drawing; dimensions are exploded into lines and text.
 import { DIM_H, dimSegments } from './plan2d.js';
 
-const COLOR = { WALLS: 7, OPENINGS: 5, DOORS: 3, FURNITURE: 8, DIMS: 1, TEXT: 7, BALCONY: 9 },
+const COLOR = {
+    WALLS: 7,
+    OPENINGS: 5,
+    DOORS: 3,
+    FURNITURE: 8,
+    DIMS: 1,
+    TEXT: 7,
+    BALCONY: 9,
+    NOTES: 1,
+  },
   num = (v) => String(+v.toFixed(4)),
   norm = (a) => ((a % 360) + 360) % 360;
 // non-ASCII characters as \U+XXXX
@@ -93,7 +102,11 @@ export function toDxf(dr) {
             g(20, num(-q[1]));
           }
         });
-      else if (p.t === 'arc') {
+      else if (p.t === 'circle') {
+        grow(p.c[0] - p.r, -p.c[1] - p.r);
+        grow(p.c[0] + p.r, -p.c[1] + p.r);
+        ent('CIRCLE', layer, 'AcDbCircle', () => (pt(10, p.c), g(40, num(p.r))));
+      } else if (p.t === 'arc') {
         // y flip turns angles to their negatives; the sweep then runs from the smaller plan angle to the larger
         const [s, e] = p.a1 > p.a0 ? [p.a0, p.a1] : [p.a1, p.a0];
         grow(p.c[0] - p.r, -p.c[1] - p.r);
