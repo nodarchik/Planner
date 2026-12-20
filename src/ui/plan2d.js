@@ -1,5 +1,5 @@
 // SVG of the 2D plan drawing (plan metres, drawn at 1:50 line weights and text sizes); lazy with Lists.
-import { DIM_H, dimText } from '../plan/plan2d.js';
+import { DIM_H } from '../plan/plan2d.js';
 
 const NS = 'http://www.w3.org/2000/svg',
   MM = 0.02, // metres of plan per mm of paper at 1:50
@@ -41,7 +41,10 @@ function text(g, p) {
       'font-size': n(p.h / 0.72),
       'font-family': FONT,
       fill: '#000',
-      stroke: 'none',
+      stroke: '#fff',
+      'stroke-width': 0.02,
+      'paint-order': 'stroke',
+      'stroke-linejoin': 'round',
       ...(p.rot ? { transform: `rotate(${p.rot} ${p.at[0]} ${p.at[1]})` } : {}),
     },
     g,
@@ -51,25 +54,16 @@ function text(g, p) {
 function dim(g, d) {
   const horiz = Math.abs(d.a[1] - d.b[1]) < 1e-6,
     sgn = d.off < 0 ? -1 : 1,
-    // ends of the dimension line, extension lines from 0.05 off the point to 0.1 past the line
+    // extension lines start 0.05 off the measured point and stop 0.05 past the dimension line
     pa = horiz ? [d.a[0], d.a[1] + d.off] : [d.a[0] + d.off, d.a[1]],
     pb = horiz ? [d.b[0], d.b[1] + d.off] : [d.b[0] + d.off, d.b[1]],
     ext = (p, q) =>
       horiz
-        ? `M${p[0]},${p[1] + sgn * 0.05}L${q[0]},${q[1] + sgn * 0.1}`
-        : `M${p[0] + sgn * 0.05},${p[1]}L${q[0] + sgn * 0.1},${q[1]}`,
-    tick = (q) => {
-      const h = 0.06;
-      return `M${n(q[0] - h)},${n(q[1] + h)}L${n(q[0] + h)},${n(q[1] - h)}`;
-    };
-  let line = `M${pa}L${pb}`;
-  if (d.out) {
-    const far = horiz ? Math.max(pa[0], pb[0]) : Math.max(pa[1], pb[1]);
-    line = horiz ? `M${pa}L${pb}M${far},${pa[1]}L${far + 0.05},${pa[1]}` : line;
-  }
-  el('path', { d: `${line}${ext(d.a, pa)}${ext(d.b, pb)}${tick(pa)}${tick(pb)}` }, g);
-  const t = dimText(d);
-  text(g, { at: t.at, s: d.label, h: DIM_H, rot: t.rot, anchor: t.anchor });
+        ? `M${p[0]},${n(p[1] + sgn * 0.05)}L${q[0]},${n(q[1] + sgn * 0.05)}`
+        : `M${n(p[0] + sgn * 0.05)},${p[1]}L${n(q[0] + sgn * 0.05)},${q[1]}`,
+    tick = (q) => `M${n(q[0] - 0.06)},${n(q[1] + 0.06)}L${n(q[0] + 0.06)},${n(q[1] - 0.06)}`;
+  el('path', { d: `M${pa}L${pb}${ext(d.a, pa)}${ext(d.b, pb)}${tick(pa)}${tick(pb)}` }, g);
+  text(g, { at: d.text.at, s: d.label, h: DIM_H, rot: d.text.rot, anchor: d.text.anchor });
 }
 
 // the drawing as an <svg> with one <g> per layer; viewBox = extent in metres
@@ -88,7 +82,7 @@ export function toSvg(dr) {
         id: `L-${name}`,
         'data-layer': name,
         fill: 'none',
-        stroke: '#000',
+        stroke: name === 'FURNITURE' ? '#9a9a9a' : '#000',
         'stroke-width': n(W[name] * MM),
         'stroke-linejoin': 'miter',
       },
@@ -100,7 +94,7 @@ export function toSvg(dr) {
       const pts = (p) => p.pts.map((q) => q.join(',')).join(' ');
       for (const p of items)
         el('polygon', { points: pts(p), 'stroke-width': n(W.WALLS * 2 * MM) }, g);
-      for (const p of items) el('polygon', { points: pts(p), fill: '#fff', stroke: 'none' }, g);
+      for (const p of items) el('polygon', { points: pts(p), fill: '#d0d0d0', stroke: 'none' }, g);
       continue;
     }
     for (const p of items) {

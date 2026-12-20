@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { drawing, coreExtent, wallGeom, LAYERS } from '../../src/plan/plan2d.js';
+import { drawing, coreExtent, wallGeom, textBoxes, LAYERS } from '../../src/plan/plan2d.js';
 import { area, bbox, wallRect } from '../../src/plan/geom.js';
 import { realPlan } from './fixtures.mjs';
 
@@ -91,17 +91,45 @@ test('the room gets two inner dimensions 4.00 and 3.00', () => {
   assert.ok(labels.includes('4.00') && labels.includes('3.00'), labels.join());
 });
 
-test('opening chain labels add up to the wall length', () => {
+test('opening chain labels add up to the wall length (outer walls: chain outside)', () => {
   const d = drawing(box());
-  // the south wall chain lies on y 3 at an offset of -0.3 (into the room); the north one on y 0
-  for (const y of [3, 0]) {
-    const chain = dimsOf(d).filter((p) => p.a[1] === y && p.b[1] === y && Math.abs(p.off) === 0.3);
+  // the outer faces are y -0.1 (north) and y 3.1 (south); the chains lie 0.3 m outside them
+  for (const [y, sgn] of [
+    [-0.1, -1],
+    [3.1, 1],
+  ]) {
+    const chain = dimsOf(d).filter(
+      (p) => p.a[1] === y && p.b[1] === y && p.off * sgn >= 0.3 && p.off * sgn < 0.5,
+    );
     assert.equal(chain.length, 3, `y ${y}`);
     close(
       chain.reduce((s, p) => s + +p.label, 0),
       4,
       `sum y ${y}`,
     );
+  }
+});
+
+test('real plan: chains add up, no segment under 0.10 m', () => {
+  const d = drawing(realPlan()),
+    chain = dimsOf(d).filter((p) => Math.abs(p.off) >= 0.29 && Math.abs(p.off) < 3);
+  assert.ok(chain.length > 20);
+  for (const p of chain) assert.ok(+p.label >= 0.1 - 1e-9, p.label);
+});
+
+const ov = (p, q) =>
+  Math.min(p[2], q[2]) - Math.max(p[0], q[0]) > 1e-6 &&
+  Math.min(p[3], q[3]) - Math.max(p[1], q[1]) > 1e-6;
+test('real plan: no two texts overlap and no text touches a wall', () => {
+  for (const opts of [{}, { furniture: false }, { dims: false }]) {
+    const d = drawing(realPlan(), opts),
+      tb = textBoxes(d),
+      walls = d.layers.WALLS.map((q) => [q.pts[0][0], q.pts[0][1], q.pts[2][0], q.pts[2][1]]);
+    for (let i = 0; i < tb.length; i++) {
+      for (let j = i + 1; j < tb.length; j++)
+        assert.ok(!ov(tb[i], tb[j]), `texts ${i} ${j} ${JSON.stringify(opts)}`);
+      for (const w of walls) assert.ok(!ov(tb[i], w), `text ${i} on a wall`);
+    }
   }
 });
 
@@ -126,7 +154,7 @@ test('real plan: names, one width dimension per opening, no NaN', () => {
       `${r.name} ${(r.area ?? area(r.poly)).toFixed(2)} m²`,
     );
   }
-  const chain = dimsOf(d).filter((p) => Math.abs(p.off) === 0.3);
+  const chain = dimsOf(d).filter((p) => Math.abs(p.off) >= 0.29);
   for (const w of plan.walls)
     for (const o of w.openings || []) {
       const i = w.from[1] === w.to[1] ? 0 : 1,
