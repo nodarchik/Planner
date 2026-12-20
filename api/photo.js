@@ -17,8 +17,10 @@ const query = (req) =>
   (req.url ? Object.fromEntries(new URL(req.url, 'http://localhost').searchParams) : {});
 // the raw body, stopped at MAX + 1 bytes (no body parser: the type is image/jpeg)
 async function readBody(req) {
-  if (typeof req[Symbol.asyncIterator] !== 'function')
-    return Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
+  if (typeof req[Symbol.asyncIterator] !== 'function') {
+    const b = typeof req.body === 'string' ? Buffer.from(req.body, 'latin1') : req.body;
+    return Buffer.isBuffer(b) ? (b.length <= MAX ? b : null) : Buffer.alloc(0);
+  }
   const parts = [];
   let n = 0;
   for await (const c of req) {
@@ -45,6 +47,13 @@ export function createHandler(b) {
       );
     if (!process.env.BLOB_READ_WRITE_TOKEN && !process.env.BLOB_STORE_ID)
       return bad(res, 503, NOT_CONFIGURED);
+    if (
+      req.method !== 'GET' &&
+      !process.env.CHAT_PASSWORD &&
+      process.env.VERCEL_ENV &&
+      process.env.VERCEL_ENV !== 'development'
+    )
+      return bad(res, 503, 'Photos need CHAT_PASSWORD set (password not set): uploads are off.');
     try {
       if (process.env.CHAT_PASSWORD && !pwOk(req.headers['x-chat-password']))
         return bad(res, 401, 'password required');

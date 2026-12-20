@@ -156,6 +156,76 @@ r = await call('GET', { key });
 check('production without CHAT_PASSWORD: GET gives 503', r.code === 503);
 delete process.env.VERCEL_ENV;
 
+// attack cases
+r = await call('GET', { key: 'photos/pin-1/0123456789abcdef.jpg\n' });
+check('key with a newline suffix gives 400', r.code === 400);
+r = await call('PUT', { id: 'pin-1%2f..%2fplan' }, jpeg());
+check('id with %2f gives 400', r.code === 400);
+r = await call('PUT', { id: 'pin-1\n' }, jpeg());
+check('id with a newline gives 400', r.code === 400);
+{
+  const n0 = puts.length;
+  r = await call('PUT', { id: 'pin-3' }, jpeg(2 * 1024 * 1024), { 'content-length': '500' });
+  check(
+    'lying content-length with a big streamed body gives 413',
+    r.code === 413 && puts.length === n0,
+  );
+  const out = {};
+  await handler(
+    { method: 'PUT', query: { id: 'pin-3' }, headers: {}, body: jpeg(2 * 1024 * 1024) },
+    {
+      setHeader() {},
+      status(c) {
+        out.code = c;
+        return this;
+      },
+      json() {
+        return this;
+      },
+    },
+  );
+  check('pre-parsed oversize Buffer body gives 413', out.code === 413 && puts.length === n0);
+  out.code = 0;
+  await handler(
+    { method: 'PUT', query: { id: 'pin-3' }, headers: {}, body: 'x'.repeat(2 * 1024 * 1024) },
+    {
+      setHeader() {},
+      status(c) {
+        out.code = c;
+        return this;
+      },
+      json() {
+        return this;
+      },
+    },
+  );
+  check('pre-parsed oversize string body gives 413', out.code === 413 && puts.length === n0);
+}
+r = await call('PUT', { id: ['pin-1', 'pin-2'] }, jpeg());
+check('repeated id parameter gives 400', r.code === 400);
+r = await call('GET', { key: [key, key] });
+check('repeated key parameter gives 400', r.code === 400);
+
+// no password on a deployed environment: writes are refused, reads follow the old rule
+process.env.VERCEL_ENV = 'preview';
+{
+  const n0 = puts.length;
+  r = await call('PUT', { id: 'pin-3' }, jpeg());
+  check(
+    'preview without CHAT_PASSWORD: PUT gives 503 naming the password',
+    r.code === 503 && /password/.test(r.json.error) && puts.length === n0,
+  );
+  r = await call('DELETE', { key });
+  check('preview without CHAT_PASSWORD: DELETE gives 503', r.code === 503);
+  r = await call('GET', { key: puts.at(-1) });
+  check('preview without CHAT_PASSWORD: GET still works', r.code === 200);
+  process.env.CHAT_PASSWORD = 'pw';
+  r = await call('PUT', { id: 'pin-3' }, jpeg(), { 'x-chat-password': 'pw' });
+  check('preview with CHAT_PASSWORD: PUT works', r.code === 200);
+  delete process.env.CHAT_PASSWORD;
+}
+delete process.env.VERCEL_ENV;
+
 throwOnPut = new BlobStoreNotFoundError();
 r = await call('PUT', { id: 'pin-3' }, jpeg());
 check('missing store gives 503', r.code === 503 && r.json.error === 'storage not configured');
