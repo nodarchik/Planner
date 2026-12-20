@@ -97,6 +97,29 @@ export function textBox(p) {
     ? [p.at[0] - p.h, p.at[1] - w / 2, p.at[0], p.at[1] + w / 2]
     : [p.at[0] - w / 2, p.at[1] - p.h, p.at[0] + w / 2, p.at[1]];
 }
+// segments of a dimension: line, two extension lines (0.05 off the point, 0.05 past the line), two ticks
+export function dimSegments(d) {
+  const horiz = Math.abs(d.a[1] - d.b[1]) < EPS,
+    sgn = d.off < 0 ? -1 : 1,
+    pa = horiz ? [d.a[0], d.a[1] + d.off] : [d.a[0] + d.off, d.a[1]],
+    pb = horiz ? [d.b[0], d.b[1] + d.off] : [d.b[0] + d.off, d.b[1]],
+    ext = (p, q) =>
+      horiz
+        ? [
+            [p[0], f(p[1] + sgn * 0.05)],
+            [q[0], f(q[1] + sgn * 0.05)],
+          ]
+        : [
+            [f(p[0] + sgn * 0.05), p[1]],
+            [f(q[0] + sgn * 0.05), q[1]],
+          ],
+    tick = (q) => [
+      [f(q[0] - 0.06), f(q[1] + 0.06)],
+      [f(q[0] + 0.06), f(q[1] - 0.06)],
+    ];
+  return [[pa, pb], ext(d.a, pa), ext(d.b, pb), tick(pa), tick(pb)];
+}
+
 // every text box of a drawing: room names and dimension texts
 export const textBoxes = (dr) => [
   ...dr.layers.TEXT.map(textBox),

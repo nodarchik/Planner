@@ -1,5 +1,5 @@
 // SVG of the 2D plan drawing (plan metres, drawn at 1:50 line weights and text sizes); lazy with Lists.
-import { DIM_H } from '../plan/plan2d.js';
+import { DIM_H, dimSegments } from '../plan/plan2d.js';
 
 const NS = 'http://www.w3.org/2000/svg',
   MM = 0.02, // metres of plan per mm of paper at 1:50
@@ -52,17 +52,10 @@ function text(g, p) {
   t.textContent = p.s;
 }
 function dim(g, d) {
-  const horiz = Math.abs(d.a[1] - d.b[1]) < 1e-6,
-    sgn = d.off < 0 ? -1 : 1,
-    // extension lines start 0.05 off the measured point and stop 0.05 past the dimension line
-    pa = horiz ? [d.a[0], d.a[1] + d.off] : [d.a[0] + d.off, d.a[1]],
-    pb = horiz ? [d.b[0], d.b[1] + d.off] : [d.b[0] + d.off, d.b[1]],
-    ext = (p, q) =>
-      horiz
-        ? `M${p[0]},${n(p[1] + sgn * 0.05)}L${q[0]},${n(q[1] + sgn * 0.05)}`
-        : `M${n(p[0] + sgn * 0.05)},${p[1]}L${n(q[0] + sgn * 0.05)},${q[1]}`,
-    tick = (q) => `M${n(q[0] - 0.06)},${n(q[1] + 0.06)}L${n(q[0] + 0.06)},${n(q[1] - 0.06)}`;
-  el('path', { d: `M${pa}L${pb}${ext(d.a, pa)}${ext(d.b, pb)}${tick(pa)}${tick(pb)}` }, g);
+  const path = dimSegments(d)
+    .map(([p, q]) => `M${n(p[0])},${n(p[1])}L${n(q[0])},${n(q[1])}`)
+    .join('');
+  el('path', { d: path }, g);
   text(g, { at: d.text.at, s: d.label, h: DIM_H, rot: d.text.rot, anchor: d.text.anchor });
 }
 
