@@ -48,7 +48,10 @@ export function budgetRows(plan, products) {
     const i = order.indexOf(r.room);
     return i < 0 ? order.length : i;
   };
-  return rows.map((r, i) => [r, i]).sort((a, b) => at(a[0]) - at(b[0]) || a[1] - b[1]).map((a) => a[0]);
+  return rows
+    .map((r, i) => [r, i])
+    .sort((a, b) => at(a[0]) - at(b[0]) || a[1] - b[1])
+    .map((a) => a[0]);
 }
 
 export function budgetTotals(rows) {
@@ -68,3 +71,6 @@ export function budgetTotals(rows) {
   }
   return { byRoom, total: r2(total), bought: r2(bought), toBuy: r2(total - bought), missing };
 }
+
+// rows as the CSV takes them: bought as yes / no
+export const budgetCsvRows = (rows) => rows.map((r) => ({ ...r, bought: r.bought ? 'yes' : 'no' }));

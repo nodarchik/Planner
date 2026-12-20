@@ -2691,6 +2691,55 @@ g.wr-hooks {
   position: sticky;
   top: 0;
 }
+#lsSum {
+  margin-bottom: 8px;
+}
+#lsSum[hidden],
+#lsTable tbody[hidden],
+#lsTable tr[hidden] {
+  display: none;
+}
+.ls-tot,
+.ls-miss {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  align-items: center;
+}
+.ls-tot {
+  font-size: 0.875rem;
+}
+.ls-miss {
+  margin-top: 4px;
+}
+#lsTable .ls-room th {
+  background: #efe9e0;
+}
+#lsTable .ls-room td {
+  background: #efe9e0;
+  font-weight: 700;
+}
+#lsTable tr.ls-none [data-tot] {
+  color: #a33;
+  font-style: italic;
+}
+#lsTable input[type='number'] {
+  width: 5.5em;
+  font: inherit;
+  padding: 1px 3px;
+}
+#lsTable input[data-f='qty'] {
+  width: 3.5em;
+}
+#lsTable .ls-shop {
+  max-width: 9em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#lsprint {
+  display: none;
+}
 @media (max-width: 799px) {
   #lsui {
     top: auto !important;
@@ -2807,5 +2856,68 @@ g.wr-hooks {
   .wrp-cols .wr-rows {
     flex: 1;
     min-width: 0;
+  }
+}
+
+@media print {
+  body.ls-printing > *:not(#lsprint) {
+    display: none !important;
+  }
+  html:has(body.ls-printing),
+  body.ls-printing {
+    height: auto !important;
+    overflow: visible !important;
+    background: #fff !important;
+  }
+  body.ls-printing #lsprint {
+    display: block;
+    color: #000;
+    font:
+      10pt/1.35 system-ui,
+      sans-serif;
+  }
+  #lsprint header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    border-bottom: 1px solid #000;
+    margin-bottom: 3mm;
+  }
+  #lsprint h1 {
+    font-size: 15pt;
+    margin: 0;
+  }
+  #lsprint h2 {
+    font-size: 11pt;
+    margin: 4mm 0 1mm;
+    break-after: avoid;
+  }
+  #lsprint table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  #lsprint th,
+  #lsprint td {
+    border-bottom: 0.5pt solid #999;
+    padding: 1mm 1.5mm;
+    text-align: left;
+  }
+  #lsprint tr {
+    break-inside: avoid;
+  }
+  #lsprint .num {
+    text-align: right;
+  }
+  #lsprint .tk {
+    width: 8mm;
+    font-size: 12pt;
+  }
+  #lsprint .sub td {
+    font-weight: 700;
+    border-top: 0.5pt solid #000;
+  }
+  #lsprint .lsp-tot {
+    margin-top: 5mm;
+    font-size: 11pt;
   }
 }

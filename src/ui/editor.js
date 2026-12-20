@@ -468,6 +468,13 @@ function setAt(o, p, v) {
     host = p.slice(0, -1).reduce((a, k) => a[k], o);
   host[last] = v;
 }
+// budget keys every item can take: [key, empty value, field kind]
+const BUDGET_FIELDS = [
+  ['price', '', 'num'],
+  ['qty', 1, 'num'],
+  ['shop', '', 'text'],
+  ['bought', false, 'bool'],
+];
 function renderPanel() {
   const isItem = sel.kind === 'item',
     obj = isItem ? itemOf(sel.id) : wallOf(sel.id),
@@ -501,6 +508,8 @@ function renderPanel() {
     if (!('variant' in obj)) list.unshift({ p: ['variant'], v: 0, kind: 'num' });
     if (!('rot' in obj) && !obj.lookAt) list.push({ p: ['rot'], v: 0, kind: 'num' });
   }
+  if (isItem)
+    for (const [k, v, kind] of BUDGET_FIELDS) if (!(k in obj)) list.push({ p: [k], v, kind });
   if (isItem && obj.type === 'product') {
     const row = document.createElement('div');
     row.className = 'fld';
@@ -537,6 +546,7 @@ function renderPanel() {
       },
       isItem ? { item: sel.id } : {},
     );
+  const clearKey = (k) => edit(() => delete obj[k], { none: true });
   for (const f of list) {
     const fname = f.p.join('.'),
       row = document.createElement(f.kind === 'nums' ? 'div' : 'label');
@@ -575,7 +585,8 @@ function renderPanel() {
     } else if (f.kind === 'num')
       mk('number', f.v, (i) => {
         const v = parseFloat(i.value);
-        if (!isNaN(v)) apply(f.p, v);
+        if (isItem && f.p[0] === 'price' && isNaN(v)) return clearKey('price');
+        if (!isNaN(v)) apply(f.p, f.p[0] === 'qty' ? Math.max(1, Math.round(v)) : v);
       });
     else if (f.kind === 'nums') {
       const w = document.createElement('span');
@@ -631,7 +642,10 @@ function renderPanel() {
         );
       });
       i.placeholder = '#rrggbb (catalog colour)';
-    } else if (f.kind === 'text') mk('text', f.v, (i) => apply(f.p, i.value));
+    } else if (f.kind === 'text')
+      mk('text', f.v, (i) =>
+        isItem && f.p[0] === 'shop' && !i.value ? clearKey('shop') : apply(f.p, i.value),
+      );
     else {
       const t = document.createElement('textarea');
       t.rows = 2;
