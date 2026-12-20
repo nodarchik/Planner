@@ -21,6 +21,7 @@ import { wallSpec, footprints, ROT_WALL } from '../plan/footprints.js';
 import { planGeom } from '../plan/geom.js';
 import { applyPatch, baseOf, describe, diffPlan, dropStale, isEmpty } from '../plan/patch.js';
 import { showToast } from './toast.js';
+import { download } from './download.js';
 import { openPicker } from './picker.js';
 import { PRODUCTS, ensureProducts } from '../plan/products.js';
 import { HEX } from '../tint.js';
@@ -977,13 +978,6 @@ function addItem() {
   edit(() => plan.items.push(it), { item: it.id });
   select({ kind: 'item', id: it.id });
 }
-function download(name, text) {
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
-  a.download = name;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-}
 let copyTick = 0;
 async function copyChanges() {
   const lines = describe(PUBLISHED, plan),
@@ -1228,6 +1222,7 @@ export function setMove(on) {
   if (on) {
     state.leaveWalk?.();
     state.leaveElec?.();
+    state.leaveLists?.();
     state.leaveWardrobe?.();
     if (state.photo) setPhoto(false);
     ensureProducts();

@@ -120,16 +120,34 @@ export function setupOverlays() {
   fillTable('roomSizeTable', ['Room', 'Size · area'], rows, 'Rooms by length, width and area');
   state.rebuildElec3d?.();
 }
+// Box3 of everything built for an item, or null when nothing is built
+function builtBox(id) {
+  const groups = itemGroups.get(id) || [];
+  if (!groups.length) return null;
+  const bb = new THREE.Box3();
+  groups.forEach((g) => bb.expandByObject(g));
+  return { bb, groups };
+}
+// id -> [w, d, h] in metres measured from the built groups (the Lists mode and the Furniture table use the same numbers)
+export function builtSizes() {
+  const m = new Map();
+  for (const it of plan.items) {
+    const b = builtBox(it.id);
+    if (!b) continue;
+    const s = b.bb.getSize(new V3());
+    m.set(it.id, [s.x, s.z, s.y]);
+  }
+  return m;
+}
 // call after the items are built: one label per item that has a "label", size measured from what was built
 export function furnitureLabels() {
   const rows = [];
   for (const it of plan.items) {
     const label = it.label || productLabel(it);
     if (!label) continue;
-    const groups = itemGroups.get(it.id) || [];
-    if (!groups.length) continue;
-    const bb = new THREE.Box3();
-    groups.forEach((g) => bb.expandByObject(g));
+    const b = builtBox(it.id);
+    if (!b) continue;
+    const { bb, groups } = b;
     const s = bb.getSize(new V3()),
       c = bb.getCenter(new V3()),
       size = `${fmt(s.x)} × ${fmt(s.z)} × ${fmt(s.y)}`;
