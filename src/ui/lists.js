@@ -10,6 +10,14 @@ import { fixedLamps } from './electrical3d.js';
 import { ensureProducts } from '../plan/products.js';
 import { COLUMNS, electricalRows, furnitureRows, toCsv, wardrobeRows } from '../plan/lists.js';
 import { BUDGET_COLUMNS, budgetCsvRows, budgetRows, budgetTotals, money } from '../plan/budget.js';
+import {
+  SURFACE_COLUMNS,
+  finishName,
+  finishTotals,
+  roomSurfaces,
+  surfaceCsvRows,
+  wasteOf,
+} from '../plan/surfaces.js';
 import { PRODUCTS } from '../plan/products.js';
 import { download } from './download.js';
 import { showToast } from './toast.js';
@@ -42,6 +50,14 @@ const TABS = [
     cols: BUDGET_COLUMNS,
     csvRows: budgetCsvRows,
   },
+  {
+    id: 'surfaces',
+    label: 'Surfaces',
+    file: 'palace1-surfaces.csv',
+    rows: () => roomSurfaces(plan),
+    cols: SURFACE_COLUMNS,
+    csvRows: (r) => surfaceCsvRows(r, wasteOf(plan)),
+  },
 ];
 const $ = (id) => document.getElementById(id),
   tabOf = (id) => TABS.find((t) => t.id === id) || TABS[0],
@@ -70,6 +86,7 @@ function mount() {
   $('lsCsv').onclick = () => download(tabOf(tab).file, csv(tab), 'text/csv;charset=utf-8');
   $('lsPrint').onclick = () => print();
   $('lsSum').onchange = (ev) => {
+    if (ev.target.id === 'lsWaste') return wasteEdit(ev.target);
     if (ev.target.id !== 'lsToBuy') return;
     toBuyOnly = ev.target.checked;
     refresh();
@@ -187,6 +204,70 @@ function budgetEdit(el) {
   show();
   refresh();
 }
+/* ---------- Surfaces tab ---------- */
+const SURF_NOTES = [
+  'Walls behind furniture, cabinets, mirrors and the bath are counted in full. Openings (doors, windows, arches) come off at their real height; reveals are not counted.',
+  'Decor tile panels count as their own finish and come off the wall finish. Wall edges with no wall (open to the next room) are not counted.',
+  'Floor: where floor areas overlap, the one on top counts; balconies use their stored area. Ceiling = room area (trays ignored).',
+  'Tiles = area with waste ÷ tile area (0.60 × 1.20 m), rounded up. Boxes are not computed: the pack size is unknown.',
+];
+const m2 = (v) => (typeof v === 'number' ? v.toFixed(2) : '');
+function surfacesDraw() {
+  $('lsSum').innerHTML =
+    `<label class="ls-waste">Waste <input type="number" id="lsWaste" min="0" max="100" step="any" inputmode="decimal" value="${wasteOf(plan)}"> %</label><table id="lsTotals"></table>${SURF_NOTES.map((n) => `<p class="ls-note">${esc(n)}</p>`).join('')}`;
+  surfaceTotals();
+  const groups = [];
+  for (const r of rows('surfaces')) {
+    if (groups.at(-1)?.room !== r.room) groups.push({ room: r.room, rows: [] });
+    groups.at(-1).rows.push(r);
+  }
+  $('lsTable').innerHTML =
+    `<caption class="sr-only">Surfaces per room</caption><thead><tr><th scope="col">Part</th><th scope="col">Finish</th><th scope="col">Area, m²</th><th scope="col">Length, m</th></tr></thead>${groups
+      .map(
+        (g) =>
+          `<tbody><tr class="ls-room"><th colspan="4" scope="colgroup">${esc(g.room)}</th></tr>${g.rows
+            .map(
+              (r) =>
+                `<tr><td>${r.part}</td><td>${esc(finishName(r.finish))}</td><td class="num">${m2(r.m2)}</td><td class="num">${m2(r.m)}</td></tr>`,
+            )
+            .join('')}</tbody>`,
+      )
+      .join('')}`;
+}
+// totals table: rebuilt when the waste changes, the waste field itself stays
+function surfaceTotals() {
+  const t = finishTotals(rows('surfaces'), wasteOf(plan));
+  $('lsTotals').innerHTML =
+    `<caption>All rooms, per finish (waste ${wasteOf(plan)} %)</caption><thead><tr><th scope="col">Finish</th><th scope="col">Net, m²</th><th scope="col">Waste, m²</th><th scope="col">To order, m²</th><th scope="col">Tiles</th></tr></thead><tbody>${t.list
+      .map(
+        (f) =>
+          `<tr><td>${esc(finishName(f.finish))}</td><td class="num">${m2(f.net)}</td><td class="num">${m2(f.waste)}</td><td class="num">${m2(f.withWaste)}</td><td class="num">${f.tiles ?? ''}</td></tr>`,
+      )
+      .join(
+        '',
+      )}<tr><td>Skirting, m</td><td class="num">${m2(t.skirting)}</td><td></td><td></td><td></td></tr></tbody>`;
+}
+// waste % -> meta.surfaces.waste through the editor's edit(); invalid input keeps the old value
+function wasteEdit(el) {
+  const old = plan.meta.surfaces?.waste,
+    n = parseFloat(el.value);
+  let v;
+  if (el.validity.badInput) v = old;
+  else if (el.value.trim() === '') v = undefined;
+  else v = n >= 0 && n <= 100 ? n : old;
+  if (v !== old)
+    edit(
+      () => {
+        if (v === undefined) {
+          delete plan.meta.surfaces.waste;
+          if (!Object.keys(plan.meta.surfaces).length) delete plan.meta.surfaces;
+        } else plan.meta.surfaces = { ...plan.meta.surfaces, waste: v };
+      },
+      { none: true },
+    );
+  el.value = wasteOf(plan);
+  surfaceTotals();
+}
 // A4 portrait shopping list: rooms as sections, tick box, totals (shows the current filter)
 function printHtml() {
   const rs = rows('budget').filter(shown),
@@ -231,11 +312,12 @@ function printDone() {
 function drawNow() {
   const cols = COLUMNS[tab],
     tbl = $('lsTable');
-  const isBudget = tab === 'budget';
-  $('lsSum').hidden = !isBudget;
+  const isBudget = tab === 'budget',
+    isSurf = tab === 'surfaces';
+  $('lsSum').hidden = !(isBudget || isSurf);
   $('lsPrint').hidden = !isBudget;
-  if (isBudget) {
-    budgetDraw();
+  if (isBudget || isSurf) {
+    isBudget ? budgetDraw() : surfacesDraw();
     for (const b of root.querySelectorAll('[data-tab]'))
       b.setAttribute('aria-pressed', String(b.dataset.tab === tab));
     return;
@@ -315,6 +397,7 @@ window.__lists = {
   rows: (name) => rows(name),
   csv: (name) => csv(name),
   totals: () => budgetTotals(rows('budget')),
+  surfaceTotals: () => finishTotals(rows('surfaces'), wasteOf(plan)),
   print,
   printDone,
 };

@@ -232,16 +232,19 @@ export const SURFACE_COLUMNS = [
   { key: 'finish', title: 'Finish' },
   { key: 'm2', title: 'Area (m²)', m: true },
   { key: 'm', title: 'Length (m)', m: true },
-];
-export const TOTAL_COLUMNS = [
-  { key: 'finish', title: 'Finish' },
-  { key: 'floor', title: 'Floor (m²)', m: true },
-  { key: 'walls', title: 'Walls (m²)', m: true },
-  { key: 'ceiling', title: 'Ceiling (m²)', m: true },
-  { key: 'net', title: 'Net (m²)', m: true },
-  { key: 'waste', title: 'Waste (m²)', m: true },
-  { key: 'withWaste', title: 'To order (m²)', m: true },
   { key: 'tiles', title: 'Tiles' },
 ];
-// CSV rows of the tab: the room rows, then the per-finish totals
-export const surfaceCsvRows = (rows) => rows.map((r) => ({ ...r, finish: finishName(r.finish) }));
+// CSV rows of the tab: the room rows, then per finish net area, area with waste, tiles
+export function surfaceCsvRows(rows, wastePct) {
+  const out = rows.map((r) => ({ ...r, finish: finishName(r.finish) })),
+    t = finishTotals(rows, wastePct),
+    all = { room: 'All rooms' };
+  for (const f of t.list) {
+    const finish = finishName(f.finish);
+    out.push({ ...all, part: 'Total net', finish, m2: f.net });
+    out.push({ ...all, part: `Total with ${wastePct}% waste`, finish, m2: f.withWaste });
+    if (f.tiles != null) out.push({ ...all, part: 'Tiles', finish, tiles: f.tiles });
+  }
+  out.push({ ...all, part: 'Skirting total', finish: 'skirting', m: t.skirting });
+  return out;
+}

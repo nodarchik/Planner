@@ -155,6 +155,18 @@
       }
      }
     },
+    "surfaces": {
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "waste": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 100,
+       "description": "Lists > Surfaces: waste in percent added to areas and tile counts (default 10)"
+      }
+     }
+    },
     "lights": {
      "type": "object",
      "required": [

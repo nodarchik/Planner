@@ -2746,6 +2746,37 @@ g.wr-hooks {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+#lsTotals {
+  border-collapse: collapse;
+  margin: 6px 0;
+  font-variant-numeric: tabular-nums;
+}
+#lsTotals caption {
+  text-align: left;
+  font-weight: 700;
+  padding-bottom: 2px;
+}
+#lsTotals th,
+#lsTotals td {
+  border: 1px solid #bbb;
+  padding: 2px 6px;
+  text-align: left;
+}
+#lsTotals thead th {
+  background: #eee;
+}
+#lsTotals td.num {
+  text-align: right;
+}
+.ls-waste input {
+  width: 4.5em;
+  font: inherit;
+  padding: 1px 3px;
+}
+.ls-note {
+  margin: 4px 0 0;
+  color: #5a4d44;
+}
 #lsprint {
   display: none;
 }
