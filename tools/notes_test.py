@@ -1,5 +1,5 @@
 """Functional test of pinned notes with mocked /api/plan and /api/photo (no Blob store). Usage: python3 tools/notes_test.py <url> [screenshot-dir]  (exit 1 on failure)"""
-import asyncio, sys, os, io, json, re
+import asyncio, sys, os, io, json, re, tempfile
 from playwright.async_api import async_playwright
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from launch import launch
@@ -29,7 +29,7 @@ async def main():
             photos[key] = body; puts.append({'len': len(body), 'type': r.headers.get('content-type'), 'url': r.url}); await route.fulfill(json={'key': key}); return
         k = re.search(r'key=([^&]+)', r.url).group(1).replace('%2F', '/')
         await route.fulfill(body=photos.get(k, b''), content_type='image/jpeg', headers={'cache-control': 'private, max-age=31536000, immutable'})
-    img = '/private/tmp/claude-501/s/367933784316/scratchpad/notes/site.jpg'; os.makedirs(os.path.dirname(img), exist_ok=True); open(img, 'wb').write(jpeg()); big = os.path.getsize(img)
+    img = os.path.join(tempfile.mkdtemp(prefix='notes_test_'), 'site.jpg'); open(img, 'wb').write(jpeg()); big = os.path.getsize(img)
     async def ready(pg):
         await pg.wait_for_selector('#loader[hidden]', state='attached', timeout=240000); await pg.wait_for_function('window.__assetsReady !== false', timeout=240000)
     async with async_playwright() as p:
@@ -119,6 +119,11 @@ async def main():
         dl = await d.value; txt = open(await dl.path(), encoding='utf-8', newline='').read()
         check('CSV: palace1-notes.csv with header and one line per note', dl.suggested_filename == 'palace1-notes.csv' and txt.startswith('\ufeffNumber,Room,Note,Done,Photos,X (m),Y (m)\r\n') and len(txt.strip().split('\r\n')) == 3, txt[:90])
         check('CSV equals the hook', txt == await ev("__lists.csv('notes')"))
+        # hostile text is shown as text
+        xss = '<img src=x onerror=window.__xss=1>'
+        await ev("(t => { __editor.edit(() => { __editor.plan.items.find(i => i.id === 'pin-2').text = t }, { none: true }); __perf.state.rebuildNotes3d() })(%s)" % json.dumps(xss))
+        await ev("__lists.tab('furniture')"); await ev("__lists.tab('notes')"); await pg.wait_for_timeout(500)
+        check('hostile note text stays text (textarea, badge title, no <img>, no script run)', await ev('window.__xss') is None and await pg.input_value('.nt[data-id="pin-2"] textarea') == xss and await ev("document.querySelectorAll('#lsNotes img[src=x], .lbl.note img').length") == 0 and await ev("document.querySelector('.lbl.note[data-note=\"pin-2\"]').title") == xss)
         # badge click opens Notes
         await pg.keyboard.press('Escape'); check('Esc leaves Lists', not await ev('__lists.on'))
         await pg.wait_for_timeout(500); await pg.click('.lbl.note[data-note="pin-2"]'); await pg.wait_for_selector('#lsui:not([hidden])')

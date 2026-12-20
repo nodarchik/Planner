@@ -1,5 +1,4 @@
-// A photo file decoded, scaled to `max` px on the long side and re-encoded as JPEG; a 96 px thumbnail comes with it. Shared by the assistant chat and the notes.
-// qualities: tried in order until the JPEG is at most `cap` bytes (the last one is kept either way).
+// Photo to JPEG (long side `max`) plus a 96 px thumb; `qualities` are tried until the size is at most `cap` bytes.
 export async function shrink(file, { max = 1568, qualities = [0.8], cap = Infinity } = {}) {
   const bmp = await createImageBitmap(file);
   try {
