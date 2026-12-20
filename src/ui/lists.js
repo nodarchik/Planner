@@ -98,7 +98,7 @@ function mount() {
     if (state.lists && ev.key === 'Escape') {
       ev.preventDefault();
       // Esc in a field commits it (blur fires change); the next Esc closes
-      if (ev.target.closest?.('#lsui input')) ev.target.blur();
+      if (ev.target.matches?.('#lsui input:not([type=checkbox])')) ev.target.blur();
       else close();
     }
   });
@@ -209,6 +209,7 @@ const SURF_NOTES = [
   'Walls behind furniture, cabinets, mirrors and the bath are counted in full. Openings (doors, windows, arches) come off at their real height; reveals are not counted.',
   'Decor tile panels count as their own finish and come off the wall finish. Wall edges with no wall (open to the next room) are not counted.',
   'Floor: where floor areas overlap, the one on top counts; balconies use their stored area. Ceiling = room area (trays ignored).',
+  'Free-standing column faces are not counted (about 2.4 m²). Arches are counted as rectangles.',
   'Tiles = area with waste ÷ tile area (0.60 × 1.20 m), rounded up. Boxes are not computed: the pack size is unknown.',
 ];
 const m2 = (v) => (typeof v === 'number' ? v.toFixed(2) : '');
