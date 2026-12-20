@@ -253,4 +253,29 @@ check(
     !('p' in r.patch.items.set.x),
   r,
 );
+// photos of a note merge by key
+{
+  const ph = (...k) => k.map((key) => ({ key, w: 1, h: 1 })),
+    P = (a) => items({ set: { 'pin-1': { photos: a } } }),
+    keys = (r) => (r.patch.items?.set?.['pin-1']?.photos || []).map((q) => q.key).join(),
+    base = P(ph('a'));
+  let q = mergePatch(P(ph('a', 'b')), P(ph('a', 'c')), base);
+  check(
+    'photos: both add, union, server first, no conflict',
+    keys(q) === 'a,b,c' && q.conflicts === 0,
+    q,
+  );
+  q = mergePatch(P(ph('a', 'b')), P(ph()), base);
+  check('photos: server adds, client removes one: removal stays', keys(q) === 'b', q);
+  q = mergePatch(P(ph()), P(ph('a', 'c')), base);
+  check('photos: server removes, client adds: removal stays', keys(q) === 'c', q);
+  q = mergePatch(P(ph()), P(ph()), base);
+  check(
+    'photos: both remove the same, nothing left',
+    !keys(q) && q.patch.items.unset['pin-1'].includes('photos'),
+    q,
+  );
+  q = mergePatch(P(ph('b')), P(ph('a', 'c')), undefined);
+  check('photos: no base, union', keys(q) === 'b,a,c', q);
+}
 process.exitCode = bad ? 1 : 0;

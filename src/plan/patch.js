@@ -293,6 +293,18 @@ export function describe(base, cur) {
   if (patch.views) lines.push('views changed');
   return lines;
 }
+// Note photos merge by key: server order, then the client's additions; a photo removed on either side since the base stays removed.
+const arr = (x) => (x === UNSET_P ? [] : Array.isArray(x?.v) ? x.v : null),
+  UNSET_P = { unset: 1 };
+function mergePhotos(sv, lv, tv) {
+  const T = arr(tv) || [],
+    S = arr(sv) ?? T,
+    Lc = arr(lv) ?? T,
+    has = (a, ph) => a.some((q) => q?.key === ph?.key),
+    out = S.filter((ph) => !(has(T, ph) && !has(Lc, ph)));
+  for (const ph of Lc) if (!has(T, ph) && !has(out, ph)) out.push(ph);
+  return out.length ? { v: structuredClone(out) } : UNSET_P;
+}
 // Three-way merge of patches: `server` (current shared copy) + this client's changes since `sent` (the patch last synced; null/undefined = unknown, then every `local` value that differs from `server` counts as the client's). `pub` (published plan, optional) gives the meta values of a patch without `meta`. Returns { patch, conflicts, renamed } (conflicts: values both sides changed differently, the client's wins; renamed: [{ list, from, to }] client items added under an id the server also added differently, kept under a new id; the same item on both sides is kept once).
 export function mergePatch(server, local, sent, pub) {
   const S = server || {},
@@ -302,7 +314,7 @@ export function mergePatch(server, local, sent, pub) {
     out = {},
     renamed = [];
   let conflicts = 0;
-  const UNSET = { unset: 1 },
+  const UNSET = UNSET_P,
     st = (p, id, f) =>
       p?.unset?.[id]?.includes(f)
         ? UNSET
@@ -397,7 +409,10 @@ export function mergePatch(server, local, sent, pub) {
         ...(t.unset?.[id] || []),
       ]);
       for (const f of fs) {
-        const r = pick(st(s, id, f), st(l, id, f), st(t, id, f), known);
+        const r =
+          k === 'items' && f === 'photos'
+            ? mergePhotos(st(s, id, f), st(l, id, f), known ? st(t, id, f) : undefined)
+            : pick(st(s, id, f), st(l, id, f), st(t, id, f), known);
         if (r === UNSET) (p.unset[id] ||= []).push(f);
         else if (r)
           (p.set[id] ||= {})[f] =
