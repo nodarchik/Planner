@@ -836,6 +836,24 @@
       "type": "string",
       "description": "socket / switch: free text on the electrical plan, e.g. fridge"
      },
+     "price": {
+      "type": "number",
+      "minimum": 0,
+      "description": "budget: price of ONE unit in GEL (a product without it takes the shop price)"
+     },
+     "qty": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "budget: number of units bought (default 1)"
+     },
+     "shop": {
+      "type": "string",
+      "description": "budget: shop name or URL"
+     },
+     "bought": {
+      "type": "boolean",
+      "description": "budget: true once bought"
+     },
      "plate": {
       "type": "boolean",
       "description": "socket / switch: false = no 3D plate (drawing only)"
