@@ -14,6 +14,7 @@ import {
   faceCoord,
   bbox,
 } from '../plan/plan.js';
+import { roomRuns as runsOf, cut } from '../plan/runs.js';
 import { doorSwitch } from '../plan/electrical.js';
 import { tinted } from '../tint.js';
 import { door, setFrame, skirt, wallRun } from './walls.js';
@@ -25,57 +26,6 @@ function setTint(key, hex) {
   const m = M[key];
   m.userData.baseColor ??= m.color.getHex();
   m.color.set(hex ?? m.userData.baseColor);
-}
-const solids = () => [
-  ...plan.walls.map((w) => ({ rect: wallRect(w), axis: wallAxis(w), wall: w })),
-  ...plan.blocks.map((b) => ({ rect: b.rect })),
-];
-
-// Room outline → wall-backed runs: [{ axis, at, inSign, a, b, gaps }]. An edge only yields a run where a wall or block face lies on it.
-export function roomRuns(room) {
-  const poly = room.poly,
-    n = poly.length,
-    runs = [];
-  let twice = 0;
-  for (let i = 0; i < n; i++) {
-    const [x1, y1] = poly[i],
-      [x2, y2] = poly[(i + 1) % n];
-    twice += x1 * y2 - x2 * y1;
-  }
-  const cw = twice > 0; // plan y points south, so positive shoelace = clockwise on screen
-  for (let i = 0; i < n; i++) {
-    const [x1, y1] = poly[i],
-      [x2, y2] = poly[(i + 1) % n],
-      horiz = Math.abs(y1 - y2) < EPS;
-    const at = horiz ? y1 : x1,
-      a = horiz ? Math.min(x1, x2) : Math.min(y1, y2),
-      b = horiz ? Math.max(x1, x2) : Math.max(y1, y2);
-    const inSign = horiz ? (x2 > x1 === cw ? 1 : -1) : y2 > y1 === cw ? -1 : 1;
-    for (const s of solids()) {
-      const [sx1, sy1, sx2, sy2] = s.rect,
-        face = horiz ? (inSign > 0 ? sy2 : sy1) : inSign > 0 ? sx2 : sx1;
-      if (Math.abs(face - at) > EPS) continue;
-      const lo = Math.max(a, horiz ? sx1 : sy1),
-        hi = Math.min(b, horiz ? sx2 : sy2);
-      if (hi - lo < EPS) continue;
-      const gaps =
-        s.wall && s.axis === (horiz ? 'x' : 'y')
-          ? openingsOf(s.wall)
-              .filter((o) => PASSABLE.has(o.type))
-              .map((o) => [o.a, o.b])
-          : [];
-      runs.push({
-        axis: horiz ? 'x' : 'y',
-        at,
-        inSign,
-        a: lo,
-        b: hi,
-        gaps,
-        side: horiz ? (inSign > 0 ? 'N' : 'S') : inSign > 0 ? 'W' : 'E',
-      });
-    }
-  }
-  return runs;
 }
 // wallFinishBy faces: tile grid starts at the run's far corner (south end of a N-S wall, west end of an E-W wall) and at the floor
 function tileFrom(me, r) {
@@ -92,19 +42,6 @@ function tileFrom(me, r) {
   }
   uv.needsUpdate = true;
 }
-const cut = (a, b, gaps, min) => {
-  const out = [];
-  let c = a;
-  [...gaps]
-    .sort((p, q) => p[0] - q[0])
-    .forEach(([g1, g2]) => {
-      if (g1 - c > min) out.push([c, Math.min(g1, b)]);
-      c = Math.max(c, g2);
-    });
-  if (b - c > min) out.push([c, b]);
-  return out;
-};
-
 function buildWall(w) {
   const [x1, y1, x2, y2] = wallRect(w),
     axis = wallAxis(w),
@@ -241,7 +178,7 @@ export function buildArchitecture() {
   } // leaves pick as their wall; `leaf` lets the wardrobe mode hide one
   // per room: skirting or wall cladding on every wall-backed edge
   for (const room of plan.rooms)
-    for (const r of roomRuns(room)) {
+    for (const r of runsOf(plan, room)) {
       if (room.skirting)
         for (const [a, b] of cut(r.a, r.b, r.gaps, 0.1))
           skirt(r.axis, r.at, r.inSign, a, b, [], tinted('skirting', room.trimColor));
