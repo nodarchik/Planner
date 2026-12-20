@@ -3005,6 +3005,8 @@ g.wr-hooks {
     border: 0.25mm solid #000;
     box-sizing: border-box;
     background: linear-gradient(90deg, #000 50%, #fff 50%);
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 }
 #lsPlan {

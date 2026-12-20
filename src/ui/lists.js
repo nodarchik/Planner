@@ -346,7 +346,6 @@ function print() {
   }
   box.innerHTML = isPlan ? planPrintHtml() : printHtml();
   document.body.classList.add('ls-printing');
-  document.body.classList.toggle('ls-plan', isPlan);
   pageStyle?.remove();
   pageStyle = Object.assign(document.createElement('style'), {
     textContent: isPlan
@@ -357,7 +356,7 @@ function print() {
   window.print();
 }
 function printDone() {
-  document.body.classList.remove('ls-printing', 'ls-plan');
+  document.body.classList.remove('ls-printing');
   pageStyle?.remove();
   pageStyle = null;
   const b = $('lsprint');

@@ -155,11 +155,11 @@ async def main():
         await pg.click('#lsPrint')
         st = await ev("({printed: window.__printed, body: document.body.className, w: document.querySelector('#lsprint svg').getAttribute('width'), ext: document.querySelector('#lsprint svg').dataset.extent, page: [...document.querySelectorAll('style')].map(x => x.textContent).filter(t => t.includes('@page')).join()})")
         ex = [float(v) for v in st['ext'].split()]
-        check('2D plan: print sets the body classes and calls window.print', st['printed'] == 1 and 'ls-printing' in st['body'] and 'ls-plan' in st['body'], st)
+        check('2D plan: print sets the body classes and calls window.print', st['printed'] == 1 and 'ls-printing' in st['body'], st)
         check('2D plan: SVG width in mm = extent x 20', abs(float(st['w'][:-2]) - (ex[2] - ex[0]) * 20) < 0.01 and st['w'].endswith('mm'), (st['w'], ex))
         check('2D plan: fits A3 landscape minus margins', float(st['w'][:-2]) <= 400, st['w'])
         check('2D plan: page rule A3 landscape 10 mm', 'size:A3landscape;margin:10mm' in st['page'].replace(' ', ''), st['page'])
-        await ev('__lists.printDone()'); check('2D plan: print cleans up', await ev("!document.body.classList.contains('ls-printing') && !document.body.classList.contains('ls-plan')"))
+        await ev('__lists.printDone()'); check('2D plan: print cleans up', await ev("!document.body.classList.contains('ls-printing')"))
         async with pg.expect_download() as d: await pg.click('#lsCsv')
         dl = await d.value; txt = open(await dl.path(), encoding='utf-8').read()
         check('2D plan: Download SVG name and content', dl.suggested_filename == 'palace1-plan.svg' and txt.startswith('<?xml') and 'mm"' in txt[:400] and txt.count('data-layer') == 7, (dl.suggested_filename, txt[:120]))
