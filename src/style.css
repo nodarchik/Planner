@@ -130,6 +130,9 @@ canvas {
   .bar-tools > #view {
     max-width: 170px;
   }
+  .bar-group[aria-label='Mode controls'] .seg button {
+    padding-inline: 7px;
+  }
 }
 @media (min-width: 701px) and (max-width: 1439px) {
   .sunctl #sunInfo {
