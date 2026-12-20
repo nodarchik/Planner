@@ -136,12 +136,14 @@ const textPrim = (s, h, cx, cy, rot) => ({
 });
 
 // a dimension between two points on one axis (text is placed later)
-const mkDim = (a, b, off) => ({
+// metres to a label: to the millimetre first, then 2 decimals half up (4.815 -> 4.82, 1.935 -> 1.94)
+export const lab = (v) => (Math.round((Math.round(v * 1000) / 1000) * 100 + 1e-9) / 100).toFixed(2);
+const mkDim = (a, b, off, caption) => ({
   t: 'dim',
   a: a.map(f),
   b: b.map(f),
   off: f(off),
-  label: (Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1])).toFixed(2),
+  label: lab(Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1])) + (caption ? ` ${caption}` : ''),
 });
 // box of the line and extension lines of a dimension
 const lineBox = (d) => {
@@ -274,16 +276,14 @@ function chains(plan, solids) {
     const g = facade.get(`${sideOf(run)}|${run.at.toFixed(2)}`);
     if (g && !g.runs.includes(run)) g.runs.push(run);
   }
-  // segments of one chain: corner, openings, corner; wall slivers under 0.10 m are left out
+  // segments of one chain: corner, openings, corner; slivers stay their own short segment so the chain adds up and every opening keeps its true width
   const segs = (a, b, ops) => {
     const pts = [a];
     for (const o of ops.sort((p, q) => p.a - q.a)) pts.push(o.a, o.b);
     pts.push(b);
     const out = [];
-    for (let i = 0; i + 1 < pts.length; i++) {
-      const len = pts[i + 1] - pts[i];
-      if (len >= 0.1 || (i % 2 === 1 && len > 0.005)) out.push([pts[i], pts[i + 1]]);
-    }
+    for (let i = 0; i + 1 < pts.length; i++)
+      if (pts[i + 1] - pts[i] > 0.0005) out.push([pts[i], pts[i + 1]]);
     return out;
   };
   const inner = [],
@@ -312,10 +312,23 @@ function chains(plan, solids) {
     if (!g.ops.length) continue;
     const run0 = g.runs[0],
       horiz = run0.axis === 'x',
-      a = Math.min(...g.runs.map((r) => r.a)),
-      b = Math.max(...g.runs.map((r) => r.b)),
       out = -run0.inSign, // outward direction along the perpendicular axis
-      face = outerFace(plan, run0);
+      face = outerFace(plan, run0),
+      // the chain runs between the ends of the walls that carry the facade
+      carry = plan.walls.map(wallRect).filter((r) => {
+        const [x1, y1, x2, y2] = r,
+          fc = horiz ? (run0.inSign > 0 ? y2 : y1) : run0.inSign > 0 ? x2 : x1;
+        return (
+          Math.abs(fc - run0.at) < EPS &&
+          g.runs.some((q) => Math.min(horiz ? x2 : y2, q.b) - Math.max(horiz ? x1 : y1, q.a) > EPS)
+        );
+      }),
+      a = carry.length
+        ? Math.min(...carry.map((r) => (horiz ? r[0] : r[1])))
+        : Math.min(...g.runs.map((r) => r.a)),
+      b = carry.length
+        ? Math.max(...carry.map((r) => (horiz ? r[2] : r[3])))
+        : Math.max(...g.runs.map((r) => r.b));
     // beyond the face: how far any wall or block within the span reaches outward
     let reach = face;
     for (const r of solids) {
@@ -327,15 +340,23 @@ function chains(plan, solids) {
     }
     const off = reach - face + out * 0.3;
     outer.push({
-      dims: segs(a, b, g.ops).map(([p, q]) =>
-        mkDim(horiz ? [p, face] : [face, p], horiz ? [q, face] : [face, q], off),
-      ),
+      dims: segs(a, b, g.ops).map(([p, q]) => ({
+        ...mkDim(horiz ? [p, face] : [face, p], horiz ? [q, face] : [face, q], off),
+        facade: g.side,
+      })),
       from: a,
       to: b,
       side: g.side,
     });
   }
-  return [...inner, ...outer];
+  const all = [...inner, ...outer];
+  all.forEach((c, i) => {
+    for (const d of c.dims) {
+      d.chain = i;
+      d.span = f(c.to - c.from); // the wall length the chain adds up to
+    }
+  });
+  return all;
 }
 
 // the spot for a box w x h inside `poly` with the least overlap with `avoid` [[box, weight]], nearest the middle on a tie
@@ -364,6 +385,70 @@ function spot(poly, w, h, avoid, step = 0.1) {
       }
     }
   return best;
+}
+
+// axis-aligned rectangles inside a rectilinear polygon: the largest, then the largest of the rest if it is a clear part (>= 0.5 m2, sides >= 0.6)
+function rects(poly) {
+  const uq = (v) => [...new Set(v.map((n) => +n.toFixed(6)))].sort((p, q) => p - q),
+    xs = uq(poly.map((p) => p[0])),
+    ys = uq(poly.map((p) => p[1])),
+    ins = xs
+      .slice(0, -1)
+      .map((x, i) =>
+        ys.slice(0, -1).map((y, j) => pointInPoly(poly, (x + xs[i + 1]) / 2, (y + ys[j + 1]) / 2)),
+      );
+  const best = (skip) => {
+    let top = null;
+    for (let i = 0; i < xs.length - 1; i++)
+      for (let k = i; k < xs.length - 1; k++)
+        for (let j = 0; j < ys.length - 1; j++)
+          for (let l = j; l < ys.length - 1; l++) {
+            let ok = true;
+            for (let a = i; a <= k && ok; a++)
+              for (let b = j; b <= l && ok; b++) ok = ins[a][b] && !(skip && skip(a, b));
+            const ar = (xs[k + 1] - xs[i]) * (ys[l + 1] - ys[j]);
+            if (ok && (!top || ar > top.ar)) top = { ar, i, k, j, l };
+          }
+    return top;
+  };
+  const m = best();
+  if (!m) return [bbox(poly)];
+  const toR = (t) => [xs[t.i], ys[t.j], xs[t.k + 1], ys[t.l + 1]],
+    out = [toR(m)],
+    s2 = best((a, b) => a >= m.i && a <= m.k && b >= m.j && b <= m.l);
+  if (s2) {
+    const r2 = toR(s2);
+    if (s2.ar >= 0.5 && Math.min(r2[2] - r2[0], r2[3] - r2[1]) >= 0.6) out.push(r2);
+  }
+  return out;
+}
+// the chord of a polygon on a horizontal (y = c) or vertical (x = c) line that holds `mid`: [from, to] or null
+function chord(poly, horiz, c, mid) {
+  const hits = [];
+  for (let i = 0; i < poly.length; i++) {
+    const p = poly[i],
+      q = poly[(i + 1) % poly.length],
+      [pu, pv, qu, qv] = horiz ? [p[0], p[1], q[0], q[1]] : [p[1], p[0], q[1], q[0]];
+    if (pv < c !== qv < c) hits.push(pu + ((c - pv) * (qu - pu)) / (qv - pv));
+  }
+  hits.sort((p, q) => p - q);
+  for (let i = 0; i + 1 < hits.length; i += 2)
+    if (mid >= hits[i] && mid <= hits[i + 1]) return [hits[i], hits[i + 1]];
+  return null;
+}
+// the chord, inset 1 mm, stays in the polygon and meets no wall or block
+function chordClear(poly, solids, horiz, c, ch) {
+  const n = Math.max(2, Math.ceil((ch[1] - ch[0]) / 0.02));
+  for (let i = 0; i <= n; i++) {
+    const u = ch[0] + 0.001 + ((ch[1] - ch[0] - 0.002) * i) / n,
+      [x, y] = horiz ? [u, c] : [c, u];
+    if (!pointInPoly(poly, x, y)) return false;
+    if (
+      solids.some((r) => x > r[0] + 1e-4 && x < r[2] - 1e-4 && y > r[1] + 1e-4 && y < r[3] - 1e-4)
+    )
+      return false;
+  }
+  return true;
 }
 
 export function drawing(plan, opts = {}) {
@@ -449,7 +534,7 @@ export function drawing(plan, opts = {}) {
   const chainList = dims ? chains(plan, solids) : [];
   for (const c of chainList) for (const d of c.dims) lines.push(lineBox(d));
   // put a dimension's text at the first candidate that touches no text box and no wall
-  const putText = (d) => {
+  const putText = (d, must) => {
     const cands = dimCands(d);
     let best = cands[0],
       bs = Infinity;
@@ -461,10 +546,12 @@ export function drawing(plan, opts = {}) {
       }
       if (s === 0 || s < 1e-9) break;
     }
+    if (must && bs > 1e-9) return false;
     d.text = best.text;
     texts.push(best.box);
     L.DIMS.push(d);
     if (best.leader) L.DIMS.push(best.leader);
+    return true;
   };
 
   // room names with areas: the room centre first, then the free spot nearest to it
@@ -503,46 +590,52 @@ export function drawing(plan, opts = {}) {
   }
 
   if (dims) {
-    // one horizontal and one vertical clear dimension per room: the line that crosses the least furniture
+    // clear dimensions: true chords of the room polygon, wall face to wall face, through its main rectangle
     for (const r of plan.rooms) {
       if (r.outdoor) continue;
-      const [x1, y1, x2, y2] = bbox(r.poly);
-      for (const horiz of [true, false]) {
-        const lo = horiz ? y1 : x1,
-          hi = horiz ? y2 : x2,
-          opts2 = [];
-        for (let c = lo + 0.3; c <= hi - 0.3 + EPS; c += 0.1) {
-          const a = horiz ? [x1, c] : [c, y1],
-            b = horiz ? [x2, c] : [c, y2],
-            d = mkDim(a, b, 0),
-            box = lineBox(d),
-            ok = [a, b, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]].every((q) =>
-              pointInPoly(r.poly, q[0], q[1]),
-            );
-          let cross = 0;
-          for (const q of fur) {
-            const s = horiz
-              ? c > q[1] && c < q[3]
-                ? Math.min(x2, q[2]) - Math.max(x1, q[0])
-                : 0
-              : c > q[0] && c < q[2]
-                ? Math.min(y2, q[3]) - Math.max(y1, q[1])
-                : 0;
-            if (s > 0) cross += s;
+      const parts = rects(r.poly),
+        chordsOf = (rc, horiz, exact) => {
+          const lo = horiz ? rc[1] : rc[0],
+            hi = horiz ? rc[3] : rc[2],
+            want = horiz ? rc[2] - rc[0] : rc[3] - rc[1],
+            mid = horiz ? (rc[0] + rc[2]) / 2 : (rc[1] + rc[3]) / 2,
+            out2 = [];
+          for (let c = lo + 0.1; c <= hi - 0.1 + EPS; c += 0.05) {
+            const ch = chord(r.poly, horiz, c, mid);
+            if (!ch || (exact && Math.abs(ch[1] - ch[0] - want) > 0.002)) continue;
+            if (!chordClear(r.poly, solids, horiz, c, ch)) continue;
+            const d = horiz ? mkDim([ch[0], c], [ch[1], c], 0) : mkDim([c, ch[0]], [c, ch[1]], 0);
+            d.room = r.id;
+            let cross = 0;
+            for (const q of fur) {
+              const [u0, u1, v0, v1] = horiz ? [q[0], q[2], q[1], q[3]] : [q[1], q[3], q[0], q[2]];
+              if (c > v0 && c < v1) cross += Math.max(0, Math.min(ch[1], u1) - Math.max(ch[0], u0));
+            }
+            const box = lineBox(d);
+            out2.push({
+              d,
+              sc:
+                cross +
+                texts.reduce((t, x) => t + (ovl(x, inflate(box, 0.05)) > 0 ? 20 : 0), 0) +
+                lines.reduce((t, x) => t + (ovl(x, inflate(box, 0.1)) > 0 ? 15 : 0), 0),
+            });
           }
-          const sc =
-            cross +
-            (ok ? 0 : 50) +
-            texts.reduce((t, x) => t + (ovl(x, inflate(box, 0.05)) > 0 ? 20 : 0), 0) +
-            lines.reduce((t, x) => t + (ovl(x, inflate(box, 0.1)) > 0 ? 15 : 0), 0);
-          opts2.push({ d, sc });
-        }
-        opts2.sort((p, q) => p.sc - q.sc);
-        if (opts2[0]) {
-          const d = opts2[0].d;
-          lines.push(lineBox(d));
-          putText(d);
-        }
+          return out2.sort((p, q) => p.sc - q.sc);
+        };
+      const done = [];
+      for (const horiz of [true, false]) {
+        const best = chordsOf(parts[0], horiz, true)[0];
+        if (!best) continue;
+        lines.push(lineBox(best.d));
+        putText(best.d);
+        done.push(best.d.label);
+      }
+      // a clearly separate second part (lobe, neck, niche) gets one chord along its long side, only when it fits
+      if (parts[1]) {
+        const rc = parts[1],
+          horiz = rc[2] - rc[0] >= rc[3] - rc[1],
+          best = chordsOf(rc, horiz, false).filter((o) => !done.includes(o.d.label))[0];
+        if (best && putText(best.d, true)) lines.push(lineBox(best.d));
       }
     }
     for (const c of chainList) for (const d of c.dims) putText(d);
@@ -562,10 +655,22 @@ export function drawing(plan, opts = {}) {
         [...B],
       ),
       front = Math.min(B[1], ...lines.map((b) => b[1])) - 0.6;
-    putText(mkDim([B[0], B[1]], [B[2], B[1]], front - B[1]));
+    putText(mkDim([B[0], B[1]], [B[2], B[1]], front - B[1], 'outer walls'));
     if (A[2] - A[0] > B[2] - B[0] + 0.005)
-      putText(mkDim([A[0], B[1]], [A[2], B[1]], front - 0.6 - B[1]));
-    putText(mkDim([B[0], B[1]], [B[0], B[3]], Math.min(A[0], B[0]) - 0.6 - B[0]));
+      putText(mkDim([A[0], B[1]], [A[2], B[1]], front - 0.6 - B[1], 'incl. balconies'));
+    const wx = Math.min(A[0], B[0]) - 0.6,
+      west = solids.filter((r) => r[0] < B[0] + 0.3 * (B[2] - B[0])),
+      mainBottom = Math.max(...west.map((r) => r[3]));
+    if (B[3] - mainBottom > 0.005)
+      putText(mkDim([B[0], B[1]], [B[0], mainBottom], wx - B[0], 'main block'));
+    putText(
+      mkDim(
+        [B[0], B[1]],
+        [B[0], B[3]],
+        wx - (B[3] - mainBottom > 0.005 ? 0.6 : 0) - B[0],
+        'full depth',
+      ),
+    );
   }
 
   if (notes) {

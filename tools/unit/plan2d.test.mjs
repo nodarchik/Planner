@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { drawing, coreExtent, wallGeom, textBoxes, LAYERS } from '../../src/plan/plan2d.js';
-import { area, bbox, wallRect } from '../../src/plan/geom.js';
+import { drawing, coreExtent, lab, wallGeom, textBoxes, LAYERS } from '../../src/plan/plan2d.js';
+import { area, bbox, pointInPoly, wallRect } from '../../src/plan/geom.js';
 import { realPlan } from './fixtures.mjs';
 
 // 4 x 3 room, walls 0.1 thick outside; door 0.9 in the south wall hinged at its start, swinging north (into the room); window 1.2 in the north wall
@@ -110,11 +110,95 @@ test('opening chain labels add up to the wall length (outer walls: chain outside
   }
 });
 
-test('real plan: chains add up, no segment under 0.10 m', () => {
+test('real plan: every chain adds up to its wall length; rounding is half up', () => {
   const d = drawing(realPlan()),
-    chain = dimsOf(d).filter((p) => Math.abs(p.off) >= 0.29 && Math.abs(p.off) < 3);
-  assert.ok(chain.length > 20);
-  for (const p of chain) assert.ok(+p.label >= 0.1 - 1e-9, p.label);
+    by = new Map();
+  for (const p of dimsOf(d).filter((q) => q.t === 'dim' && q.chain !== undefined)) {
+    if (!by.has(p.chain)) by.set(p.chain, []);
+    by.get(p.chain).push(p);
+  }
+  assert.ok(by.size >= 8);
+  for (const [id, ds] of by) {
+    const len = ds.reduce((t, p) => t + Math.abs(p.a[0] - p.b[0]) + Math.abs(p.a[1] - p.b[1]), 0);
+    close(len, ds[0].span, `chain ${id}`);
+    assert.ok(
+      Math.abs(ds.reduce((t, p) => t + +p.label, 0) - len) <= 0.005 * ds.length + 1e-9,
+      `chain ${id} labels`,
+    );
+  }
+  assert.equal(lab(4.815), '4.82');
+  assert.equal(lab(1.935), '1.94');
+  assert.equal(lab(0.0999999999), '0.10');
+});
+
+test('real plan: facade chains run between the wall ends (east and west 7.30, south 14.77)', () => {
+  const d = drawing(realPlan()),
+    seg = (s) => dimsOf(d).filter((p) => p.facade === s);
+  assert.equal(seg('E')[0].label, '1.04');
+  assert.equal(seg('E')[0].span, 7.3);
+  assert.equal(seg('W')[0].span, 7.3);
+  assert.equal(seg('S')[0].span, 14.77);
+});
+
+test('real plan: clear dimensions are true chords inside the room, crossing no wall or block', () => {
+  const plan = realPlan(),
+    d = drawing(plan),
+    solids = [...plan.walls.map(wallRect), ...plan.blocks.map((b) => b.rect)],
+    clear = dimsOf(d).filter((p) => p.room);
+  assert.ok(clear.length >= 18);
+  for (const p of clear) {
+    const room = plan.rooms.find((r) => r.id === p.room),
+      n = 100;
+    for (let i = 0; i <= n; i++) {
+      const len = Math.hypot(p.b[0] - p.a[0], p.b[1] - p.a[1]),
+        t = (0.001 + ((len - 0.002) * i) / n) / len,
+        x = p.a[0] + (p.b[0] - p.a[0]) * t,
+        y = p.a[1] + (p.b[1] - p.a[1]) * t;
+      assert.ok(pointInPoly(room.poly, x, y), `${p.room} ${p.label} leaves the room at ${x},${y}`);
+      assert.ok(
+        !solids.some(
+          (r) => x > r[0] + 1e-4 && x < r[2] - 1e-4 && y > r[1] + 1e-4 && y < r[3] - 1e-4,
+        ),
+        `${p.room} ${p.label} meets a solid`,
+      );
+    }
+  }
+});
+
+test('real plan: pinned clear dimensions', () => {
+  const d = drawing(realPlan()),
+    of = (id) => dimsOf(d).filter((p) => p.room === id);
+  const has = (id, ...labels) => {
+    for (const l of labels)
+      assert.ok(
+        of(id).some((p) => p.label === l),
+        `${id} ${l} in ${of(id).map((p) => p.label)}`,
+      );
+  };
+  has('bed1', '3.00', '3.96');
+  has('wc', '1.77', '1.52');
+  has('corridor', '1.60');
+  assert.ok(
+    of('corridor').find((p) => p.label === '1.60').a[1] > 2.39 &&
+      of('corridor').find((p) => p.label === '1.60').a[1] < 3.81,
+  );
+  has('office', '4.72', '2.24');
+  has('bath', '2.42', '2.26');
+  assert.ok(
+    !of('bed1').some((p) => p.label === '4.85') ||
+      of('bed1').find((p) => p.label === '4.85').a[1] > 2.88,
+  );
+});
+
+test('overall dimensions carry captions', () => {
+  const labels = dimsOf(drawing(realPlan()))
+    .filter((p) => p.t === 'dim')
+    .map((p) => p.label);
+  for (const c of ['outer walls', 'incl. balconies', 'main block', 'full depth'])
+    assert.ok(
+      labels.some((l) => l.endsWith(c)),
+      c,
+    );
 });
 
 const ov = (p, q) =>
