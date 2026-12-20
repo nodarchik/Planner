@@ -630,7 +630,10 @@ export function drawing(plan, opts = {}) {
         ).sort((p, q) => q.len - p.len)[0];
         if (!prim) continue;
         const sec = list
-          .filter((z) => z !== prim && Math.abs(z.len - prim.len) > 0.05 && z.run >= 0.3)
+          .filter(
+            (z) =>
+              z !== prim && Math.round(Math.abs(z.len - prim.len) * 1000) >= 50 && z.run >= 0.3,
+          )
           .sort((p, q) => q.run - p.run)[0];
         // the position of a size that crosses the least furniture and keeps off texts, lines and swings
         const pick = (z, inMain) => {

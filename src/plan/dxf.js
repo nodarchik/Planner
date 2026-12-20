@@ -13,16 +13,19 @@ const COLOR = {
   },
   num = (v) => String(+v.toFixed(4)),
   norm = (a) => ((a % 360) + 360) % 360;
-// text for a group-code 1 line: no control characters, at most 250 chars, "%" and non-ASCII as \U+XXXX (characters above U+FFFF become "?")
+// text for a group-code 1 line: no control characters, at most 250 characters (by code point) and 400 escaped, "%%" broken up, non-ASCII as \U+XXXX (characters above U+FFFF become "?")
 const CTRL = /[\x00-\x1f\x7f]/g; // eslint-disable-line no-control-regex
-const esc = (s) =>
-  [...String(s).replace(CTRL, ' ').slice(0, 250)]
-    .map((c) => {
-      const k = c.codePointAt(0);
-      if (k > 0xffff) return '?';
-      return k < 128 && c !== '%' ? c : `\\U+${k.toString(16).toUpperCase().padStart(4, '0')}`;
-    })
-    .join('');
+const esc = (s) => {
+  let out = '';
+  for (const c of [...String(s).replace(CTRL, ' ')].slice(0, 250)) {
+    const k = c.codePointAt(0),
+      piece =
+        k > 0xffff ? '?' : k < 128 ? c : `\\U+${k.toString(16).toUpperCase().padStart(4, '0')}`;
+    if (out.length + piece.length > 400) break;
+    out += piece;
+  }
+  return out.replace(/%%/g, '%\\U+0025');
+};
 
 export function toDxf(dr) {
   const out = [],

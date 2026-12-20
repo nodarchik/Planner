@@ -131,6 +131,14 @@ test('hostile text cannot break the group pairs; CIRCLE and NOTES entities are w
     rot: 0,
     anchor: 'middle',
   });
+  layers.TEXT.push({
+    t: 'text',
+    at: [1, 3],
+    s: 'a%b ' + '\u{1F600}'.repeat(300),
+    h: 0.2,
+    rot: 0,
+    anchor: 'middle',
+  });
   layers.NOTES.push({ t: 'circle', c: [2, 2], r: 0.2 });
   layers.NOTES.push({ t: 'text', at: [2, 2], s: '7', h: 0.14, rot: 0, anchor: 'middle' });
   const out = toDxf({ extent: [0, 0, 5, 5], layers }),
@@ -140,8 +148,9 @@ test('hostile text cannot break the group pairs; CIRCLE and NOTES entities are w
   assert.equal(n('SECTION'), groups.filter(([c, v]) => c === 0 && v === 'SECTION').length);
   const texts = p.sections.ENTITIES.ents.filter((e) => e.type === 'TEXT').map((e) => one(e, 1));
   assert.equal(texts[0], 'Room 0 SECTION');
-  assert.ok(texts[1].startsWith('\\U+0025\\U+0025d 50\\U+0025\\U+0025 ?'));
-  assert.ok(texts[1].length <= 250 + 6 * 8 && !texts[1].includes('%'));
+  assert.ok(texts[1].startsWith('%\\U+0025d 50%\\U+0025 ?'));
+  assert.ok(texts[1].length <= 400 && !texts[1].includes('%%'));
+  assert.ok(texts[2].startsWith('a%b ?') && !/[\ud800-\udfff]/.test(texts[2]));
   const circle = p.sections.ENTITIES.ents.find((e) => e.type === 'CIRCLE');
   assert.equal(one(circle, 8), 'NOTES');
   assert.equal(one(circle, 40), '0.2');
