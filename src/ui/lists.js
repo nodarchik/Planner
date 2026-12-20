@@ -171,7 +171,7 @@ function printHtml() {
   return `<section class="lsp-page"><header><h1>Shopping list</h1><span>Palace 1</span></header>${rooms
     .map((room) => {
       const mine = rs.filter((r) => r.room === room);
-      return `<h2>${esc(room)}</h2><table><thead><tr><th class="tk"></th><th>Item</th><th>Shop</th><th>Qty</th><th>Price</th><th>Total</th></tr></thead><tbody>${mine
+      return `<h2>${esc(room)}</h2><table><thead><tr><th class="tk"></th><th>Item</th><th>Shop</th><th class="num">Qty</th><th class="num">Price</th><th class="num">Total</th></tr></thead><tbody>${mine
         .map(
           (r) =>
             `<tr><td class="tk">${r.bought ? '☑' : '☐'}</td><td>${esc(r.label)}</td><td>${esc(r.shop)}</td><td class="num">${r.qty}</td><td class="num">${r.unit == null ? 'no price' : money(r.unit)}</td><td class="num">${r.total == null ? '' : money(r.total)}</td></tr>`,

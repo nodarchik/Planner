@@ -2898,6 +2898,17 @@ g.wr-hooks {
   #lsprint table {
     width: 100%;
     border-collapse: collapse;
+    table-layout: fixed;
+  }
+  #lsprint th:nth-child(3) {
+    width: 28mm;
+  }
+  #lsprint th.num {
+    width: 20mm;
+    text-align: right;
+  }
+  #lsprint td.num {
+    white-space: nowrap;
   }
   #lsprint th,
   #lsprint td {
