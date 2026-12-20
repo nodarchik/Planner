@@ -91,3 +91,12 @@ test('DXF: NOTES layer with CIRCLE and TEXT entities', () => {
   assert.equal(onNotes('TEXT'), 2);
   assert.ok(!toDxf(drawing(plan, {})).includes('NOTES'));
 });
+
+test('notesRows: photos that is not an array counts as none', () => {
+  const plan = withPins();
+  plan.items.find((i) => i.id === 'pin-2').photos = 'oops';
+  plan.items.find((i) => i.id === 'pin-5').photos = { a: 1 };
+  const rows = notesRows(plan);
+  assert.equal(rows.find((r) => r.id === 'pin-2').photoCount, 0);
+  assert.equal(rows.find((r) => r.id === 'pin-5').photoCount, 0);
+});

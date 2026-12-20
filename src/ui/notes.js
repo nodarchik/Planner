@@ -4,7 +4,7 @@ import { camera, renderer, state, world } from '../scene.js';
 import { M } from '../materials.js';
 import { plan } from '../plan/plan.js';
 import { active } from '../plan/sync.js';
-import { MAX_PHOTOS, MAX_TEXT, nextPinId, notesRows } from '../plan/notes.js';
+import { MAX_PHOTOS, MAX_TEXT, nextPinId, notesRows, photosOf } from '../plan/notes.js';
 import { edit, redo, undo } from './editor.js';
 import { resetHint, setHint } from './hint.js';
 import { selectNote, setShowNotes } from './notes3d.js';
@@ -25,7 +25,8 @@ let box = null,
   openOnly = false,
   placing = null, // callback(x, y, h) while waiting for a click in the 3D view
   viewer = null,
-  asked = false;
+  asked = false,
+  off = ''; // why uploads are off, from a 503 of /api/photo
 
 /* ---------- photos ---------- */
 const urls = new Map(); // key -> Promise<object URL>
@@ -79,6 +80,7 @@ async function upload(file, id) {
       body: bytes,
     }),
     j = await r.json().catch(() => null);
+  if (r.status === 503) off = j?.error || 'Photos need the shared storage';
   if (!r.ok || !j || typeof j.key !== 'string') throw new Error(j?.error || `HTTP ${r.status}`);
   urls.set(j.key, Promise.resolve(URL.createObjectURL(new Blob([bytes], { type: 'image/jpeg' }))));
   return { key: j.key, w: s.w, h: s.h };
@@ -86,13 +88,18 @@ async function upload(file, id) {
 async function addPhotos(id, files) {
   for (const f of files) {
     const p = pinOf(id);
-    if (!p || (p.photos || []).length >= MAX_PHOTOS) break;
+    if (!p || photosOf(p).length >= MAX_PHOTOS) break;
     try {
       const ph = await upload(f, id);
-      if (!pinOf(id)) return;
-      commit(() => (pinOf(id).photos ||= []).push(ph), true);
+      if (!pinOf(id)) return; // the note was deleted while the upload ran
+      commit(() => {
+        const q = pinOf(id);
+        if (!Array.isArray(q.photos)) q.photos = [];
+        q.photos.push(ph);
+      }, true);
     } catch (e) {
       showToast(`Photo not added: ${e.message || e}`, { id: 'notephoto', ms: 6000 });
+      if (off && box) draw();
     }
   }
 }
@@ -205,7 +212,7 @@ export function showNote(id) {
 }
 
 /* ---------- list ---------- */
-const photoOk = () => active();
+const photoOk = () => active() && !off;
 function card(r) {
   const full = r.photoCount >= MAX_PHOTOS,
     ok = photoOk();
@@ -216,7 +223,7 @@ function card(r) {
     )
     .join(
       '',
-    )}<button type="button" data-act="photo"${ok && !full ? '' : ' disabled'}>Add photo</button><input type="file" accept="image/*" multiple hidden data-f="file"><span class="nt-count">${r.photoCount} / ${MAX_PHOTOS}</span>${ok ? '' : '<span class="nt-why">Photos need the shared storage</span>'}</div></article>`;
+    )}<button type="button" data-act="photo"${ok && !full ? '' : ' disabled'}>Add photo</button><input type="file" accept="image/*" multiple hidden data-f="file"><span class="nt-count">${r.photoCount} / ${MAX_PHOTOS}</span>${ok ? '' : `<span class="nt-why">${esc(off || 'Photos need the shared storage')}</span>`}</div></article>`;
 }
 function draw() {
   const rows = notesRows(plan, { openOnly }),
@@ -279,8 +286,8 @@ export function mountNotes(el) {
     else if (act === 'rmphoto')
       commit(() => {
         const p = pinOf(id);
-        p.photos.splice(+b.dataset.i, 1);
-        if (!p.photos.length) delete p.photos;
+        photosOf(p).splice(+b.dataset.i, 1);
+        if (!photosOf(p).length) delete p.photos;
       }, true);
   };
   el.onchange = (ev) => {

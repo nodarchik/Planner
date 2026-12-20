@@ -14,6 +14,8 @@ export const COLUMNS = [
   { key: 'y', title: 'Y (m)', m: true },
 ];
 const NUM = /^pin-(\d+)$/;
+// a synced value that is not an array counts as no photos
+export const photosOf = (p) => (Array.isArray(p.photos) ? p.photos : []);
 export const isPin = (it) => it.type === 'pin';
 export const pins = (plan) => plan.items.filter(isPin);
 // the number shown on the pin: from the id (pin-3 -> 3), so it stays when another note is deleted
@@ -40,8 +42,8 @@ export function notesRows(plan, { openOnly = false } = {}) {
         text: p.text || '',
         done: !!p.done,
         doneText: p.done ? 'yes' : 'no',
-        photos: p.photos || [],
-        photoCount: (p.photos || []).length,
+        photos: photosOf(p),
+        photoCount: photosOf(p).length,
         x: r2(p.pos[0]),
         y: r2(p.pos[1]),
         h: p.h ?? 1.2,
