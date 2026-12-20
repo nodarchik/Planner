@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   finishName,
-  floorAreas,
+  floorCovered,
   finishTotals,
   roomArea,
   roomSurfaces,
@@ -94,7 +94,7 @@ test('floor finishes of every room add up to its area', () => {
   const plan = realPlan(),
     rows = roomSurfaces(plan);
   for (const r of plan.rooms) {
-    const cov = floorAreas(plan, r).covered;
+    const cov = floorCovered(plan, r);
     assert.ok(Math.abs(cov - area(r.poly)) <= 0.02 * area(r.poly), `${r.id} covered ${cov}`);
     close(
       get(

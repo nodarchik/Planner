@@ -51,7 +51,8 @@ function clipArea(poly, [x1, y1, x2, y2]) {
 export const roomArea = (r) => r.area ?? area(r.poly);
 
 // room polygon cut by the floor rects: every point belongs to the floor that is painted on top (higher top, later in the list on a tie)
-export function floorAreas(plan, room) {
+// unscaled area per floor finish of a room (a sliver nothing covers joins the main finish)
+function floorSplit(plan, room) {
   const top = (f) => (f.top ?? 0) + (f.finish ? 0.006 : 0),
     order = plan.floors
       .map((f, i) => i)
@@ -85,12 +86,17 @@ export function floorAreas(plan, room) {
     out[big[0]] += gap; // a sliver nothing covers joins the main finish
     delete out[NO_FLOOR];
   }
-  const total = Object.values(out).reduce((s, v) => s + v, 0),
+  return out;
+}
+const sum = (o) => Object.values(o).reduce((s, v) => s + v, 0);
+// the floor area the floor rects cover inside a room polygon, before scaling to the room area (for tests)
+export const floorCovered = (plan, room) => sum(floorSplit(plan, room));
+
+export function floorAreas(plan, room) {
+  const out = floorSplit(plan, room),
+    total = sum(out),
     k = total ? roomArea(room) / total : 1; // a stored area (balconies) wins over the polygon
-  return Object.assign(
-    Object.entries(out).map(([finish, a]) => ({ finish, m2: r4(a * k) })),
-    { covered: total }, // before scaling, for tests
-  );
+  return Object.entries(out).map(([finish, a]) => ({ finish, m2: r4(a * k) }));
 }
 
 // wall-backed runs of a room with overlapping runs of the same face merged: [{ axis, at, inSign, side, a, b, openings, gaps }]
