@@ -40,6 +40,7 @@ import {
 import { bindingsInfo } from './bindings.js';
 import { PRODUCTS, ensureProducts, productSize } from '../plan/products.js';
 import { setFast } from '../fast.js';
+import { shrink } from './shrink.js';
 
 const $ = (id) => document.getElementById(id),
   panel = $('chatpanel'),
@@ -700,29 +701,6 @@ async function removeChat(c) {
 }
 // photos: decoded, scaled to 1568 px and re-encoded as JPEG here; a 96 px thumbnail goes to the transcript
 const MAX_PHOTOS = 4;
-async function shrink(file) {
-  const bmp = await createImageBitmap(file);
-  try {
-    const jpg = (max, q) => {
-      const k = Math.min(1, max / Math.max(bmp.width, bmp.height)),
-        c = document.createElement('canvas'),
-        x = c.getContext('2d');
-      c.width = Math.max(1, Math.round(bmp.width * k));
-      c.height = Math.max(1, Math.round(bmp.height * k));
-      x.fillStyle = '#fff';
-      x.fillRect(0, 0, c.width, c.height);
-      x.drawImage(bmp, 0, 0, c.width, c.height);
-      return c.toDataURL('image/jpeg', q);
-    };
-    return {
-      name: (file.name || 'photo').replace(/[\r\n[\]]/g, ' ').slice(0, 60),
-      data: jpg(1568, 0.8).split(',')[1],
-      thumb: jpg(96, 0.7),
-    };
-  } finally {
-    if (bmp.close) bmp.close();
-  }
-}
 function drawPending() {
   const row = $('chatthumbs');
   row.textContent = '';
