@@ -112,3 +112,37 @@ test('non-ASCII text is escaped', () => {
   assert.ok(/m\\U\+00B2/.test(txt));
   assert.ok([...txt].every((c) => c.charCodeAt(0) < 128));
 });
+
+test('hostile text cannot break the group pairs; CIRCLE and NOTES entities are written', () => {
+  const layers = Object.fromEntries([...LAYERS, 'NOTES'].map((k) => [k, []]));
+  layers.TEXT.push({
+    t: 'text',
+    at: [1, 1],
+    s: 'Room\n0\nSECTION',
+    h: 0.2,
+    rot: 0,
+    anchor: 'middle',
+  });
+  layers.TEXT.push({
+    t: 'text',
+    at: [1, 2],
+    s: '%%d 50%% \u{1F600} ' + 'x'.repeat(400),
+    h: 0.2,
+    rot: 0,
+    anchor: 'middle',
+  });
+  layers.NOTES.push({ t: 'circle', c: [2, 2], r: 0.2 });
+  layers.NOTES.push({ t: 'text', at: [2, 2], s: '7', h: 0.14, rot: 0, anchor: 'middle' });
+  const out = toDxf({ extent: [0, 0, 5, 5], layers }),
+    p = parse(out);
+  const n = (name) => p.groups.filter(([c, v]) => c === 0 && v === name).length;
+  assert.equal(n('SECTION'), n('ENDSEC'));
+  assert.equal(n('SECTION'), groups.filter(([c, v]) => c === 0 && v === 'SECTION').length);
+  const texts = p.sections.ENTITIES.ents.filter((e) => e.type === 'TEXT').map((e) => one(e, 1));
+  assert.equal(texts[0], 'Room 0 SECTION');
+  assert.ok(texts[1].startsWith('\\U+0025\\U+0025d 50\\U+0025\\U+0025 ?'));
+  assert.ok(texts[1].length <= 250 + 6 * 8 && !texts[1].includes('%'));
+  const circle = p.sections.ENTITIES.ents.find((e) => e.type === 'CIRCLE');
+  assert.equal(one(circle, 8), 'NOTES');
+  assert.equal(one(circle, 40), '0.2');
+});

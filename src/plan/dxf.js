@@ -13,12 +13,17 @@ const COLOR = {
   },
   num = (v) => String(+v.toFixed(4)),
   norm = (a) => ((a % 360) + 360) % 360;
-// non-ASCII characters as \U+XXXX
+// text for a group-code 1 line: no control characters, at most 250 chars, "%" and non-ASCII as \U+XXXX (characters above U+FFFF become "?")
 const esc = (s) =>
-  [...String(s)]
+  [
+    ...String(s)
+      .replace(/[\x00-\x1f\x7f]/g, ' ')
+      .slice(0, 250),
+  ]
     .map((c) => {
       const k = c.codePointAt(0);
-      return k < 128 ? c : `\\U+${k.toString(16).toUpperCase().padStart(4, '0')}`;
+      if (k > 0xffff) return '?';
+      return k < 128 && c !== '%' ? c : `\\U+${k.toString(16).toUpperCase().padStart(4, '0')}`;
     })
     .join('');
 
