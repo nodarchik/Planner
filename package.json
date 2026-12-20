@@ -19,6 +19,7 @@
     "validate": "node tools/validate.mjs",
     "walk:test": "python3 tools/walk_test.py http://localhost:4173/",
     "electrical:test": "python3 tools/electrical_test.py http://localhost:4173/",
+    "notes:test": "python3 tools/notes_test.py http://localhost:4173/",
     "lists:test": "python3 tools/lists_test.py http://localhost:4173/",
     "wardrobe:test": "python3 tools/wardrobe_test.py http://localhost:4173/",
     "bindings:test": "python3 tools/bindings_test.py http://localhost:4173/",

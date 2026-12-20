@@ -3017,3 +3017,139 @@ g.wr-hooks {
   height: auto;
   max-height: 70vh;
 }
+
+/* Notes overlay (src/ui/notes3d.js): numbered round badges */
+.lbl.note {
+  pointer-events: auto;
+  cursor: pointer;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 4px;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  border: 2px solid #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+  font: 700 0.6875rem var(--f-mono);
+  text-shadow: none;
+}
+.lbl.note.done {
+  background: #8a8580;
+}
+.lbl.note.picked {
+  outline: 3px solid #2f6fd8;
+}
+/* Notes tab (src/ui/notes.js) */
+#lsNotes .ls-miss {
+  gap: 6px 10px;
+}
+.nt-room h3 {
+  margin: 12px 0 4px;
+  padding: 3px 6px;
+  background: #efe9e0;
+  font: 700 0.75rem var(--f-display);
+}
+.nt {
+  display: grid;
+  gap: 4px;
+  padding: 6px;
+  margin: 4px 0;
+  border: 1px solid #bbb;
+  border-radius: 6px;
+  background: #fff;
+}
+.nt.picked {
+  border-color: #2f6fd8;
+  box-shadow: 0 0 0 2px rgba(47, 111, 216, 0.25);
+}
+.nt.done textarea {
+  color: #8a8580;
+  text-decoration: line-through;
+}
+.nt header,
+.nt-photos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.nt-n {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font: 700 0.6875rem var(--f-mono);
+}
+.nt.done .nt-n {
+  background: #8a8580;
+}
+.nt-pos,
+.nt-count,
+.nt-why {
+  color: #5a4d44;
+  font-size: 0.6875rem;
+}
+.nt textarea {
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+  padding: 4px 6px;
+  resize: vertical;
+}
+.nt-thumb {
+  position: relative;
+  display: inline-block;
+}
+#lsui .nt-thumb > button:first-child {
+  padding: 0;
+  width: 56px;
+  height: 56px;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.nt-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+#lsui .nt-thumb > button:last-child {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-height: 0;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  line-height: 1;
+}
+#lsui button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+#ntView {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.82);
+  cursor: zoom-out;
+}
+#ntView[hidden] {
+  display: none;
+}
+#ntView img {
+  max-width: 96vw;
+  max-height: 96vh;
+  object-fit: contain;
+}
+.bar-group[aria-label='Overlay controls'] .seg button {
+  padding-inline: 9px;
+}

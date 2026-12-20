@@ -6,6 +6,7 @@ import { emissives } from '../materials.js';
 import { bloom, composer } from '../post.js';
 import { dimGroup } from './dims.js';
 import { setRoomOnly, setShow3d } from './electrical3d.js';
+import { setShowNotes } from './notes3d.js';
 import { rebuildPT } from '../pathtracer.js';
 
 const gf = document.getElementById('gfonts');
@@ -91,6 +92,7 @@ tog('tdim', () => {
 });
 tog('tfur', () => (state.showFurn = !state.showFurn));
 document.getElementById('telec').onclick = () => setShow3d(!state.showElec);
+document.getElementById('tnotes').onclick = () => setShowNotes(!state.showNotes);
 document.getElementById('telecroom').onclick = () => setRoomOnly(!state.elecRoomOnly);
 
 function resize() {

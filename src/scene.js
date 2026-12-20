@@ -64,6 +64,8 @@ export const state = {
   wardrobeOpen: null, // id of the hinged wardrobe drawn without doors
   showElec: false, // 3D overlay of the electrical points (ui/electrical3d.js)
   elecRoomOnly: false, // overlay shows only the room the viewer is in
+  showNotes: false, // numbered badges of the pinned notes (ui/notes3d.js)
+  noteSel: null, // id of the highlighted note
   anim: null,
   pt: null,
   photo: false,

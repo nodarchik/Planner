@@ -70,6 +70,7 @@ export function toSvg(dr) {
     });
   el('rect', { x: x0, y: y0, width: n(x1 - x0), height: n(y1 - y0), fill: '#fff' }, svg);
   for (const name of Z) {
+    if (!dr.layers[name]) continue;
     const g = el(
       'g',
       {

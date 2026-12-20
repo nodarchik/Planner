@@ -24,6 +24,8 @@ import { toDxf } from '../plan/dxf.js';
 import { paperMm, sizeMm, toSvg } from './plan2d.js';
 import { download } from './download.js';
 import { showToast } from './toast.js';
+import { COLUMNS as NOTE_COLUMNS, notesRows } from '../plan/notes.js';
+import { cancelPlace, mountNotes, notesDraw, showNote } from './notes.js';
 
 // name, label, file, rows(): add a tab by adding one line
 const TABS = [
@@ -61,6 +63,13 @@ const TABS = [
     cols: SURFACE_COLUMNS,
     csvRows: (r) => surfaceCsvRows(r, wasteOf(plan)),
   },
+  {
+    id: 'notes',
+    label: 'Notes',
+    file: 'palace1-notes.csv',
+    rows: () => notesRows(plan),
+    cols: NOTE_COLUMNS,
+  },
   { id: 'plan2d', label: '2D plan', file: 'palace1-plan.svg', view: true },
 ];
 const $ = (id) => document.getElementById(id),
@@ -76,14 +85,15 @@ let root,
   toBuyOnly = false,
   tab = TABS[0].id,
   planFur = true,
-  planDims = true;
+  planDims = true,
+  planNotes = false;
 
 function mount() {
   root = document.createElement('aside');
   root.id = 'lsui';
   root.hidden = true;
   root.setAttribute('aria-label', 'Lists');
-  root.innerHTML = `<div class="ls-head"><b>Lists</b><span class="ls-sp"></span><button type="button" id="lsPrint" hidden>Print shopping list</button><button type="button" id="lsCsv">Download CSV</button><button type="button" id="lsDxf" hidden>Download DXF</button><button type="button" id="lsClose" aria-label="Close Lists" title="Close (Esc)">✕</button><div class="seg" id="lsTabs" role="group" aria-label="List">${TABS.map((t) => `<button type="button" data-tab="${t.id}" aria-pressed="false">${t.label}</button>`).join('')}</div></div><div class="ls-scroll"><div id="lsSum" hidden></div><table id="lsTable"></table><div id="lsPlan" hidden></div></div>`;
+  root.innerHTML = `<div class="ls-head"><b>Lists</b><span class="ls-sp"></span><button type="button" id="lsPrint" hidden>Print shopping list</button><button type="button" id="lsCsv">Download CSV</button><button type="button" id="lsDxf" hidden>Download DXF</button><button type="button" id="lsClose" aria-label="Close Lists" title="Close (Esc)">✕</button><div class="seg" id="lsTabs" role="group" aria-label="List">${TABS.map((t) => `<button type="button" data-tab="${t.id}" aria-pressed="false">${t.label}</button>`).join('')}</div></div><div class="ls-scroll"><div id="lsSum" hidden></div><table id="lsTable"></table><div id="lsPlan" hidden></div><div id="lsNotes" hidden></div></div>`;
   document.body.append(root);
   $('lsTabs').onclick = (ev) => {
     const b = ev.target.closest('button');
@@ -97,9 +107,10 @@ function mount() {
   $('lsPrint').onclick = () => print();
   $('lsSum').onchange = (ev) => {
     if (ev.target.id === 'lsWaste') return wasteEdit(ev.target);
-    if (ev.target.id === 'lsFur' || ev.target.id === 'lsDims') {
+    if (['lsFur', 'lsDims', 'lsNotesOn'].includes(ev.target.id)) {
       planFur = $('lsFur').checked;
       planDims = $('lsDims').checked;
+      planNotes = $('lsNotesOn').checked;
       return planDraw();
     }
     if (ev.target.id !== 'lsToBuy') return;
@@ -107,13 +118,14 @@ function mount() {
     refresh();
   };
   $('lsTable').onchange = (ev) => budgetEdit(ev.target);
+  mountNotes($('lsNotes'));
   addEventListener('afterprint', printDone);
   $('lsClose').onclick = () => close();
   addEventListener('keydown', (ev) => {
-    if (state.lists && ev.key === 'Escape') {
+    if (state.lists && ev.key === 'Escape' && !ev.defaultPrevented) {
       ev.preventDefault();
       // Esc in a field commits it (blur fires change); the next Esc closes
-      if (ev.target.matches?.('#lsui input:not([type=checkbox])')) ev.target.blur();
+      if (ev.target.matches?.('#lsui input:not([type=checkbox]), #lsui textarea')) ev.target.blur();
       else close();
     }
   });
@@ -285,14 +297,14 @@ function wasteEdit(el) {
   surfaceTotals();
 }
 /* ---------- 2D plan tab ---------- */
-const planDrawing = () => drawing(plan, { furniture: planFur, dims: planDims }),
+const planDrawing = () => drawing(plan, { furniture: planFur, dims: planDims, notes: planNotes }),
   planSvg = () => {
     const dr = planDrawing();
     return `<?xml version="1.0" encoding="UTF-8"?>\n${new XMLSerializer().serializeToString(sizeMm(toSvg(dr), dr))}`;
   };
 function planDraw() {
   $('lsSum').innerHTML =
-    `<div class="ls-miss"><span>A3 landscape, scale 1:50, dimensions in metres</span><label><input type="checkbox" id="lsFur"${planFur ? ' checked' : ''}> Furniture</label><label><input type="checkbox" id="lsDims"${planDims ? ' checked' : ''}> Dimensions</label></div>`;
+    `<div class="ls-miss"><span>A3 landscape, scale 1:50, dimensions in metres</span><label><input type="checkbox" id="lsFur"${planFur ? ' checked' : ''}> Furniture</label><label><input type="checkbox" id="lsDims"${planDims ? ' checked' : ''}> Dimensions</label><label><input type="checkbox" id="lsNotesOn"${planNotes ? ' checked' : ''}> Notes</label></div>`;
   $('lsPlan').replaceChildren(toSvg(planDrawing()));
 }
 // the plan SVG at 1:50 with a title block (bottom right) and a 1 m scale bar
@@ -357,14 +369,23 @@ function drawNow() {
     tbl = $('lsTable');
   const isBudget = tab === 'budget',
     isSurf = tab === 'surfaces',
-    isPlan = tab === 'plan2d';
+    isPlan = tab === 'plan2d',
+    isNotes = tab === 'notes';
+  $('lsNotes').hidden = !isNotes;
   $('lsSum').hidden = !(isBudget || isSurf || isPlan);
   $('lsPrint').hidden = !(isBudget || isPlan);
   $('lsPrint').textContent = isPlan ? 'Print / save PDF (A3, 1:50)' : 'Print shopping list';
   $('lsDxf').hidden = !isPlan;
   $('lsCsv').textContent = isPlan ? 'Download SVG' : 'Download CSV';
   $('lsPlan').hidden = !isPlan;
-  tbl.hidden = isPlan;
+  tbl.hidden = isPlan || isNotes;
+  if (isNotes) {
+    $('lsSum').hidden = true;
+    notesDraw();
+    for (const b of root.querySelectorAll('[data-tab]'))
+      b.setAttribute('aria-pressed', String(b.dataset.tab === tab));
+    return;
+  }
   if (isBudget || isSurf || isPlan) {
     isPlan ? planDraw() : isBudget ? budgetDraw() : surfacesDraw();
     for (const b of root.querySelectorAll('[data-tab]'))
@@ -428,12 +449,19 @@ export function close() {
   state.lists = false;
   state.leaveLists = null;
   state.listsDraw = null;
+  cancelPlace();
   root.hidden = true;
   $('lists').setAttribute('aria-pressed', 'false');
   resetHint();
   state.dirty = true;
 }
 $('lists').onclick = () => (state.lists ? close() : open());
+// a badge or a note row: open Lists on the Notes tab and highlight the note
+state.openNote = async (id) => {
+  await open();
+  setTab('notes');
+  showNote(id);
+};
 
 // test hook, like window.__elec
 window.__lists = {

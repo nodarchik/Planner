@@ -215,11 +215,13 @@ function tick(now) {
         ? state.showRooms && camera.position.y > H
         : l.group === 'furn'
           ? state.showFurn && !!l.grp
-          : l.group === 'elec'
-            ? state.showElec &&
-              camera.position.distanceTo(l.p) < 6 &&
-              (!state.elecRoom || l.room === state.elecRoom)
-            : state.showDims;
+          : l.group === 'note'
+            ? state.showNotes && !state.photo
+            : l.group === 'elec'
+              ? state.showElec &&
+                camera.position.distanceTo(l.p) < 6 &&
+                (!state.elecRoom || l.room === state.elecRoom)
+              : state.showDims;
     if (l.grp) {
       if (!l.grp.visible || !l.grp.parent) {
         l.el.hidden = true;

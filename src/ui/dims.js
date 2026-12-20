@@ -119,6 +119,7 @@ export function setupOverlays() {
   }
   fillTable('roomSizeTable', ['Room', 'Size · area'], rows, 'Rooms by length, width and area');
   state.rebuildElec3d?.();
+  state.rebuildNotes3d?.();
 }
 // Box3 of everything built for an item, or null when nothing is built
 function builtBox(id) {
