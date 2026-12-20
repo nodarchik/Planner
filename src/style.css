@@ -2719,6 +2719,9 @@ g.wr-hooks {
   background: #efe9e0;
   font-weight: 700;
 }
+#lsTable [data-tot] {
+  white-space: nowrap;
+}
 #lsTable tr.ls-none [data-tot] {
   color: #a33;
   font-style: italic;
