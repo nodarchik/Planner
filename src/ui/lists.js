@@ -19,6 +19,8 @@ import {
   wasteOf,
 } from '../plan/surfaces.js';
 import { PRODUCTS } from '../plan/products.js';
+import { drawing } from '../plan/plan2d.js';
+import { paperMm, sizeMm, toSvg } from './plan2d.js';
 import { download } from './download.js';
 import { showToast } from './toast.js';
 
@@ -58,6 +60,7 @@ const TABS = [
     cols: SURFACE_COLUMNS,
     csvRows: (r) => surfaceCsvRows(r, wasteOf(plan)),
   },
+  { id: 'plan2d', label: '2D plan', file: 'palace1-plan.svg', view: true },
 ];
 const $ = (id) => document.getElementById(id),
   tabOf = (id) => TABS.find((t) => t.id === id) || TABS[0],
@@ -70,23 +73,33 @@ const esc = (s) =>
 let root,
   pageStyle,
   toBuyOnly = false,
-  tab = TABS[0].id;
+  tab = TABS[0].id,
+  planFur = true,
+  planDims = true;
 
 function mount() {
   root = document.createElement('aside');
   root.id = 'lsui';
   root.hidden = true;
   root.setAttribute('aria-label', 'Lists');
-  root.innerHTML = `<div class="ls-head"><b>Lists</b><span class="ls-sp"></span><button type="button" id="lsPrint" hidden>Print shopping list</button><button type="button" id="lsCsv">Download CSV</button><button type="button" id="lsClose" aria-label="Close Lists" title="Close (Esc)">✕</button><div class="seg" id="lsTabs" role="group" aria-label="List">${TABS.map((t) => `<button type="button" data-tab="${t.id}" aria-pressed="false">${t.label}</button>`).join('')}</div></div><div class="ls-scroll"><div id="lsSum" hidden></div><table id="lsTable"></table></div>`;
+  root.innerHTML = `<div class="ls-head"><b>Lists</b><span class="ls-sp"></span><button type="button" id="lsPrint" hidden>Print shopping list</button><button type="button" id="lsCsv">Download CSV</button><button type="button" id="lsClose" aria-label="Close Lists" title="Close (Esc)">✕</button><div class="seg" id="lsTabs" role="group" aria-label="List">${TABS.map((t) => `<button type="button" data-tab="${t.id}" aria-pressed="false">${t.label}</button>`).join('')}</div></div><div class="ls-scroll"><div id="lsSum" hidden></div><table id="lsTable"></table><div id="lsPlan" hidden></div></div>`;
   document.body.append(root);
   $('lsTabs').onclick = (ev) => {
     const b = ev.target.closest('button');
     if (b) setTab(b.dataset.tab);
   };
-  $('lsCsv').onclick = () => download(tabOf(tab).file, csv(tab), 'text/csv;charset=utf-8');
+  $('lsCsv').onclick = () =>
+    tabOf(tab).view
+      ? download(tabOf(tab).file, planSvg(), 'image/svg+xml')
+      : download(tabOf(tab).file, csv(tab), 'text/csv;charset=utf-8');
   $('lsPrint').onclick = () => print();
   $('lsSum').onchange = (ev) => {
     if (ev.target.id === 'lsWaste') return wasteEdit(ev.target);
+    if (ev.target.id === 'lsFur' || ev.target.id === 'lsDims') {
+      planFur = $('lsFur').checked;
+      planDims = $('lsDims').checked;
+      return planDraw();
+    }
     if (ev.target.id !== 'lsToBuy') return;
     toBuyOnly = ev.target.checked;
     refresh();
@@ -269,6 +282,26 @@ function wasteEdit(el) {
   el.value = wasteOf(plan);
   surfaceTotals();
 }
+/* ---------- 2D plan tab ---------- */
+const planDrawing = () => drawing(plan, { furniture: planFur, dims: planDims }),
+  planSvg = () => {
+    const dr = planDrawing();
+    return `<?xml version="1.0" encoding="UTF-8"?>\n${new XMLSerializer().serializeToString(sizeMm(toSvg(dr), dr))}`;
+  };
+function planDraw() {
+  $('lsSum').innerHTML =
+    `<div class="ls-miss"><span>A3 landscape, scale 1:50, dimensions in metres</span><label><input type="checkbox" id="lsFur"${planFur ? ' checked' : ''}> Furniture</label><label><input type="checkbox" id="lsDims"${planDims ? ' checked' : ''}> Dimensions</label></div>`;
+  $('lsPlan').replaceChildren(toSvg(planDrawing()));
+}
+// the plan SVG at 1:50 with a title block (bottom right) and a 1 m scale bar
+function planPrintHtml() {
+  const dr = planDrawing(),
+    [w, h] = paperMm(dr),
+    date = new Date().toISOString().slice(0, 10),
+    holder = document.createElement('div');
+  holder.append(sizeMm(toSvg(dr), dr));
+  return `<section class="lsp-plan"><div class="lsp-svg" style="width:${w}mm;height:${h}mm">${holder.innerHTML}</div><div class="lsp-title"><b>${esc(plan.meta.name || 'Palace 1')} · floor plan</b><span>Scale 1:50 · A3</span><span>${date}</span><span>Dimensions in metres</span><i class="lsp-bar" title="1 m"></i><span class="lsp-1m">0 — 1 m</span></div></section>`;
+}
 // A4 portrait shopping list: rooms as sections, tick box, totals (shows the current filter)
 function printHtml() {
   const rs = rows('budget').filter(shown),
@@ -291,21 +324,28 @@ function printHtml() {
     )}<p class="lsp-tot"><b>${toBuyOnly ? 'To buy' : 'Total'} ${gel(t.total)}</b> · bought ${gel(t.bought)} · to buy ${gel(t.toBuy)}${t.missing ? ` · ${t.missing} without a price` : ''}</p></section>`;
 }
 function print() {
+  const isPlan = tabOf(tab).view;
   let box = $('lsprint');
   if (!box) {
     box = Object.assign(document.createElement('div'), { id: 'lsprint' });
     document.body.append(box);
   }
-  box.innerHTML = printHtml();
+  box.innerHTML = isPlan ? planPrintHtml() : printHtml();
   document.body.classList.add('ls-printing');
-  (pageStyle ||= Object.assign(document.createElement('style'), {
-    textContent: '@page{size:A4 portrait;margin:12mm}',
-  })).isConnected || document.head.append(pageStyle);
+  document.body.classList.toggle('ls-plan', isPlan);
+  pageStyle?.remove();
+  pageStyle = Object.assign(document.createElement('style'), {
+    textContent: isPlan
+      ? '@page{size:A3 landscape;margin:10mm}'
+      : '@page{size:A4 portrait;margin:12mm}',
+  });
+  document.head.append(pageStyle);
   window.print();
 }
 function printDone() {
-  document.body.classList.remove('ls-printing');
+  document.body.classList.remove('ls-printing', 'ls-plan');
   pageStyle?.remove();
+  pageStyle = null;
   const b = $('lsprint');
   if (b) b.innerHTML = '';
 }
@@ -314,11 +354,16 @@ function drawNow() {
   const cols = COLUMNS[tab],
     tbl = $('lsTable');
   const isBudget = tab === 'budget',
-    isSurf = tab === 'surfaces';
-  $('lsSum').hidden = !(isBudget || isSurf);
-  $('lsPrint').hidden = !isBudget;
-  if (isBudget || isSurf) {
-    isBudget ? budgetDraw() : surfacesDraw();
+    isSurf = tab === 'surfaces',
+    isPlan = tab === 'plan2d';
+  $('lsSum').hidden = !(isBudget || isSurf || isPlan);
+  $('lsPrint').hidden = !(isBudget || isPlan);
+  $('lsPrint').textContent = isPlan ? 'Print / save PDF (A3, 1:50)' : 'Print shopping list';
+  $('lsCsv').textContent = isPlan ? 'Download SVG' : 'Download CSV';
+  $('lsPlan').hidden = !isPlan;
+  tbl.hidden = isPlan;
+  if (isBudget || isSurf || isPlan) {
+    isPlan ? planDraw() : isBudget ? budgetDraw() : surfacesDraw();
     for (const b of root.querySelectorAll('[data-tab]'))
       b.setAttribute('aria-pressed', String(b.dataset.tab === tab));
     return;

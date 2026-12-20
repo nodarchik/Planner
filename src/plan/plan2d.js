@@ -304,6 +304,38 @@ export function drawing(plan, opts = {}) {
   }
   const avoid = () => [...placed.map((b) => [b, 4]), ...fur.map((b) => [b, 1])];
 
+  if (dims) {
+    // one horizontal and one vertical clear dimension per room (bbox of its polygon), kept off the name and other dimensions
+    for (const r of plan.rooms) {
+      if (r.outdoor) continue;
+      const [x1, y1, x2, y2] = bbox(r.poly);
+      for (const horiz of [true, false]) {
+        const lo = horiz ? y1 : x1,
+          hi = horiz ? y2 : x2,
+          best = { sc: -1e9, d: null };
+        for (let c = lo + 0.5; c <= hi - 0.5 + EPS; c += 0.1) {
+          const a = horiz ? [x1, c] : [c, y1],
+            b = horiz ? [x2, c] : [c, y2],
+            d = mkDim(a, b, 0),
+            box = dimBox(d),
+            mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2],
+            ok = [a, b, mid].every((q) => pointInPoly(r.poly, q[0], q[1]));
+          const sc =
+            -(ok ? 0 : 50) -
+            [...avoid()].reduce((t, [q, k]) => t + ovl(q, box) * k, 0) * 1000 -
+            Math.abs(c - (lo + 0.5)) * 0.01;
+          if (sc > best.sc) {
+            best.sc = sc;
+            best.d = d;
+          }
+        }
+        if (best.d) {
+          L.DIMS.push(best.d);
+          placed.push(dimBox(best.d));
+        }
+      }
+    }
+  }
   // room names with areas
   for (const r of plan.rooms) {
     const nm = r.name || r.id,
@@ -344,36 +376,6 @@ export function drawing(plan, opts = {}) {
   }
 
   if (dims) {
-    // one horizontal and one vertical clear dimension per room (bbox of its polygon), kept off the name and other dimensions
-    for (const r of plan.rooms) {
-      if (r.outdoor) continue;
-      const [x1, y1, x2, y2] = bbox(r.poly);
-      for (const horiz of [true, false]) {
-        const lo = horiz ? y1 : x1,
-          hi = horiz ? y2 : x2,
-          best = { sc: -1e9, d: null };
-        for (let c = lo + 0.5; c <= hi - 0.5 + EPS; c += 0.1) {
-          const a = horiz ? [x1, c] : [c, y1],
-            b = horiz ? [x2, c] : [c, y2],
-            d = mkDim(a, b, 0),
-            box = dimBox(d),
-            mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2],
-            ok = [a, b, mid].every((q) => pointInPoly(r.poly, q[0], q[1]));
-          const sc =
-            -(ok ? 0 : 50) -
-            [...avoid()].reduce((t, [q, k]) => t + ovl(q, box) * k, 0) * 1000 -
-            Math.abs(c - (lo + 0.5)) * 0.01;
-          if (sc > best.sc) {
-            best.sc = sc;
-            best.d = d;
-          }
-        }
-        if (best.d) {
-          L.DIMS.push(best.d);
-          placed.push(dimBox(best.d));
-        }
-      }
-    }
     // overall dimensions on the north and west sides: interior, then with the balconies
     const ind = plan.rooms.filter((r) => !r.outdoor).map((r) => bbox(r.poly)),
       all = plan.rooms.map((r) => bbox(r.poly)),
@@ -390,7 +392,8 @@ export function drawing(plan, opts = {}) {
     L.DIMS.push(mkDim([I[0], I[1]], [I[2], I[1]], top - I[1] - 0.6));
     L.DIMS.push(mkDim([A[0], A[1]], [A[2], A[1]], top - A[1] - 1.2));
     L.DIMS.push(mkDim([I[0], I[1]], [I[0], I[3]], left - I[0] - 0.6));
-    L.DIMS.push(mkDim([A[0], A[1]], [A[0], A[3]], left - A[0] - 1.2));
+    if (Math.abs(A[3] - A[1] - (I[3] - I[1])) > 0.005)
+      L.DIMS.push(mkDim([A[0], A[1]], [A[0], A[3]], left - A[0] - 1.2));
   }
 
   const [x0, y0, x1, y1] = coreExtent(plan);
