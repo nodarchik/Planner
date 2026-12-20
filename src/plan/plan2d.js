@@ -155,7 +155,7 @@ const lineBox = (d) => {
 };
 
 // candidate text spots of a dimension, best first: { box, text:{at,rot,anchor}, leader? }
-function dimCands(d) {
+function dimCands(d, pref = -1) {
   const horiz = Math.abs(d.a[1] - d.b[1]) < EPS,
     h = DIM_H,
     w = textW(d.label, h),
@@ -175,6 +175,7 @@ function dimCands(d) {
       bh = horiz ? dv : du,
       rot = horiz === across ? -90 : 0;
     const c = {
+      side: Math.sign(cv),
       box: [cx - bw / 2, cy - bh / 2, cx + bw / 2, cy + bh / 2],
       text: textPrim(d.label, h, cx, cy, rot),
     };
@@ -195,8 +196,8 @@ function dimCands(d) {
     }
     out.push(c);
   };
-  const sides = [-1, 1]; // toward the measured points, away from them
-  if (w + 0.04 <= L) for (const s of sides) make(mid, s * (gap + h / 2), w, h, false);
+  const sides = [pref, -pref]; // the chain's usual side first
+  if (w + 0.005 <= L) for (const s of sides) make(mid, s * (gap + h / 2), w, h, false);
   if (h + 0.02 <= L) for (const s of sides) make(mid, s * (gap + w / 2), h, w, true);
   for (const s of sides)
     for (const sh of [1, -1])
@@ -534,20 +535,26 @@ export function drawing(plan, opts = {}) {
   const chainList = dims ? chains(plan, solids) : [];
   for (const c of chainList) for (const d of c.dims) lines.push(lineBox(d));
   // put a dimension's text at the first candidate that touches no text box and no wall
-  const putText = (d, must) => {
-    const cands = dimCands(d);
+  let lastSide = -1;
+  const putText = (d, must, pref) => {
+    const cands = dimCands(d, pref);
     let best = cands[0],
-      bs = Infinity;
+      bs = Infinity,
+      bh = Infinity;
     for (const c of cands) {
-      const s = hit(c.box, 0.01) + (c.leader ? 0.0001 : 0);
-      if (s < bs) {
-        bs = s;
+      // a hit on a text or wall counts fully, a door swing only a little
+      const hd = hit(c.box, 0.01),
+        sc = hd + swings.reduce((t, x) => t + ovl(x, c.box), 0) * 0.5 + (c.leader ? 0.0001 : 0);
+      if (sc < bs) {
+        bs = sc;
+        bh = hd;
         best = c;
       }
-      if (s === 0 || s < 1e-9) break;
+      if (sc < 1e-9) break;
     }
-    if (must && bs > 1e-9) return false;
+    if (must && bh > 1e-9) return false;
     d.text = best.text;
+    lastSide = best.side;
     texts.push(best.box);
     L.DIMS.push(d);
     if (best.leader) L.DIMS.push(best.leader);
@@ -590,55 +597,83 @@ export function drawing(plan, opts = {}) {
   }
 
   if (dims) {
-    // clear dimensions: true chords of the room polygon, wall face to wall face, through its main rectangle
+    // clear dimensions: true chords of the polygon (wall face to wall face, crossing nothing). Primary = the longest size that holds over most of the main rectangle; secondary = the size with the longest other run
+    const parallel = (x, horiz) => x[2] - x[0] > x[3] - x[1] === horiz;
     for (const r of plan.rooms) {
       if (r.outdoor) continue;
-      const parts = rects(r.poly),
-        chordsOf = (rc, horiz, exact) => {
-          const lo = horiz ? rc[1] : rc[0],
-            hi = horiz ? rc[3] : rc[2],
-            want = horiz ? rc[2] - rc[0] : rc[3] - rc[1],
-            mid = horiz ? (rc[0] + rc[2]) / 2 : (rc[1] + rc[3]) / 2,
-            out2 = [];
-          for (let c = lo + 0.1; c <= hi - 0.1 + EPS; c += 0.05) {
-            const ch = chord(r.poly, horiz, c, mid);
-            if (!ch || (exact && Math.abs(ch[1] - ch[0] - want) > 0.002)) continue;
-            if (!chordClear(r.poly, solids, horiz, c, ch)) continue;
-            const d = horiz ? mkDim([ch[0], c], [ch[1], c], 0) : mkDim([c, ch[0]], [c, ch[1]], 0);
+      const rc = rects(r.poly)[0],
+        bb = bbox(r.poly);
+      for (const horiz of [true, false]) {
+        const lo = horiz ? bb[1] : bb[0],
+          hi = horiz ? bb[3] : bb[2],
+          mlo = horiz ? rc[1] : rc[0],
+          mhi = horiz ? rc[3] : rc[2],
+          mid = horiz ? (rc[0] + rc[2]) / 2 : (rc[1] + rc[3]) / 2,
+          vtx = r.poly.map((q) => q[horiz ? 1 : 0]),
+          sizes = new Map();
+        for (let c = lo + 0.05; c <= hi - 0.05 + EPS; c += 0.05) {
+          if (vtx.some((v) => Math.abs(v - c) < 0.03)) continue;
+          const ch = chord(r.poly, horiz, c, mid);
+          if (!ch || !chordClear(r.poly, solids, horiz, c, ch)) continue;
+          const key = Math.round((ch[1] - ch[0]) * 1000);
+          if (!sizes.has(key)) sizes.set(key, { len: ch[1] - ch[0], cs: [] });
+          sizes.get(key).cs.push({ c, ch });
+        }
+        const list = [...sizes.values()].map((z) => ({
+          ...z,
+          run: z.cs.length * 0.05,
+          inMain: z.cs.filter((q) => q.c >= mlo - EPS && q.c <= mhi + EPS).length * 0.05,
+        }));
+        const pool = list.filter((z) => z.inMain >= 0.4 * (mhi - mlo));
+        const prim = (
+          pool.length ? pool : list.sort((p, q) => q.inMain - p.inMain).slice(0, 1)
+        ).sort((p, q) => q.len - p.len)[0];
+        if (!prim) continue;
+        const sec = list
+          .filter((z) => z !== prim && Math.abs(z.len - prim.len) > 0.05 && z.run >= 0.3)
+          .sort((p, q) => q.run - p.run)[0];
+        // the position of a size that crosses the least furniture and keeps off texts, lines and swings
+        const pick = (z, inMain) => {
+          let top = null;
+          for (const { c, ch } of z.cs) {
+            if (inMain && (c < mlo - EPS || c > mhi + EPS)) continue;
+            const d = horiz ? mkDim([ch[0], c], [ch[1], c], 0) : mkDim([c, ch[0]], [c, ch[1]], 0),
+              box = lineBox(d);
             d.room = r.id;
             let cross = 0;
             for (const q of fur) {
               const [u0, u1, v0, v1] = horiz ? [q[0], q[2], q[1], q[3]] : [q[1], q[3], q[0], q[2]];
               if (c > v0 && c < v1) cross += Math.max(0, Math.min(ch[1], u1) - Math.max(ch[0], u0));
             }
-            const box = lineBox(d);
-            out2.push({
-              d,
-              sc:
-                cross +
-                texts.reduce((t, x) => t + (ovl(x, inflate(box, 0.05)) > 0 ? 20 : 0), 0) +
-                lines.reduce((t, x) => t + (ovl(x, inflate(box, 0.1)) > 0 ? 15 : 0), 0),
-            });
+            const sc =
+              cross +
+              (c - lo < 0.6 || hi - c < 0.6 ? 15 : 0) + // keep off the wall chains
+              texts.reduce((t, x) => t + (ovl(x, inflate(box, 0.05)) > 0 ? 20 : 0), 0) +
+              swings.reduce((t, x) => t + (ovl(x, box) > 0 ? 25 : 0), 0) +
+              lines.reduce(
+                (t, x) => t + (ovl(x, inflate(box, 0.45)) > 0 && parallel(x, horiz) ? 30 : 0),
+                0,
+              );
+            if (!top || sc < top.sc) top = { d, sc };
           }
-          return out2.sort((p, q) => p.sc - q.sc);
+          return top?.d;
         };
-      const done = [];
-      for (const horiz of [true, false]) {
-        const best = chordsOf(parts[0], horiz, true)[0];
-        if (!best) continue;
-        lines.push(lineBox(best.d));
-        putText(best.d);
-        done.push(best.d.label);
-      }
-      // a clearly separate second part (lobe, neck, niche) gets one chord along its long side, only when it fits
-      if (parts[1]) {
-        const rc = parts[1],
-          horiz = rc[2] - rc[0] >= rc[3] - rc[1],
-          best = chordsOf(rc, horiz, false).filter((o) => !done.includes(o.d.label))[0];
-        if (best && putText(best.d, true)) lines.push(lineBox(best.d));
+        const pd = pick(prim, true);
+        if (pd) {
+          lines.push(lineBox(pd));
+          putText(pd);
+        }
+        const sd = sec && pick(sec, false);
+        if (sd && putText(sd, true)) lines.push(lineBox(sd));
       }
     }
-    for (const c of chainList) for (const d of c.dims) putText(d);
+    for (const c of chainList) {
+      let pref;
+      for (const d of c.dims) {
+        putText(d, false, pref);
+        pref ??= lastSide;
+      }
+    }
 
     // overall dimensions: the building walls on the north and west, then with the balconies on the north
     const B = solids.reduce(

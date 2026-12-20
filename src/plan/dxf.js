@@ -14,12 +14,9 @@ const COLOR = {
   num = (v) => String(+v.toFixed(4)),
   norm = (a) => ((a % 360) + 360) % 360;
 // text for a group-code 1 line: no control characters, at most 250 chars, "%" and non-ASCII as \U+XXXX (characters above U+FFFF become "?")
+const CTRL = /[\x00-\x1f\x7f]/g; // eslint-disable-line no-control-regex
 const esc = (s) =>
-  [
-    ...String(s)
-      .replace(/[\x00-\x1f\x7f]/g, ' ')
-      .slice(0, 250),
-  ]
+  [...String(s).replace(CTRL, ' ').slice(0, 250)]
     .map((c) => {
       const k = c.codePointAt(0);
       if (k > 0xffff) return '?';

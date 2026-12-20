@@ -182,7 +182,10 @@ test('real plan: pinned clear dimensions', () => {
     of('corridor').find((p) => p.label === '1.60').a[1] > 2.39 &&
       of('corridor').find((p) => p.label === '1.60').a[1] < 3.81,
   );
-  has('office', '4.72', '2.24');
+  has('office', '4.72', '2.75', '2.24');
+  has('studio', '4.82', '4.52', '4.36');
+  has('hall', '3.80', '2.80', '2.75');
+  has('bed1', '4.85');
   has('bath', '2.42', '2.26');
   assert.ok(
     !of('bed1').some((p) => p.label === '4.85') ||
