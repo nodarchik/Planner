@@ -75,6 +75,13 @@ export function floorAreas(plan, room) {
       }
       out[key] = (out[key] || 0) + a;
     }
+  const gap = out[NO_FLOOR] || 0,
+    others = Object.entries(out).filter(([k]) => k !== NO_FLOOR);
+  if (gap && others.length && gap < 0.02 * Object.values(out).reduce((s, v) => s + v, 0)) {
+    const big = others.reduce((m, e) => (e[1] > m[1] ? e : m));
+    out[big[0]] += gap; // a sliver nothing covers joins the main finish
+    delete out[NO_FLOOR];
+  }
   const total = Object.values(out).reduce((s, v) => s + v, 0),
     k = total ? roomArea(room) / total : 1; // a stored area (balconies) wins over the polygon
   return Object.entries(out).map(([finish, a]) => ({ finish, m2: r4(a * k) }));

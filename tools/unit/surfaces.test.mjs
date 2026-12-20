@@ -96,6 +96,7 @@ test('floor finishes of every room add up to its area', () => {
       roomArea(r),
       r.id,
     );
+  assert.equal(rows.filter((x) => x.finish === 'uncovered').length, 0);
 });
 
 test('per-finish totals add up to the room rows; waste is read from meta.surfaces', () => {
