@@ -20,6 +20,7 @@ import {
 } from '../plan/surfaces.js';
 import { PRODUCTS } from '../plan/products.js';
 import { drawing } from '../plan/plan2d.js';
+import { toDxf } from '../plan/dxf.js';
 import { paperMm, sizeMm, toSvg } from './plan2d.js';
 import { download } from './download.js';
 import { showToast } from './toast.js';
@@ -82,7 +83,7 @@ function mount() {
   root.id = 'lsui';
   root.hidden = true;
   root.setAttribute('aria-label', 'Lists');
-  root.innerHTML = `<div class="ls-head"><b>Lists</b><span class="ls-sp"></span><button type="button" id="lsPrint" hidden>Print shopping list</button><button type="button" id="lsCsv">Download CSV</button><button type="button" id="lsClose" aria-label="Close Lists" title="Close (Esc)">✕</button><div class="seg" id="lsTabs" role="group" aria-label="List">${TABS.map((t) => `<button type="button" data-tab="${t.id}" aria-pressed="false">${t.label}</button>`).join('')}</div></div><div class="ls-scroll"><div id="lsSum" hidden></div><table id="lsTable"></table><div id="lsPlan" hidden></div></div>`;
+  root.innerHTML = `<div class="ls-head"><b>Lists</b><span class="ls-sp"></span><button type="button" id="lsPrint" hidden>Print shopping list</button><button type="button" id="lsCsv">Download CSV</button><button type="button" id="lsDxf" hidden>Download DXF</button><button type="button" id="lsClose" aria-label="Close Lists" title="Close (Esc)">✕</button><div class="seg" id="lsTabs" role="group" aria-label="List">${TABS.map((t) => `<button type="button" data-tab="${t.id}" aria-pressed="false">${t.label}</button>`).join('')}</div></div><div class="ls-scroll"><div id="lsSum" hidden></div><table id="lsTable"></table><div id="lsPlan" hidden></div></div>`;
   document.body.append(root);
   $('lsTabs').onclick = (ev) => {
     const b = ev.target.closest('button');
@@ -92,6 +93,7 @@ function mount() {
     tabOf(tab).view
       ? download(tabOf(tab).file, planSvg(), 'image/svg+xml')
       : download(tabOf(tab).file, csv(tab), 'text/csv;charset=utf-8');
+  $('lsDxf').onclick = () => download('palace1-plan.dxf', toDxf(planDrawing()), 'application/dxf');
   $('lsPrint').onclick = () => print();
   $('lsSum').onchange = (ev) => {
     if (ev.target.id === 'lsWaste') return wasteEdit(ev.target);
@@ -359,6 +361,7 @@ function drawNow() {
   $('lsSum').hidden = !(isBudget || isSurf || isPlan);
   $('lsPrint').hidden = !(isBudget || isPlan);
   $('lsPrint').textContent = isPlan ? 'Print / save PDF (A3, 1:50)' : 'Print shopping list';
+  $('lsDxf').hidden = !isPlan;
   $('lsCsv').textContent = isPlan ? 'Download SVG' : 'Download CSV';
   $('lsPlan').hidden = !isPlan;
   tbl.hidden = isPlan;

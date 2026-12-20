@@ -163,6 +163,15 @@ async def main():
         async with pg.expect_download() as d: await pg.click('#lsCsv')
         dl = await d.value; txt = open(await dl.path(), encoding='utf-8').read()
         check('2D plan: Download SVG name and content', dl.suggested_filename == 'palace1-plan.svg' and txt.startswith('<?xml') and 'mm"' in txt[:400] and txt.count('data-layer') == 7, (dl.suggested_filename, txt[:120]))
+        async def dxf(): 
+            async with pg.expect_download() as d2: await pg.click('#lsDxf')
+            dd = await d2.value; return dd.suggested_filename, open(await dd.path(), encoding='utf-8').read()
+        nm, dx = await dxf()
+        layer_n = lambda t, L: t.count(f'\n8\n{L}\n')
+        check('2D plan: Download DXF name and content', nm == 'palace1-plan.dxf' and dx.startswith('0\nSECTION') and 'LWPOLYLINE' in dx and dx.rstrip().endswith('EOF') and layer_n(dx, 'DIMS') > 0, (nm, dx[:20]))
+        await pg.uncheck('#lsDims'); _, dx2 = await dxf()
+        check('2D plan: DXF without Dimensions has no DIMS entities', layer_n(dx2, 'DIMS') == 0 and layer_n(dx2, 'WALLS') > 0, layer_n(dx2, 'DIMS'))
+        await pg.check('#lsDims')
         # exclusion both ways
         async def on(): return await ev('__lists.on')
         await ev('__lists.open()'); await ev("document.getElementById('walk').click()"); check('Walk switches Lists off', not await ev('__lists.on') and await ev('__walk.on'))
