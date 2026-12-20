@@ -61,7 +61,7 @@ function mount() {
   root.id = 'lsui';
   root.hidden = true;
   root.setAttribute('aria-label', 'Lists');
-  root.innerHTML = `<div class="ls-head"><b>Lists</b><div class="seg" id="lsTabs" role="group" aria-label="List">${TABS.map((t) => `<button type="button" data-tab="${t.id}" aria-pressed="false">${t.label}</button>`).join('')}</div><span class="ls-sp"></span><button type="button" id="lsPrint" hidden>Print shopping list</button><button type="button" id="lsCsv">Download CSV</button><button type="button" id="lsClose" aria-label="Close Lists" title="Close (Esc)">✕</button></div><div class="ls-scroll"><div id="lsSum" hidden></div><table id="lsTable"></table></div>`;
+  root.innerHTML = `<div class="ls-head"><b>Lists</b><span class="ls-sp"></span><button type="button" id="lsPrint" hidden>Print shopping list</button><button type="button" id="lsCsv">Download CSV</button><button type="button" id="lsClose" aria-label="Close Lists" title="Close (Esc)">✕</button><div class="seg" id="lsTabs" role="group" aria-label="List">${TABS.map((t) => `<button type="button" data-tab="${t.id}" aria-pressed="false">${t.label}</button>`).join('')}</div></div><div class="ls-scroll"><div id="lsSum" hidden></div><table id="lsTable"></table></div>`;
   document.body.append(root);
   $('lsTabs').onclick = (ev) => {
     const b = ev.target.closest('button');
@@ -80,7 +80,9 @@ function mount() {
   addEventListener('keydown', (ev) => {
     if (state.lists && ev.key === 'Escape') {
       ev.preventDefault();
-      close();
+      // Esc in a field commits it (blur fires change); the next Esc closes
+      if (ev.target.closest?.('#lsui input')) ev.target.blur();
+      else close();
     }
   });
 }
@@ -97,6 +99,9 @@ const gel = (v) => `${money(v)} GEL`,
 function budgetDraw() {
   const rs = rows('budget'),
     groups = [];
+  $('lsSum').innerHTML =
+    '<div class="ls-tot"><span>Total <b id="lsTotal"></b></span><span>Bought <b id="lsBought"></b></span><span>To buy <b id="lsToBuyAmt"></b></span></div><div class="ls-miss"><span id="lsMissing"></span><label><input type="checkbox" id="lsToBuy"> To buy only</label></div>';
+  $('lsToBuy').checked = toBuyOnly;
   for (const r of rs) {
     if (groups.at(-1)?.room !== r.room) groups.push({ room: r.room, rows: [] });
     groups.at(-1).rows.push(r);
@@ -120,8 +125,12 @@ function refresh() {
   const rs = rows('budget'),
     t = budgetTotals(rs),
     by = new Map(rs.map((r) => [r.id, r]));
-  $('lsSum').innerHTML =
-    `<div class="ls-tot"><span>Total <b id="lsTotal">${gel(t.total)}</b></span><span>Bought <b id="lsBought">${gel(t.bought)}</b></span><span>To buy <b id="lsToBuyAmt">${gel(t.toBuy)}</b></span></div><div class="ls-miss"><span id="lsMissing">${t.missing ? `${t.missing} item${t.missing > 1 ? 's' : ''} without a price` : 'All items have a price'}</span><label><input type="checkbox" id="lsToBuy"${toBuyOnly ? ' checked' : ''}> To buy only</label></div>`;
+  $('lsTotal').textContent = gel(t.total);
+  $('lsBought').textContent = gel(t.bought);
+  $('lsToBuyAmt').textContent = gel(t.toBuy);
+  $('lsMissing').textContent = t.missing
+    ? `${t.missing} item${t.missing > 1 ? 's' : ''} without a price`
+    : 'All items have a price';
   for (const tr of $('lsTable').querySelectorAll('tr[data-id]')) {
     const r = by.get(tr.dataset.id);
     if (!r) continue;
@@ -143,15 +152,30 @@ function budgetEdit(el) {
     it = plan.items.find((i) => i.id === id),
     f = el.dataset.f;
   if (!it || !f) return;
+  let old = {
+      price: it.price,
+      qty: it.qty > 1 ? it.qty : undefined,
+      bought: it.bought || undefined,
+    }[f],
+    show = () => {
+      if (f === 'bought') el.checked = !!old;
+      else el.value = old ?? (f === 'qty' ? 1 : '');
+    };
   let v;
   if (f === 'bought') v = el.checked || undefined;
   else if (f === 'qty') {
     const n = Math.round(parseFloat(el.value));
+    if (el.validity.badInput || !(n >= 1)) return show(); // invalid or empty: keep the old quantity
     v = n > 1 ? n : undefined;
-  } else {
+  } else if (el.validity.badInput)
+    return show(); // text, "1 200": keep the old price
+  else if (el.value.trim() === '') v = undefined;
+  else {
     const n = parseFloat(el.value);
-    v = Number.isFinite(n) && n >= 0 ? n : undefined;
+    if (!(n >= 0)) return show();
+    v = n;
   }
+  if (v === old) return show();
   edit(
     () => {
       if (v === undefined) delete it[f];
@@ -159,8 +183,8 @@ function budgetEdit(el) {
     },
     { none: true },
   );
-  if (f === 'price' && v === undefined) el.value = '';
-  if (f === 'qty') el.value = v ?? 1;
+  old = v;
+  show();
   refresh();
 }
 // A4 portrait shopping list: rooms as sections, tick box, totals (shows the current filter)
@@ -182,7 +206,7 @@ function printHtml() {
     })
     .join(
       '',
-    )}<p class="lsp-tot"><b>Total ${gel(t.total)}</b> · bought ${gel(t.bought)} · to buy ${gel(t.toBuy)}${t.missing ? ` · ${t.missing} without a price` : ''}</p></section>`;
+    )}<p class="lsp-tot"><b>${toBuyOnly ? 'To buy' : 'Total'} ${gel(t.total)}</b> · bought ${gel(t.bought)} · to buy ${gel(t.toBuy)}${t.missing ? ` · ${t.missing} without a price` : ''}</p></section>`;
 }
 function print() {
   let box = $('lsprint');

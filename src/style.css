@@ -2643,7 +2643,13 @@ g.wr-hooks {
   font: 700 0.875rem var(--f-display);
   margin-right: 4px;
 }
+.ls-head .seg {
+  flex: 1 0 100%;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
 .ls-head .seg button {
+  flex: none;
   color: var(--fg);
   min-height: 32px;
 }
