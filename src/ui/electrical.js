@@ -1,11 +1,11 @@
 // Electrical plan: editable 2D SVG drawing of sockets, switches and lights (all edits via edit()); printable A3 1:50; see docs/electrical.md.
 import { state } from '../scene.js';
 import { plan } from '../plan/plan.js';
-import { bbox, openingsOf, planGeom, pointInPoly, wallAxis, wallRect } from '../plan/geom.js';
+import { bbox, planGeom, pointInPoly } from '../plan/geom.js';
 import { footprints } from '../plan/footprints.js';
+import { coreExtent, wallGeom } from '../plan/plan2d.js';
 import {
   LIGHT_SYMS,
-  NORMAL,
   attach,
   SOCKET_KINDS,
   clearOfOpenings,
@@ -119,60 +119,21 @@ const current = () => {
 
 /* ---------- the drawing ---------- */
 function extent() {
-  const b = [1e9, 1e9, -1e9, -1e9],
-    add = (x1, y1, x2, y2) => {
-      b[0] = Math.min(b[0], x1);
-      b[1] = Math.min(b[1], y1);
-      b[2] = Math.max(b[2], x2);
-      b[3] = Math.max(b[3], y2);
-    };
-  plan.rooms.forEach((r) => add(...bbox(r.poly)));
-  plan.walls.forEach((w) => add(...wallRect(w)));
-  plan.balconies.forEach((q) =>
-    add(Math.min(q.inner, q.outer), q.from, Math.max(q.inner, q.outer), q.to),
-  );
-  return [f(b[0] - 0.3), f(b[1] - 0.3), f(b[2] - b[0] + 0.6), f(b[3] - b[1] + 0.6)];
+  const [x0, y0, x1, y1] = coreExtent(plan);
+  return [x0, y0, f(x1 - x0), f(y1 - y0)];
 }
 function wallSvg(w, rects) {
-  const [x1, y1, x2, y2] = wallRect(w),
-    ax = wallAxis(w),
-    s = ax === 'x' ? x1 : y1,
-    e = ax === 'x' ? x2 : y2,
-    ops = openingsOf(w).sort((p, q) => p.a - q.a);
-  let c = s,
-    out = '';
-  const piece = (a, b) => {
-    if (b - a > 1e-6) rects.push(ax === 'x' ? [a, y1, b, y2] : [x1, a, x2, b]);
-  };
-  for (const o of ops) {
-    piece(c, o.a);
-    c = Math.max(c, o.b);
-  }
-  piece(c, e);
+  const g = wallGeom(w);
+  rects.push(...g.pieces);
   const line = (a, b, k, cls = 'w1') =>
-      `<path class="${cls}" d="M${ax === 'x' ? `${a},${k}L${b},${k}` : `${k},${a}L${k},${b}`}"/>`,
-    th = ax === 'x' ? y2 - y1 : x2 - x1,
-    k0 = ax === 'x' ? y1 : x1;
-  for (const o of ops) {
-    if (o.type === 'window')
-      out += [1 / 3, 2 / 3].map((q) => line(o.a, o.b, f(k0 + th * q))).join('');
-    else if (o.type === 'balconyDoor')
-      out += [0.25, 0.5, 0.75].map((q) => line(o.a, o.b, f(k0 + th * q))).join('');
-    else if (o.type === 'arch')
-      out += [0, 1].map((q) => line(o.a, o.b, f(k0 + th * q), 'w1 dash')).join('');
-    else if (o.leaf) {
-      const lf = o.leaf,
-        n = NORMAL[lf.swing],
-        hv = lf.hinge === 'start' ? o.a : o.b,
-        dir = lf.hinge === 'start' ? 1 : -1,
-        face = lf.swing === 'N' ? y1 : lf.swing === 'S' ? y2 : lf.swing === 'W' ? x1 : x2;
-      const H = ax === 'x' ? [hv, face] : [face, hv],
-        tip = [H[0] + n[0] * o.w, H[1] + n[1] * o.w],
-        cl = ax === 'x' ? [hv + dir * o.w, face] : [face, hv + dir * o.w],
-        tv = ax === 'x' ? [dir, 0] : [0, dir],
-        sw = n[0] * tv[1] - n[1] * tv[0] > 0 ? 1 : 0;
-      out += `<path class="w1" d="M${H}L${tip}"/><path class="w1 arc" d="M${tip}A${o.w},${o.w} 0 0 ${sw} ${cl}"/>`;
-    }
+    `<path class="${cls}" d="M${g.ax === 'x' ? `${a},${k}L${b},${k}` : `${k},${a}L${k},${b}`}"/>`;
+  let out = '';
+  for (const m of g.marks) {
+    if (m.leaf) {
+      const { H, tip, cl, sw } = m.leaf,
+        w = m.o.w;
+      out += `<path class="w1" d="M${H}L${tip}"/><path class="w1 arc" d="M${tip}A${w},${w} 0 0 ${sw} ${cl}"/>`;
+    } else out += m.ks.map((k) => line(m.o.a, m.o.b, k, m.dash ? 'w1 dash' : 'w1')).join('');
   }
   return out;
 }
