@@ -1,7 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { finishTotals, roomArea, roomSurfaces, wasteOf } from '../../src/plan/surfaces.js';
+import {
+  finishName,
+  floorAreas,
+  finishTotals,
+  roomArea,
+  roomSurfaces,
+  wasteOf,
+} from '../../src/plan/surfaces.js';
+import { area } from '../../src/plan/geom.js';
 import { roomRuns } from '../../src/plan/runs.js';
 import { realPlan } from './fixtures.mjs';
 
@@ -75,9 +83,7 @@ test('synthetic 4 x 3 room with a door and a window', () => {
 
 test('real Bathroom walls: groove panels come off the cream tile', () => {
   const rows = roomSurfaces(realPlan()).filter((r) => r.id === 'bath');
-  // edges 0.32 + 0.31 + 1.37 + 0.52 + 0.73 + 2.78 + 2.42 + 2.57 = 11.02; gross 11.02 * 2.8 = 30.856
-  // door 0.80 * 2.10 = 1.68 -> 29.176
-  // panels: east wall 2.26 * 2.8 = 6.328; recess back 0.73 * 0.3 = 0.219; recess sides 2 * 0.52 * 0.3 = 0.312; north-west 0.32 * 2.8 = 0.896 -> 7.755
+  // edges 11.02 m * 2.8 minus the door 0.80 * 2.10; panels: east wall, recess back and sides, north-west
   const panels = 2.26 * 2.8 + 0.73 * 0.3 + 2 * 0.52 * 0.3 + 0.32 * 2.8;
   close(get(rows, 'Walls', 'oregonGroove'), panels);
   close(get(rows, 'Walls', 'oregonCream'), 11.02 * 2.8 - 0.8 * 2.1 - panels);
@@ -87,7 +93,9 @@ test('real Bathroom walls: groove panels come off the cream tile', () => {
 test('floor finishes of every room add up to its area', () => {
   const plan = realPlan(),
     rows = roomSurfaces(plan);
-  for (const r of plan.rooms)
+  for (const r of plan.rooms) {
+    const cov = floorAreas(plan, r).covered;
+    assert.ok(Math.abs(cov - area(r.poly)) <= 0.02 * area(r.poly), `${r.id} covered ${cov}`);
     close(
       get(
         rows.filter((x) => x.id === r.id),
@@ -96,6 +104,7 @@ test('floor finishes of every room add up to its area', () => {
       roomArea(r),
       r.id,
     );
+  }
   assert.equal(rows.filter((x) => x.finish === 'uncovered').length, 0);
 });
 
@@ -121,4 +130,50 @@ test('roomRuns after the move gives the runs of the old shell.js code', () => {
     const now = roomRuns(plan, r).map((run) => ({ ...run, openings: undefined }));
     assert.deepEqual(JSON.parse(JSON.stringify(now)), snap[r.id], r.id);
   }
+});
+
+test('real Guest shower room values are pinned', () => {
+  const rows = roomSurfaces(realPlan()).filter((r) => r.id === 'wc');
+  close(get(rows, 'Walls', 'oregonGroove'), 6.132, 'groove');
+  close(get(rows, 'Walls', 'oregonCream'), 8.204, 'cream');
+  close(get(rows, 'Walls', 'wall'), 4.354, 'paint');
+});
+
+test('accent paint boxes are their own finish and come off the base paint', () => {
+  const rows = roomSurfaces(realPlan());
+  close(get(rows, 'Walls', 'wall:#b9ada0'), 8.26, 'bed2 accent');
+  close(get(rows, 'Walls', 'wall:#cfc6b9'), 7.84, 'office accent');
+  close(
+    get(
+      rows.filter((r) => r.id === 'bed2'),
+      'Walls',
+      'wall',
+    ),
+    35.061,
+    'bed2 base',
+  );
+  close(
+    get(
+      rows.filter((r) => r.id === 'hall'),
+      'Walls',
+      'wall:#d2c4b2',
+    ),
+    21.3745,
+    'hall wallColor',
+  );
+  assert.equal(finishName('wall:#b9ada0'), 'Wall paint #b9ada0');
+});
+
+test('real base wall totals', () => {
+  const rows = roomSurfaces(realPlan());
+  close(get(rows, 'Walls', 'wall'), 192.6085, 'paint');
+  close(get(rows, 'Walls', 'oregonCream'), 29.625, 'cream');
+  close(get(rows, 'Walls', 'oregonGroove'), 13.887, 'groove');
+});
+
+test('a balcony door comes off the wall at 2.4 m', () => {
+  const a = box(),
+    b = box();
+  b.walls[1].openings.push({ type: 'balconyDoor', at: 2.5, w: 0.8 });
+  close(get(roomSurfaces(a), 'Walls') - get(roomSurfaces(b), 'Walls'), 0.8 * 2.4);
 });

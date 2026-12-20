@@ -9,7 +9,10 @@ export const WALL = 'wall',
 // tile size in m (w, h) of the tile materials; boxes are not computed (pack size unknown)
 export const TILE = { marfil: [0.6, 1.2], oregonCream: [0.6, 1.2], oregonGroove: [0.6, 1.2] };
 const NAMES = { [WALL]: 'Wall paint', [CEILING]: 'Ceiling paint', [NO_FLOOR]: 'No floor rect' };
-export const finishName = (k) => NAMES[k] || k;
+// base or accent paint: one finish per colour ("wall:#rrggbb"), plain "wall" without a colour
+export const paint = (c) => (c ? `${WALL}:${c.toLowerCase()}` : WALL);
+export const finishName = (k) =>
+  NAMES[k] || (k.startsWith(`${WALL}:`) ? `Wall paint ${k.slice(WALL.length + 1)}` : k);
 export const wasteOf = (plan) => {
   const w = plan.meta?.surfaces?.waste;
   return typeof w === 'number' && Number.isFinite(w) && w >= 0 ? w : DEFAULT_WASTE;
@@ -84,7 +87,10 @@ export function floorAreas(plan, room) {
   }
   const total = Object.values(out).reduce((s, v) => s + v, 0),
     k = total ? roomArea(room) / total : 1; // a stored area (balconies) wins over the polygon
-  return Object.entries(out).map(([finish, a]) => ({ finish, m2: r4(a * k) }));
+  return Object.assign(
+    Object.entries(out).map(([finish, a]) => ({ finish, m2: r4(a * k) })),
+    { covered: total }, // before scaling, for tests
+  );
 }
 
 // wall-backed runs of a room with overlapping runs of the same face merged: [{ axis, at, inSign, side, a, b, openings, gaps }]
@@ -119,7 +125,7 @@ const openH = (o) => (o.head ?? o.top ?? ARCH_TOP) - (o.sill ?? 0);
 // metres of an edge covered by an opening
 const overlap = (e, o) => Math.max(0, Math.min(e.b, o.b) - Math.max(e.a, o.a));
 
-// decor panels: thin tile boxes of `parts` items standing on a wall face of the room: [{ edge, finish, m2 }]
+// decor panels: thin tile boxes (or painted accent boxes of material `wall` with a colour) of `parts` items standing on a wall face of the room: [{ edge, finish, m2 }]
 export function panelsOf(plan, edges, H) {
   const tiles = new Set(Object.keys(TILE));
   for (const r of plan.rooms) {
@@ -130,7 +136,9 @@ export function panelsOf(plan, edges, H) {
   for (const it of plan.items)
     if (it.type === 'parts' && (it.rot || 0) % 90 === 0)
       for (const p of it.parts || []) {
-        if (!['box', 'rbox'].includes(p.shape) || !tiles.has(p.material) || p.rot) continue;
+        const accent = p.material === WALL && p.color;
+        if (!['box', 'rbox'].includes(p.shape) || !(tiles.has(p.material) || accent) || p.rot)
+          continue;
         const q = ((((it.rot || 0) / 90) % 4) + 4) % 4,
           [px, py] = p.pos,
           [lx, ly] = [
@@ -156,9 +164,14 @@ export function panelsOf(plan, edges, H) {
             near = e.inSign > 0 ? lo : hi,
             al = x ? cy : cx,
             len = x ? d : w;
-          if (t > PANEL_T || Math.abs(near - e.at) > 0.005 || (c - e.at) * e.inSign <= 0) continue;
+          if (
+            t > PANEL_T ||
+            Math.abs(near - e.at) > (accent ? 0.03 : 0.005) || // accents stand on the wall cladding
+            (c - e.at) * e.inSign <= 0
+          )
+            continue;
           if (al - len / 2 < e.a - 0.01 || al + len / 2 > e.b + 0.01) continue;
-          found.push({ edge: e, finish: p.material, m2: len * sh });
+          found.push({ edge: e, finish: accent ? paint(p.color) : p.material, m2: len * sh });
         }
       }
   return found;
@@ -179,7 +192,7 @@ export function roomSurfaces(plan) {
         (room.wallFinishBy?.[e.side] || room.wallFinish) &&
         !(room.wallFinishSkip || []).includes(e.side)
           ? room.wallFinishBy?.[e.side] || room.wallFinish
-          : WALL;
+          : paint(room.wallColor);
     for (const e of edges)
       add(
         baseOf(e),
