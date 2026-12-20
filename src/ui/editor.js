@@ -469,6 +469,7 @@ function setAt(o, p, v) {
   host[last] = v;
 }
 // budget keys every item can take: [key, empty value, field kind]
+const BUDGET_KEYS = new Set(['price', 'qty', 'shop', 'bought']);
 const BUDGET_FIELDS = [
   ['price', '', 'num'],
   ['qty', 1, 'num'],
@@ -544,7 +545,7 @@ function renderPanel() {
         setAt(obj, p, v);
         if (p[0] === 'rot') delete obj.lookAt;
       },
-      isItem ? { item: sel.id } : {},
+      isItem ? (BUDGET_KEYS.has(p[0]) ? { none: true } : { item: sel.id }) : {}, // budget keys change no geometry
     );
   const clearKey = (k) => edit(() => delete obj[k], { none: true });
   for (const f of list) {
@@ -586,7 +587,11 @@ function renderPanel() {
       mk('number', f.v, (i) => {
         const v = parseFloat(i.value);
         if (isItem && f.p[0] === 'price' && isNaN(v)) return clearKey('price');
-        if (!isNaN(v)) apply(f.p, f.p[0] === 'qty' ? Math.max(1, Math.round(v)) : v);
+        if (isItem && f.p[0] === 'price' && v < 0) return void (i.value = f.v);
+        if (isNaN(v)) return;
+        const n = f.p[0] === 'qty' ? Math.max(1, Math.round(v)) : v;
+        if (isItem && BUDGET_KEYS.has(f.p[0])) i.value = n;
+        apply(f.p, n);
       });
     else if (f.kind === 'nums') {
       const w = document.createElement('span');
@@ -613,7 +618,8 @@ function renderPanel() {
       const i = document.createElement('input');
       i.type = 'checkbox';
       i.checked = f.v;
-      i.onchange = () => apply(f.p, i.checked);
+      i.onchange = () =>
+        isItem && f.p[0] === 'bought' && !i.checked ? clearKey('bought') : apply(f.p, i.checked);
       row.appendChild(i);
     } else if (f.kind === 'wall' || f.kind === 'enum') {
       const s = document.createElement('select');
