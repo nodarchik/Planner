@@ -97,8 +97,10 @@ export function electricalRows(plan, fixed = []) {
   return [...inv.rooms.map((r) => row(r.name, r)), row('Total', inv.total)];
 }
 
+// a text cell that starts like a formula gets a leading quote; numbers stay numbers, NaN / undefined are empty
 const field = (v) => {
-  const s = v == null ? '' : String(v);
+  let s = v == null || (typeof v === 'number' && !Number.isFinite(v)) ? '' : String(v);
+  if (typeof v !== 'number' && /^[=+\-@\t]/.test(s)) s = "'" + s;
   return /[",\r\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
 };
 // RFC 4180 text with a UTF-8 BOM (Excel); columns { key, title, m? }, m = metres with 2 decimals
