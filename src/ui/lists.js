@@ -12,6 +12,7 @@ import { COLUMNS, electricalRows, furnitureRows, toCsv, wardrobeRows } from '../
 import { BUDGET_COLUMNS, budgetCsvRows, budgetRows, budgetTotals, money } from '../plan/budget.js';
 import { PRODUCTS } from '../plan/products.js';
 import { download } from './download.js';
+import { showToast } from './toast.js';
 
 // name, label, file, rows(): add a tab by adding one line
 const TABS = [
@@ -203,7 +204,7 @@ function printDone() {
   if (b) b.innerHTML = '';
 }
 
-function draw() {
+function drawNow() {
   const cols = COLUMNS[tab],
     tbl = $('lsTable');
   const isBudget = tab === 'budget';
@@ -226,6 +227,14 @@ function draw() {
   for (const b of root.querySelectorAll('[data-tab]'))
     b.setAttribute('aria-pressed', String(b.dataset.tab === tab));
 }
+// build.js calls this bare: a bad transient plan must not abort buildAll
+function draw() {
+  try {
+    drawNow();
+  } catch (e) {
+    console.error(e);
+  }
+}
 function setTab(id) {
   tab = tabOf(id).id;
   if (state.lists) draw();
@@ -233,14 +242,23 @@ function setTab(id) {
 }
 export async function open() {
   if (state.lists) return;
+  try {
+    await ensureProducts();
+  } catch (e) {
+    console.error(e);
+    showToast('Could not load the Lists data. Check your connection and try again.', {
+      id: 'lazyfail',
+      ms: 5000,
+    });
+    return;
+  }
+  if (state.lists) return;
   state.leaveWalk?.();
   state.leaveElec?.();
   state.leaveWardrobe?.();
   if (state.photo) setPhoto(false);
   applyCut(false);
   setMove(false);
-  await ensureProducts();
-  if (state.lists) return;
   if (!root) mount();
   state.lists = true;
   state.leaveLists = close;
