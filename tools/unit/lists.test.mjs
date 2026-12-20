@@ -9,7 +9,6 @@ import {
 } from '../../src/plan/lists.js';
 import { partsList, sumRows } from '../../src/plan/wardrobe.js';
 import { bbox } from '../../src/plan/geom.js';
-import { itemRooms } from '../../src/plan/rooms.js';
 import { entities, inventory } from '../../src/plan/electrical.js';
 import { productLabel } from '../../src/plan/products.js';
 import { realPlan } from './fixtures.mjs';
@@ -37,13 +36,14 @@ test('furnitureRows: only labelled items and products, rooms mapped', () => {
     want,
   );
   assert.ok(rows.length > 5);
-  const rooms = itemRooms(plan);
+  const roomOf = (id) => rows.find((r) => r.id === id)?.room;
+  assert.equal(roomOf('bed-b2'), 'Kids room');
+  assert.equal(roomOf('vanity-bath'), 'Bathroom');
   for (const r of rows) assert.ok(r.room && r.room !== 'undefined', r.id);
   const names = new Set(plan.rooms.map((x) => x.name));
   assert.ok(rows.some((r) => names.has(r.room)));
   const sized = furnitureRows(plan, new Map([[rows[0].id, [1, 2, 3]]]))[0];
   assert.deepEqual([sized.w, sized.d, sized.h], [1, 2, 3]);
-  assert.ok(rooms.size > 0);
 });
 
 test('wardrobeRows: closet-b1 equals the summed parts list', () => {
@@ -71,6 +71,24 @@ test('electricalRows: total row is the sum of the rooms and matches inventory', 
       total[k],
       k,
     );
+  assert.equal(total.lm, 19200);
+  assert.equal(
+    rooms.reduce((s, r) => s + r.lm, 0),
+    total.lm,
+  );
   assert.equal(total.sockets, inventory(plan, entities(plan)).total.sockets);
   assert.ok(COLUMNS.electrical.every((c) => c.key in total));
+});
+
+test('toCsv: formula-looking text gets a quote, numbers and empties stay plain', () => {
+  const cols = [{ key: 'a', title: 'A' }];
+  const body = (v) =>
+    toCsv(cols, [{ a: v }])
+      .slice(1)
+      .split('\r\n')[1];
+  for (const t of ['=1+1', '+1', '-x', '@sum', '\tx']) assert.ok(body(t).includes("'" + t), t);
+  assert.equal(body(-5), '-5');
+  assert.equal(body(NaN), '');
+  assert.equal(body(undefined), '');
+  assert.equal(body('plain'), 'plain');
 });
