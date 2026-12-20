@@ -49,6 +49,7 @@ function finish(root) {
   fastSync();
   state.elecDraw?.();
   state.wardrobeDraw?.();
+  state.listsDraw?.();
   if (state.cutOn) applyCut(true);
 }
 function dress(it) {

@@ -36,6 +36,7 @@ export function applyCut(on) {
   if (on) {
     state.leaveWalk?.();
     state.leaveElec?.();
+    state.leaveLists?.();
     state.leaveWardrobe?.();
   }
   state.cutOn = on;
@@ -210,7 +211,7 @@ if (!('focusGroup' in HTMLElement.prototype)) {
   const bar = document.querySelector('.bar'),
     btn = document.getElementById('menuBtn'),
     chip = document.getElementById('modeChip'),
-    modes = ['walk', 'move', 'electrical', 'wardrobe', 'chatBtn', 'photo'].map((id) =>
+    modes = ['walk', 'move', 'electrical', 'wardrobe', 'lists', 'chatBtn', 'photo'].map((id) =>
       document.getElementById(id),
     ),
     setOpen = (on) => {

@@ -1,12 +1,13 @@
-// Chat, Wardrobe and Electrical UIs load on their button's first click; their own code then takes over the button.
+// Chat, Wardrobe, Electrical and Lists UIs load on their button's first click; their own code then takes over the button.
 import { showToast } from './toast.js';
 
 const LOADERS = {
   chat: () => import('./chat.js'),
   wardrobe: () => import('./wardrobe.js'),
   elec: () => import('./electrical.js'),
+  lists: () => import('./lists.js'),
 };
-const BUTTONS = { chat: 'chatBtn', wardrobe: 'wardrobe', elec: 'electrical' };
+const BUTTONS = { chat: 'chatBtn', wardrobe: 'wardrobe', elec: 'electrical', lists: 'lists' };
 const loaded = {};
 export const loadMode = (k) => (loaded[k] ||= LOADERS[k]());
 window.__loadMode = loadMode; // test hook: resolves once the UI (and its window.__ hook) exists

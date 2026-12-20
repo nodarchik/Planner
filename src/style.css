@@ -2603,6 +2603,101 @@ g.wr-hooks {
     grid-template-columns: repeat(3, 1fr);
   }
 }
+/* Lists mode (src/ui/lists.js): docked panel like the wardrobe planner, bottom sheet under 800 px */
+#lsui {
+  position: fixed;
+  z-index: 7;
+  top: var(--bar-h, 56px);
+  right: 0;
+  bottom: 0;
+  width: clamp(440px, 46vw, 760px);
+  display: flex;
+  flex-direction: column;
+  background: #fbfaf8;
+  color: #2a1f1a;
+  border-left: 1px solid #999;
+  color-scheme: light;
+  font:
+    12px/1.4 system-ui,
+    sans-serif;
+  --panel: #f8f4ef;
+  --fg: #2a1f1a;
+  --line: #8f8277;
+}
+#lsui[hidden] {
+  display: none;
+}
+.ls-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  padding: 8px 10px;
+  border-bottom: 1px solid #999;
+  background: #f4f1ec;
+}
+.ls-head > b {
+  font: 700 0.875rem var(--f-display);
+  margin-right: 4px;
+}
+.ls-head .seg button {
+  color: var(--fg);
+  min-height: 32px;
+}
+.ls-head .seg button[aria-pressed='true'] {
+  background: var(--fg);
+  color: var(--panel);
+  border-radius: 999px;
+}
+.ls-sp {
+  flex: 1;
+}
+#lsui button:not(.seg button) {
+  font: 600 0.6875rem var(--f-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  min-height: 32px;
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--fg);
+  cursor: pointer;
+}
+.ls-scroll {
+  flex: 1;
+  overflow: auto;
+  padding: 8px 12px 16px;
+}
+#lsTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+#lsTable th,
+#lsTable td {
+  border: 1px solid #bbb;
+  padding: 2px 6px;
+  text-align: left;
+}
+#lsTable td.num {
+  text-align: right;
+}
+#lsTable thead th {
+  background: #eee;
+  position: sticky;
+  top: 0;
+}
+@media (max-width: 799px) {
+  #lsui {
+    top: auto !important;
+    left: 0;
+    width: auto;
+    height: 55vh;
+    border-left: 0;
+    border-top: 1px solid #999;
+  }
+}
 @media print {
   body.wr-printing > *:not(#wrprint) {
     display: none !important;

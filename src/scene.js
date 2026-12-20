@@ -83,6 +83,8 @@ export const state = {
   wardrobe: false, // Wardrobe planner docked beside the 3D view (ui/wardrobe.js)
   wardrobeDraw: null, // set while the planner is open: redraws it after every rebuild
   leaveWardrobe: null, // Walk, Photo, Cut, Edit plan and Electrical switching on call it
+  lists: false, // Lists panel (ui/lists.js)
+  leaveLists: null, // every other mode switching on calls it
   teleport: null,
   resumeWalk: null, // set by ui/walk.js: Photo calls it on exit when it was started from Walk
   leaveWalk: null, // set by ui/walk.js: Photo, Cut and Edit plan switching on call it

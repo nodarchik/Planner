@@ -518,6 +518,7 @@ export async function setPhoto(on, opts = {}) {
   state.leaveWalk?.(true);
   state.leaveMove?.();
   state.leaveElec?.();
+  state.leaveLists?.();
   state.leaveWardrobe?.();
   setFast(false);
   const prevEnabled = controls.enabled,

@@ -1340,6 +1340,7 @@ export function open(id, key) {
   const pre = state.sel?.kind === 'item' ? state.sel.id : null;
   state.leaveWalk?.();
   state.leaveElec?.();
+  state.leaveLists?.();
   if (state.photo) setPhoto(false);
   applyCut(false);
   setMove(false);

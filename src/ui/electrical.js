@@ -1119,6 +1119,7 @@ export function open() {
   if (state.elec) return;
   state.leaveWalk?.();
   state.leaveWardrobe?.();
+  state.leaveLists?.();
   if (state.photo) setPhoto(false);
   applyCut(false);
   setMove(false);

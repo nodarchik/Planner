@@ -116,6 +116,7 @@ export function step(dt) {
 export function enter() {
   if (state.walk) return;
   state.leaveElec?.();
+  state.leaveLists?.();
   state.leaveWardrobe?.();
   if (state.photo) {
     const r = state.resumeWalk;
@@ -150,6 +151,7 @@ export function enter() {
 function resume() {
   if (state.walk) return;
   state.leaveElec?.();
+  state.leaveLists?.();
   state.leaveWardrobe?.();
   setMove(false);
   state.walk = true;
