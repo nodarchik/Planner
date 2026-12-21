@@ -65,37 +65,49 @@
       <option value="loggiaW">West balcony</option>
       <option value="loggiaE">East balcony</option>
     </select>
-    <div class="seg" role="group" aria-label="Walls">
-      <button id="wfull" type="button" aria-pressed="true">Walls 2.8</button>
-      <button id="wcut" type="button" aria-pressed="false">Cut 1.2</button>
+    <button id="menuBtn" type="button" class="menu-btn" aria-expanded="false" aria-controls="barmenu">Menu</button>
+    <button id="modeChip" type="button" class="mode-chip" hidden></button>
+    <div id="barmenu" class="bar-menu">
+      <div class="bar-group" role="group" aria-label="Mode controls"><span class="bar-lbl" aria-hidden="true">Modes</span>
+  <div class="seg" role="group" aria-label="Interaction modes"><button id="walk" type="button" aria-pressed="false" title="First-person view at eye height">Walk</button><button id="move" type="button" aria-pressed="false">Edit plan</button><button id="electrical" type="button" aria-pressed="false" title="Electrical plan: sockets, switches and lights for the electrician">Electrical</button><button id="wardrobe" type="button" aria-pressed="false" title="Wardrobe planner: sections, shelves, rails and drawers with a parts list">Wardrobe</button><button id="lists" type="button" aria-pressed="false" title="Lists: furniture, wardrobe parts and electrical counts with CSV download">Lists</button><button id="chatBtn" type="button" aria-pressed="false" aria-expanded="false" aria-controls="chatpanel">Assistant</button></div>
+  <div class="seg" role="group" aria-label="Render quality"><button id="photo" type="button" aria-pressed="false">Photo render</button></div>
+      </div>
+      <div class="bar-group" role="group" aria-label="Display controls"><span class="bar-lbl" aria-hidden="true">Display</span>
+  <div class="seg" role="group" aria-label="Walls">
+        <button id="wfull" type="button" aria-pressed="true">Walls 2.8</button>
+        <button id="wcut" type="button" aria-pressed="false">Cut 1.2</button>
+      </div>
+  <div class="seg" role="group" aria-label="Lighting">
+        <button id="mday" type="button" aria-pressed="true">Day</button>
+        <button id="mnight" type="button" aria-pressed="false">Night</button>
+      </div>
+  <div class="sunctl" role="group" aria-label="Sun">
+        <select id="sunMonth" class="sel" aria-label="Month"><option value="1">Jan</option><option value="2">Feb</option><option value="3">Mar</option><option value="4">Apr</option><option value="5">May</option><option value="6">Jun</option><option value="7">Jul</option><option value="8">Aug</option><option value="9" selected>Sep</option><option value="10">Oct</option><option value="11">Nov</option><option value="12">Dec</option></select>
+        <input id="sunTime" type="range" min="5" max="21" step="0.25" aria-label="Time of day">
+        <span class="status" id="sunInfo">16:30 · sun 253° / 21° up</span>
+      </div>
+  <select id="style" class="sel" aria-label="Interior style">
+        <option value="warm">Warm 2026</option>
+        <option value="soft">Soft classic</option>
+        <option value="nordic">Nordic light</option>
+        <option value="japandi">Japandi</option>
+        <option value="luxe">Dark luxe</option>
+        <option value="midcentury">Mid-century</option>
+      </select>
+  <div class="seg" role="group" aria-label="Performance"><button id="fast" type="button" aria-pressed="false" title="Fast: no reflections, shadows or light effects">Fast</button></div>
+      </div>
+      <div class="bar-group" role="group" aria-label="Overlay controls"><span class="bar-lbl" aria-hidden="true">Overlays</span>
+  <div class="seg" role="group" aria-label="Overlays">
+        <button id="tlab" type="button" aria-pressed="true">Rooms</button>
+        <button id="tdim" type="button" aria-pressed="false">Dims</button>
+        <button id="tfur" type="button" aria-pressed="false">Furniture</button>
+        <button id="telec" type="button" aria-pressed="false" title="Show the electrical points (sockets, switches, lights) in the 3D view">Electric</button>
+        <button id="tnotes" type="button" aria-pressed="false" title="Show the notes pinned in the plan as numbered badges">Notes</button>
+        <button id="telecroom" type="button" aria-pressed="false" hidden title="Show only the electrical points of the room you are in">This room only</button>
+      </div>
+      </div>
+      <span class="bar-break" aria-hidden="true"></span>
     </div>
-    <div class="seg" role="group" aria-label="Lighting">
-      <button id="mday" type="button" aria-pressed="true">Day</button>
-      <button id="mnight" type="button" aria-pressed="false">Night</button>
-    </div>
-    <div class="sunctl" role="group" aria-label="Sun">
-      <select id="sunMonth" class="sel" aria-label="Month"><option value="1">Jan</option><option value="2">Feb</option><option value="3">Mar</option><option value="4">Apr</option><option value="5">May</option><option value="6">Jun</option><option value="7">Jul</option><option value="8">Aug</option><option value="9" selected>Sep</option><option value="10">Oct</option><option value="11">Nov</option><option value="12">Dec</option></select>
-      <input id="sunTime" type="range" min="5" max="21" step="0.25" aria-label="Time of day">
-      <span class="status" id="sunInfo">16:30 · sun 253° / 21° up</span>
-    </div>
-    <div class="seg" role="group" aria-label="Overlays">
-      <button id="tlab" type="button" aria-pressed="true">Rooms</button>
-      <button id="tdim" type="button" aria-pressed="false">Dims</button>
-      <button id="tfur" type="button" aria-pressed="false">Furniture</button>
-      <button id="telec" type="button" aria-pressed="false" title="Show the electrical points (sockets, switches, lights) in the 3D view">Electric points</button>
-      <button id="telecroom" type="button" aria-pressed="false" hidden title="Show only the electrical points of the room you are in">This room only</button>
-    </div>
-    <select id="style" class="sel" aria-label="Interior style">
-      <option value="warm">Style: Warm 2026</option>
-      <option value="soft">Style: Soft classic</option>
-      <option value="nordic">Style: Nordic light</option>
-      <option value="japandi">Style: Japandi</option>
-      <option value="luxe">Style: Dark luxe</option>
-      <option value="midcentury">Style: Mid-century</option>
-    </select>
-    <div class="seg" role="group" aria-label="Interaction modes"><button id="walk" type="button" aria-pressed="false" title="First-person view at eye height">Walk</button><button id="move" type="button" aria-pressed="false">Edit plan</button><button id="electrical" type="button" aria-pressed="false" title="Electrical plan: sockets, switches and lights for the electrician">Electrical</button><button id="wardrobe" type="button" aria-pressed="false" title="Wardrobe planner: sections, shelves, rails and drawers with a parts list">Wardrobe</button><button id="chatBtn" type="button" aria-pressed="false" aria-expanded="false" aria-controls="chatpanel">Assistant</button></div>
-    <div class="seg" role="group" aria-label="Performance"><button id="fast" type="button" aria-pressed="false" title="Fast: no reflections, shadows or light effects">Fast</button></div>
-    <div class="seg" role="group" aria-label="Render quality"><button id="photo" type="button" aria-pressed="false">Photo render</button></div>
   </div>
   <span class="status" id="status" role="status" aria-live="polite"></span>
 </header>
@@ -151,7 +163,7 @@
   <form class="chatrow" id="chatform">
     <div class="chatthumbs" id="chatthumbs" hidden></div>
     <button id="chatattach" type="button" aria-label="Attach photos" title="Attach photos as reference samples (or paste or drop them here)">Photo</button>
-    <input id="chatfile" type="file" accept="image/*" multiple hidden>
+    <input id="chatfile" type="file" accept="image/*" multiple hidden aria-label="Choose photos to attach">
     <label class="sr-only" for="chatinput">Request</label>
     <textarea id="chatinput" rows="2" placeholder="e.g. make the B2 wardrobe 1.80 wide" enterkeyhint="send"></textarea>
     <button id="chatsend" type="submit">Send</button>

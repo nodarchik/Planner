@@ -18,7 +18,7 @@ export function disposeMaterial(m, textured) {
 
 export function disposeObject(root, textured) {
   if (!root) return;
-  root.traverse(o => {
+  root.traverse((o) => {
     if (o.geometry && !o.geometry.userData?.shared) o.geometry.dispose();
     const mats = Array.isArray(o.material) ? o.material : o.material ? [o.material] : [];
     for (const m of mats) disposeMaterial(m, textured);

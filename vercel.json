@@ -66,6 +66,9 @@
     },
     "api/history.js": {
       "maxDuration": 10
+    },
+    "api/photo.js": {
+      "maxDuration": 10
     }
   }
 }

@@ -129,6 +129,44 @@
       "metrics"
      ]
     },
+    "accepted": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": [
+       "item",
+       "check",
+       "value",
+       "note"
+      ],
+      "properties": {
+       "item": {
+        "type": "string"
+       },
+       "check": {
+        "type": "string"
+       },
+       "value": {
+        "type": "number"
+       },
+       "note": {
+        "type": "string"
+       }
+      }
+     }
+    },
+    "surfaces": {
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "waste": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 100,
+       "description": "Lists > Surfaces: waste in percent added to areas and tile counts (default 10)"
+      }
+     }
+    },
     "lights": {
      "type": "object",
      "required": [
@@ -809,6 +847,47 @@
      "note": {
       "type": "string",
       "description": "socket / switch: free text on the electrical plan, e.g. fridge"
+     },
+     "price": {
+      "type": "number",
+      "minimum": 0,
+      "description": "budget: price of ONE unit in GEL (a product without it takes the shop price)"
+     },
+     "qty": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "budget: number of units bought (default 1)"
+     },
+     "shop": {
+      "type": "string",
+      "description": "budget: shop name or URL"
+     },
+     "bought": {
+      "type": "boolean",
+      "description": "budget: true once bought"
+     },
+     "text": {
+      "type": "string",
+      "maxLength": 500,
+      "description": "pin (a note pinned in the plan): the note, max 500 characters"
+     },
+     "done": {
+      "type": "boolean",
+      "description": "pin: true once the note is done (absent = open)"
+     },
+     "photos": {
+      "type": "array",
+      "maxItems": 6,
+      "description": "pin: photos kept in shared storage (api/photo.js), key only; added in the app, not by hand",
+      "items": {
+       "type": "object",
+       "required": ["key", "w", "h"],
+       "properties": {
+        "key": { "type": "string", "pattern": "^photos/pin-[a-z0-9-]{1,40}/[a-f0-9]{16}\\.jpg$" },
+        "w": { "type": "integer", "minimum": 1 },
+        "h": { "type": "integer", "minimum": 1 }
+       }
+      }
      },
      "plate": {
       "type": "boolean",

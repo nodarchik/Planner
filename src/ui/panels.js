@@ -9,12 +9,23 @@ import { rebuildPT } from '../pathtracer.js';
 const marks = [];
 function clearMarks() {
   if (!marks.length) return;
-  marks.splice(0).forEach(m => { scene.remove(m); m.geometry.dispose(); m.material.dispose(); });
+  marks.splice(0).forEach((m) => {
+    scene.remove(m);
+    m.geometry.dispose();
+    m.material.dispose();
+  });
   state.dirty = true;
 }
 function highlight(id) {
   clearMarks();
-  for (const g of itemGroups.get(id) || []) { const b = new THREE.BoxHelper(g, 0xd0342c); b.material.depthTest = false; b.material.transparent = true; b.renderOrder = 11; scene.add(b); marks.push(b); }
+  for (const g of itemGroups.get(id) || []) {
+    const b = new THREE.BoxHelper(g, 0xd0342c);
+    b.material.depthTest = false;
+    b.material.transparent = true;
+    b.renderOrder = 11;
+    scene.add(b);
+    marks.push(b);
+  }
   rebuildPT();
 }
 
@@ -22,15 +33,17 @@ const FIXABLE_ITEMS = new Set(['basin-wc', 'w-east@1.69', 'closet-b1']);
 function resolveWarnings() {
   const ed = window.__editor;
   if (!ed) return;
-  const r2 = v => Math.round(v * 100) / 100;
+  const r2 = (v) => Math.round(v * 100) / 100;
   ed.edit(() => {
-    const byId = id => plan.items.find(i => i.id === id);
+    const byId = (id) => plan.items.find((i) => i.id === id);
     const basin = byId('basin-wc');
-    if (basin && basin.depth > 0.30) basin.depth = 0.30;
+    if (basin && basin.depth > 0.3) basin.depth = 0.3;
     const coffee = byId('coffee-living');
-    if (coffee && Array.isArray(coffee.pos) && (coffee.pos[0] > 12.40 || coffee.pos[1] > 1.50)) {
-      const nx = Math.min(coffee.pos[0], 12.40), ny = Math.min(coffee.pos[1], 1.50);
-      const dx = nx - coffee.pos[0], dy = ny - coffee.pos[1];
+    if (coffee && Array.isArray(coffee.pos) && (coffee.pos[0] > 12.4 || coffee.pos[1] > 1.5)) {
+      const nx = Math.min(coffee.pos[0], 12.4),
+        ny = Math.min(coffee.pos[1], 1.5);
+      const dx = nx - coffee.pos[0],
+        dy = ny - coffee.pos[1];
       coffee.pos = [r2(nx), r2(ny)];
       for (const decoId of ['bowl-coffee', 'books-coffee']) {
         const d = byId(decoId);
@@ -46,8 +59,9 @@ function resolveWarnings() {
       plant.pos = [plant.pos[0], 3.75];
     }
     const closet = byId('closet-b1');
-    if (closet && closet.unitDepth > 0.50) closet.unitDepth = 0.50;
-    for (const sd of Object.values((closet && closet.sides) || {})) if (sd && sd.depth > 0.50) sd.depth = 0.50;
+    if (closet && closet.unitDepth > 0.5) closet.unitDepth = 0.5;
+    for (const sd of Object.values((closet && closet.sides) || {}))
+      if (sd && sd.depth > 0.5) sd.depth = 0.5;
   });
 }
 
@@ -64,7 +78,10 @@ function buildChecksTable(items, sevLabel) {
   tbl.appendChild(cap);
   const thead = document.createElement('thead');
   const hr = document.createElement('tr');
-  for (const [col, cls] of [['Item / check', ''], ['Value / limit', '']]) {
+  for (const [col, cls] of [
+    ['Item / check', ''],
+    ['Value / limit', ''],
+  ]) {
     const th = el('th', cls, col);
     th.scope = 'col';
     hr.appendChild(th);
@@ -87,8 +104,11 @@ function buildChecksTable(items, sevLabel) {
     td2.appendChild(document.createTextNode(String(c.value ?? '')));
     td2.appendChild(document.createElement('br'));
     td2.appendChild(el('span', '', String(c.required ?? '')));
+    if (c.accepted) td2.appendChild(el('span', '', ` accepted: ${c.accepted}`));
     tr.append(td1, td2);
-    tr.onclick = ev => { if (ev.target.closest('button') !== btn) highlight(c.item); };
+    tr.onclick = (ev) => {
+      if (ev.target.closest('button') !== btn) highlight(c.item);
+    };
     tbody.appendChild(tr);
   }
   tbl.appendChild(tbody);
@@ -97,22 +117,51 @@ function buildChecksTable(items, sevLabel) {
 
 export function renderPlanNotes() {
   clearMarks();
-  const n = plan.meta.notes || {}, list = runChecks(plan), s = summary(list), box = document.getElementById('planNotes');
+  const n = plan.meta.notes || {},
+    list = runChecks(plan),
+    s = summary(list),
+    box = document.getElementById('planNotes');
   box.replaceChildren();
   const note = el('div', 'note');
-  note.append(el('b', '', plan.meta.layout ?? ''), el('span', 'why', n.why ?? ''), el('span', 'met', n.metrics ?? ''));
-  const h = el('h2', '', `Checks · ${s.error} errors · ${s.warn} warnings · ${s.ok} passed`);
-  const activeChecks = [...list.filter(c => c.severity === 'error'), ...list.filter(c => c.severity === 'warn')];
+  note.append(
+    el('b', '', plan.meta.layout ?? ''),
+    el('span', 'why', n.why ?? ''),
+    el('span', 'met', n.metrics ?? ''),
+  );
+  const h = el(
+    'h2',
+    '',
+    `Checks · ${s.error} errors · ${s.warn} warnings · ${s.ok} passed · ${s.accepted} accepted`,
+  );
+  const activeChecks = [
+    ...list.filter((c) => c.severity === 'error'),
+    ...list.filter((c) => c.severity === 'warn'),
+    ...list.filter((c) => c.severity === 'accepted'),
+  ];
   let fixBtn = null;
-  if (activeChecks.some(c => FIXABLE_ITEMS.has(c.item))) {
+  if (activeChecks.some((c) => FIXABLE_ITEMS.has(c.item))) {
     fixBtn = el('button', 'fix-btn', 'Resolve warnings');
     fixBtn.id = 'fixWarnings';
     fixBtn.type = 'button';
     fixBtn.onclick = resolveWarnings;
   }
   const det = el('details', 'passed');
-  det.append(el('summary', '', `Passed (${s.ok})`), buildChecksTable(list.filter(c => c.severity === 'ok'), 'Passed plan checks'));
-  const p = el('p', '', 'Computed from the plan data (m): overlaps, clearances, door swings, narrowest point of the route from the entrance. Click a row to outline the item. They do not follow furniture you drag in the page.');
-  box.append(...[note, h, fixBtn, buildChecksTable(activeChecks, 'Plan errors and warnings'), det, p].filter(Boolean));
+  det.append(
+    el('summary', '', `Passed (${s.ok})`),
+    buildChecksTable(
+      list.filter((c) => c.severity === 'ok'),
+      'Passed plan checks',
+    ),
+  );
+  const p = el(
+    'p',
+    '',
+    'Computed from the plan data (m): overlaps, clearances, door swings, narrowest point of the route from the entrance. Click a row to outline the item. They do not follow furniture you drag in the page.',
+  );
+  box.append(
+    ...[note, h, fixBtn, buildChecksTable(activeChecks, 'Plan errors and warnings'), det, p].filter(
+      Boolean,
+    ),
+  );
 }
 if (innerWidth < 700) document.getElementById('layouts').open = false;
