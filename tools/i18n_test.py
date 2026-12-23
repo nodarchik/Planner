@@ -28,6 +28,7 @@ def english(texts):
     bad = {}
     for s in texts:
         # ids (bed-1, pin-2), colours and file names are data
+        s = re.sub(r'https?://\S+', ' ', s)
         t = re.sub(r'#[0-9a-fA-F]{6}\b|#rrggbb|\b[\w]+(?:-[\w]+)+(?:\.\w+)?\b|\b\w+\.(?:json|csv|svg|dxf)\b', ' ', s)
         words = [w for w in re.findall(r'[A-Za-z]{2,}', t) if w.lower() not in ALLOW]
         if words: bad[' '.join(s.split())[:90]] = words
@@ -49,6 +50,7 @@ async def main():
                     if mode['put'] == 'fail': await route.abort(); return
                     stored.update(rev=stored['rev'] + 1, patch=r.post_data_json.get('patch')); await route.fulfill(json={'rev': stored['rev']}); return
                 await route.fulfill(json={**stored, 'base': None}); return
+            if '/api/share' in r.url: await route.fulfill(json={'ok': True, 'token': TOKEN}); return
             await route.fulfill(status=503, json={'error': 'storage not configured'})
         async def page(locale, viewport=(1400, 850)):
             ctx = await b.new_context(viewport={'width': viewport[0], 'height': viewport[1]}, locale=locale)
@@ -86,6 +88,9 @@ async def main():
             await ev('k => __lists.tab(k)', tab); await scan(pg, f'lists {tab}', f'lists_{tab}')
         await pg.click('#lists')
         await pg.click('#chatBtn'); await pg.wait_for_selector('#chatpanel:not([hidden])'); await scan(pg, 'assistant', 'assistant'); await pg.click('#chatclose')
+        await pg.click('#shareBtn'); await scan(pg, 'client link panel', 'share')
+        await pg.click('#sharenote button'); await pg.wait_for_timeout(500); await scan(pg, 'client link made', 'share_link')
+        await pg.click('#sharenote button:last-of-type')
         await pg.click('#move'); await scan(pg, 'edit plan', 'edit')
         ids = await ev("(() => { const seen = {}; for (const i of __editor.plan.items) seen[i.type] ||= i.id; return Object.values(seen); })()")
         bad = {}
