@@ -24,6 +24,32 @@ export function showToast(text, { id, cls = '', ms = 0 } = {}) {
   return n;
 }
 
+/** A banner that stays until removed: actions = [[label, onClick], ...]; `chip` = label of the folded form. */
+export function showPanel(text, actions, { id, cls = '', chip } = {}) {
+  const n = document.createElement('div');
+  n.className = `toast-banner toast-panel ${cls}`.trim();
+  if (id) n.id = id;
+  n.setAttribute('role', 'alert');
+  const p = document.createElement('p');
+  p.textContent = text;
+  n.appendChild(p);
+  const button = (label, onClick, more = '') => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = `toast-btn ${more}`.trim();
+    b.textContent = label;
+    b.onclick = onClick;
+    n.appendChild(b);
+  };
+  for (const [label, onClick] of actions) button(label, onClick);
+  if (chip) {
+    button('Hide', () => n.classList.add('mini'));
+    button(chip, () => n.classList.remove('mini'), 'toast-chip');
+  }
+  document.body.appendChild(n);
+  return n;
+}
+
 /** Toggle a persistent device-local status badge, creating it on first use. */
 export function toggleBadge(badge, id, text, on, cls = '') {
   if (!badge) {

@@ -11,8 +11,228 @@ async def until(cond, limit=15):   # poll instead of a fixed sleep: loaded machi
         if r: return True
         await asyncio.sleep(.2)
     return False
+# saved edits that cannot be loaded or built are never erased or overwritten
+async def hold_cases(b, page, check, until, store, puts, getfail, mock, setw, wd, focus, putmode, late):
+    mk = lambda items=None, rooms=None: {**({"items": {"set": items, "unset": {}, "add": [], "remove": []}} if items else {}), **({"rooms": {"set": rooms, "unset": {}, "add": [], "remove": []}} if rooms else {})}
+    good = mk(items={"wardrobe-b2": {"to": 4.2}}); bad = mk(items={"wardrobe-b2": {"to": 4.3}}, rooms={"bed1": {"poly": 5}})
+    keys = "JSON.stringify(Object.keys(localStorage).filter(k => k.startsWith('palace1-plan') && !k.endsWith('variants-v1')).sort().map(k => [k, localStorage.getItem(k)]))"
+    held = "!!document.getElementById('holdnote')"; raw = f"localStorage.getItem('{PK}')"
+    hide = "(() => { Object.defineProperty(document, 'hidden', { get: () => true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); delete document.hidden; })()"
+    async def events(pg):
+        await pg.evaluate(hide); await pg.evaluate(focus)
+        for e in ('pagehide', 'online'): await pg.evaluate(f"dispatchEvent(new Event('{e}'))")
+    async def click(pg, label): await pg.click(f"#holdnote button:text-is('{label}')")
+    async def reload(pg): await pg.wait_for_selector('#loader[hidden]', state='attached', timeout=240000)
+    async def seeded(entries, q=''):   # seeds once per browser context, so a reload keeps what the app wrote
+        js = "if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); for (const [k, v] of Object.entries(%s)) localStorage.setItem(k, v); }" % json.dumps(entries)
+        return await page(init=js, q=q)
+
+    store.update(rev=600, patch=bad, base=None); puts.clear()
+    a = await seeded({PK: json.dumps(bad), 'palace1-plan-base-v1': json.dumps({"items": {"wardrobe-b2": {"to": 1}}}), 'palace1-plan-rev': '600', 'palace1-plan-synced': json.dumps(bad)})
+    before = await a.evaluate(keys)
+    await a.wait_for_timeout(4500)
+    check('unbuildable edits: no PUT well past the debounce', not puts and store['patch'] == bad, puts[:1])
+    check('unbuildable edits: published plan shown with a lasting message', await a.evaluate(wd) == PUBW and await a.evaluate(held) and 'could not be loaded' in await a.evaluate("document.getElementById('holdnote').textContent"))
+    await a.click('#holdnote p'); await a.keyboard.press('Escape')
+    check('the message cannot be clicked away', await a.evaluate(held))
+    await a.evaluate(setw(4.9)); await events(a); await a.wait_for_timeout(3500)
+    check('edit on screen + hide / focus / pagehide / online: still no PUT', not puts and store['rev'] == 600 and await a.evaluate(wd) == 4.9, puts[:1])
+    await a.evaluate("__editor.undo()"); await a.wait_for_timeout(2500)
+    check('stored edits, base, rev and ancestor are untouched', await a.evaluate(keys) == before and not puts, await a.evaluate(keys))
+    store.update(rev=601, patch=good); await a.evaluate(focus); await a.wait_for_timeout(1500)
+    check('a newer server copy is not adopted over the held state', await a.evaluate(wd) == PUBW and await a.evaluate(keys) == before)
+    async with a.expect_download() as dl: await click(a, 'Download saved edits')
+    d = await dl.value
+    check('Download saved edits gives the stored patch by name', json.load(open(await d.path())) == {'current': bad} and d.suggested_filename.endswith('.json'), d.suggested_filename)
+    await a.set_viewport_size({'width': 375, 'height': 812}); await a.wait_for_timeout(500)
+    box = await a.evaluate("[...document.querySelectorAll('#holdnote, #holdnote button')].map(n => { const r = n.getBoundingClientRect(); return [r.left, r.right, r.height]; }).filter(r => r[1])")
+    check('phone width: message and its buttons fit the screen', len(box) == 5 and all(l >= 0 and r <= 375 for l, r, h in box) and all(h >= 44 for l, r, h in box[1:]), box)
+    if os.environ.get('HOLD_SHOT'): await a.screenshot(path=os.environ['HOLD_SHOT'])
+    await click(a, 'Try again'); await a.wait_for_timeout(500); await reload(a); await until(lambda: a.evaluate(wd + ' === 4.2'))
+    check('reload with a good patch loads the edits', await a.evaluate(wd) == 4.2 and not await a.evaluate(held) and not puts)
+    await a.context.close()
+
+    for label in ('Start over', 'resetPlan'):   # a stale rev with unsent edits: Start over must still replace the server copy
+        store.update(rev=605, patch=bad, base=None); puts.clear()
+        s = await seeded({PK: json.dumps(bad), 'palace1-plan-unsent': '1', 'palace1-plan-rev': '600'})
+        before = await s.evaluate(keys); seen = []; ans = {'ok': False}
+        s.on('dialog', lambda d: (seen.append(d.message), asyncio.ensure_future(d.accept() if ans['ok'] else d.dismiss())))
+        press = (lambda: click(s, label)) if label == 'Start over' else (lambda: s.evaluate("document.getElementById('resetPlan').click()"))
+        await press(); await s.wait_for_timeout(3000)
+        check(f'{label}, cancelled: nothing sent, nothing changed', len(seen) == 1 and 'all devices' in seen[0] and not puts and await s.evaluate(keys) == before and await s.evaluate(held), seen)
+        ans['ok'] = True; await press(); await until(lambda: len(puts) >= 1 and store['patch'] is None)
+        check(f'{label}, confirmed: null saved, held copy kept, hold mode left', store['patch'] is None and puts[-1]['patch'] is None and await s.evaluate(f"localStorage.getItem('{PK}-held')") == json.dumps(bad) and await s.evaluate(raw) is None and not await s.evaluate(held), puts)
+        await s.evaluate(setw(4.4)); await until(lambda: '4.4' in json.dumps(store['patch']))
+        check(f'{label}: later edits save again', '4.4' in json.dumps(store['patch']))
+        await s.context.close()
+
+    prod = mk(items={"wardrobe-b2": {"to": 4.25}, "product": {"product": 634}})
+    store.update(rev=620, patch=prod, base=None); puts.clear()
+    ctx = await b.new_context(viewport={'width': 1200, 'height': 720}); pg = await ctx.new_page(); await pg.route('**/api/plan', mock)
+    await pg.route('**/comforter-*.js', lambda r: r.abort()); await pg.goto(sys.argv[1]); await reload(pg)
+    before = await pg.evaluate(keys); await pg.evaluate(setw(4.9)); await events(pg); await pg.wait_for_timeout(3500)
+    check('products chunk fails: held, no PUT, stored edits untouched', await pg.evaluate(held) and not puts and await pg.evaluate(keys) == before and json.loads(await pg.evaluate(raw)) == prod, puts[:1])
+    await pg.unroute('**/comforter-*.js'); await click(pg, 'Try again'); await pg.wait_for_timeout(500); await reload(pg); await until(lambda: pg.evaluate(wd + ' === 4.25'))
+    check('products chunk back: reload loads the edits', await pg.evaluate(wd) == 4.25 and not await pg.evaluate(held) and not puts)
+    await ctx.close()
+
+    # a server copy that cannot be applied while the page is open: the old screen must never be saved over it
+    for label, q in (('focus pull', ''), ('retried pull', '?syncretry=1000')):
+        store.update(rev=630, patch=good, base=None); puts.clear()
+        if label == 'focus pull': p = await page()
+        else:
+            store.update(patch=bad); getfail['v'] = True
+            p = await seeded({PK: json.dumps(good), 'palace1-plan-rev': '629', 'palace1-plan-synced': json.dumps(good)}, q=q)
+        store.update(rev=631, patch=bad)
+        if label == 'focus pull': await p.evaluate(focus)
+        else: getfail['v'] = False
+        await p.wait_for_timeout(2500)
+        await p.evaluate(setw(4.45)); await p.wait_for_timeout(4000)
+        await p.evaluate(setw(4.35)); await p.wait_for_timeout(4000)
+        check(f'{label} that cannot be applied: later edits do not overwrite the server copy', store['patch'] == bad and store['rev'] == 631, (store['rev'], len(puts)))
+        await p.reload(); await reload(p); await p.wait_for_timeout(5000)
+        check(f'{label}: nor after a reload', store['patch'] == bad and store['rev'] == 631, (store['rev'], len(puts)))
+        await p.context.close()
+
+    store.update(rev=640, patch=good, base=None); puts.clear()
+    c = await seeded({PK: '{broken', 'palace1-plan-unsent': '1', 'palace1-plan-rev': '640'})
+    await events(c); await c.wait_for_timeout(3500)
+    check('corrupt unsent edits: held, never pushed as a reset', await c.evaluate(held) and not puts and store['patch'] == good and await c.evaluate(raw) == '{broken', puts[:1])
+    await c.context.close()
+    store.update(rev=650, patch=good, base=None); puts.clear()
+    u = await seeded({'palace1-plan-unsent': '1', 'palace1-plan-rev': '650'}); await until(lambda: len(puts) >= 1)
+    check('an unsent reset (no patch) is still pushed', len(puts) == 1 and store['patch'] is None and not await u.evaluate(held), puts)
+    await u.context.close()
+
+    # Start over never costs the device's own edits, which the startup pull moved to -backup
+    mine = mk(items={"wardrobe-b2": {"to": 4.7}})
+    every = "Object.keys(localStorage).filter(k => k.startsWith('palace1-plan')).map(k => localStorage.getItem(k)).join()"
+    store.update(rev=660, patch=bad, base=None); puts.clear()
+    s = await seeded({PK: json.dumps(mine), 'palace1-plan-rev': '659'})
+    s.on('dialog', lambda d: asyncio.ensure_future(d.accept()))
+    async with s.expect_download() as dl: await click(s, 'Download saved edits')
+    got = open(await (await dl.value).path()).read()
+    check('download holds both the server copy and this device\'s edits', '4.7' in got and '4.3' in got, got[:200])
+    store.update(rev=661, patch=mk(rooms={"bed1": {"poly": 6}})); await click(s, 'Try again'); await s.wait_for_timeout(500); await reload(s)
+    check('another broken server copy does not push the device edits out of the backup', '4.7' in (await s.evaluate(f"localStorage.getItem('{PK}-backup')") or ''))
+    await click(s, 'Start over'); await until(lambda: store['patch'] is None)
+    kept = await s.evaluate(every)
+    check('Start over keeps both the device edits and the held copy', '4.7' in kept and '"poly":6' in kept, kept[:300])
+    await s.context.close()
+
+    # a server copy that cannot be applied stops syncing; the unsent edit stays on the device
+    count = "document.getElementById('undoBtn').disabled"
+    store.update(rev=670, patch=good, base=None); puts.clear()
+    p = await page(q='?syncretry=500'); dlg = []; p.on('dialog', lambda d: (dlg.append(d.message), asyncio.ensure_future(d.accept())))
+    store.update(rev=671, patch=bad); await p.evaluate(setw(4.45)); await p.wait_for_timeout(8000)
+    n = len(puts); await p.wait_for_timeout(4000)
+    check('failed merge: one PUT, then no retry', n == 1 and len(puts) == 1, (n, len(puts)))
+    check('failed merge: banner shown, edit kept on the device with the unsent flag', await p.evaluate(held) and '4.45' in await p.evaluate(raw) and await p.evaluate("localStorage.getItem('palace1-plan-unsent')") == '1' and 'another device' in await p.evaluate("document.getElementById('holdnote')?.textContent || ''"))
+    if await p.evaluate(held):
+        async with p.expect_download() as dl: await click(p, 'Download saved edits')
+        check('failed merge: the unsent edit can be downloaded', '4.45' in open(await (await dl.value).path()).read())
+        await p.reload(); await reload(p); await p.wait_for_timeout(3000)
+        check('failed merge: banner again after a reload, server copy kept', await p.evaluate(held) and store['patch'] == bad)
+        store.update(patch=good); await click(p, 'Try again'); await p.wait_for_timeout(500); await reload(p); await until(lambda: '4.45' in json.dumps(store['patch']))
+        check('failed merge: Try again recovers once the server copy is good', not await p.evaluate(held) and '4.45' in json.dumps(store['patch']) and await p.evaluate(wd) == 4.45)
+        store.update(rev=680, patch=bad); await p.evaluate(focus); await p.wait_for_timeout(2500)
+        if await p.evaluate(held): await click(p, 'Start over')
+        await until(lambda: store['patch'] is None)
+        check('failed pull: Start over clears the server copy', store['patch'] is None and not await p.evaluate(held) and await p.evaluate(wd) == PUBW)
+    await p.context.close()
+
+    store.update(rev=690, patch=good, base=None); puts.clear(); late.update(good=good, bad=bad)
+    p = await page(q='?syncretry=500'); putmode['v'] = '409late'; await p.evaluate(setw(4.45)); await until(lambda: len(puts) >= 6)
+    await p.wait_for_timeout(2000); n = len(puts); await p.wait_for_timeout(4000)
+    check('merges keep colliding and the last one cannot be applied: syncing stops', n == 6 and len(puts) == 6 and await p.evaluate(held) and '4.45' in await p.evaluate(raw), (n, len(puts)))
+    putmode['v'] = 'ok'; await p.context.close()
+
+    # nothing is sent while the page is still loading
+    store.update(rev=710, patch=good, base=None); puts.clear()
+    js = "if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); for (const [k, v] of Object.entries(%s)) localStorage.setItem(k, v); }" % json.dumps({PK: json.dumps(bad), 'palace1-plan-unsent': '1', 'palace1-plan-rev': '710', 'palace1-plan-synced': json.dumps(good)})
+    ctx = await b.new_context(viewport={'width': 1200, 'height': 720}); h = await ctx.new_page(); await h.route('**/api/plan', mock); await h.add_init_script(js)
+    async def slow(route):   # the products chunk holds the load open: hide, show and reconnect meanwhile
+        await h.evaluate("dispatchEvent(new Event('pagehide')); dispatchEvent(new Event('online'))"); await h.evaluate(focus); await asyncio.sleep(2); await route.continue_()
+    await h.route('**/comforter-*.js', slow); await h.goto(sys.argv[1]); await reload(h); await h.wait_for_timeout(3000)
+    check('hide / online while loading: unbuildable unsent edits never reach the server', not puts and store['patch'] == good and await h.evaluate(held), puts[:1])
+    await ctx.close()
+
+    # a failed pull keeps undo
+    store.update(rev=720, patch=None, base=None); puts.clear()
+    p = await page(); await p.evaluate(setw(4.25)); await until(lambda: store['rev'] == 721)
+    store.update(rev=722, patch=bad); await p.evaluate(focus); await p.wait_for_timeout(2500)
+    on = not await p.evaluate(count); await p.evaluate("__editor.undo()")
+    check('failed pull keeps the undo history', on and await p.evaluate(wd) == PUBW, (on, await p.evaluate(wd)))
+    await p.context.close()
+
+    # good edits that equal the synced copy survive a server copy that cannot be built
+    saved = "Object.keys(localStorage).filter(k => k.startsWith('palace1-plan-patch')).map(k => localStorage.getItem(k)).join()"
+    async def kept(pg, step):
+        check(f'{step}: good edits still in storage', '4.2' in await pg.evaluate(saved), (await pg.evaluate(saved))[:200])
+        if await pg.evaluate(held):
+            async with pg.expect_download() as dl: await click(pg, 'Download saved edits')
+            got = open(await (await dl.value).path()).read()
+            check(f'{step}: good edits in the downloaded file', '4.2' in got, got[:200])
+        else: check(f'{step}: banner shown', False)
+    for label in ('fresh load', 'focus pull'):
+        store.update(rev=740, patch=bad if label == 'fresh load' else good, base=None); puts.clear()
+        p = await seeded({PK: json.dumps(good), 'palace1-plan-rev': '739' if label == 'fresh load' else '740', 'palace1-plan-synced': json.dumps(good)})
+        p.on('dialog', lambda d: asyncio.ensure_future(d.accept()))
+        if label == 'focus pull':
+            store.update(rev=741, patch=bad); await p.evaluate(focus); await p.wait_for_timeout(2500)
+        await kept(p, label)
+        await p.reload(); await reload(p); await p.wait_for_timeout(1000)
+        await kept(p, label + ', reload')
+        if await p.evaluate(held): await click(p, 'Start over')
+        await until(lambda: store['patch'] is None)
+        check(f'{label}, Start over: good edits still in storage', '4.2' in await p.evaluate(saved))
+        await p.context.close()
+
+    # a reset or replacement from another device leaves the old edits recoverable
+    for label in ('reload', 'focus pull'):
+        store.update(rev=750, patch=good, base=None); puts.clear()
+        p = await page(); store.update(rev=751, patch=None)
+        if label == 'reload': await p.reload(); await reload(p)
+        else: await p.evaluate(focus)
+        await until(lambda: p.evaluate(wd + f' === {PUBW}')); await p.wait_for_timeout(1000)
+        check(f'remote reset ({label}): old edits recoverable', '4.2' in await p.evaluate(saved) and await p.evaluate(raw) is None, await p.evaluate(saved))
+        await p.context.close()
+
+    # the last working copy is never replaced by a broken or held one
+    last = f"localStorage.getItem('{PK}-good') || ''"
+    store.update(rev=760, patch=good, base=None); puts.clear()
+    p = await page(); first = await p.evaluate(last)
+    store.update(rev=761, patch=bad); await p.evaluate(focus); await p.wait_for_timeout(2500)
+    await p.evaluate(setw(4.9)); await p.reload(); await reload(p); await p.evaluate(setw(4.95))
+    text = await p.evaluate("document.getElementById('holdnote')?.textContent || ''")
+    check('last working copy written after a good load, kept through a broken one', '4.2' in first and await p.evaluate(last) == first, (first, await p.evaluate(last)))
+    check('banner claims nothing it cannot know', text and 'on this screen' not in text and 'Nothing was deleted' not in text, text)
+    await p.context.close()
+
+    # phone: the banner never covers the open menu and folds to a chip
+    store.update(rev=730, patch=bad, base=None); puts.clear()
+    ctx = await b.new_context(viewport={'width': 375, 'height': 740}, is_mobile=True, has_touch=True); m = await ctx.new_page(); await m.route('**/api/plan', mock)
+    await m.goto(sys.argv[1]); await reload(m); await m.wait_for_timeout(1000)
+    shots = os.environ.get('HOLD_DIR')
+    if shots: await m.screenshot(path=shots + '/phone-closed.png')
+    await m.get_by_role('button', name='Menu').first.click(); await m.wait_for_timeout(800)
+    if shots: await m.screenshot(path=shots + '/phone-menu.png')
+    covered = "(() => { const s = document.querySelector('.bar-menu').getBoundingClientRect(); let n = 0; for (let y = s.top + 4; y < Math.min(s.bottom, innerHeight); y += 12) for (let x = 20; x < 360; x += 40) n += !!document.elementFromPoint(x, y)?.closest('#holdnote'); return n; })()"
+    check('phone: banner covers nothing of the open menu', await m.evaluate(covered) == 0, await m.evaluate(covered))
+    await m.get_by_role('button', name='Menu').first.click(); await m.wait_for_timeout(500)
+    hide = m.locator("#holdnote button:text-is('Hide')")
+    if await hide.count():
+        await hide.click(); await m.wait_for_timeout(300)
+        if shots: await m.screenshot(path=shots + '/phone-chip.png')
+        box = await m.evaluate("(() => { const r = document.getElementById('holdnote').getBoundingClientRect(); return [r.width, r.height]; })()")
+        check('phone: Hide folds the banner to a small chip', 0 < box[0] < 220 and 44 <= box[1] < 60, box)
+        await m.click('#holdnote .toast-chip')
+        check('phone: the chip opens the banner again', await m.locator("#holdnote button:text-is('Start over')").is_visible())
+    else: check('phone: banner can be folded to a chip', False)
+    await ctx.close()
+
 async def main():
-    fails = []; store = {'rev': 0, 'patch': None, 'base': None}; puts = []; mode = {'v': 'ok'}; gate = {'ev': None}; pwreq = {'v': False}; putmode = {'v': 'ok'}; getfail = {'v': False}; nput = [0]
+    fails = []; store = {'rev': 0, 'patch': None, 'base': None}; puts = []; mode = {'v': 'ok'}; gate = {'ev': None}; pwreq = {'v': False}; putmode = {'v': 'ok'}; getfail = {'v': False}; nput = [0]; late = {}
     def check(name, ok, extra=''):
         print(('ok   ' if ok else 'FAIL ') + name + (' — ' + str(extra) if extra != '' else ''))
         if not ok: fails.append(name)
@@ -28,6 +248,7 @@ async def main():
         if putmode['v'] == 'abort': await route.abort(); return
         if putmode['v'] == '503': await route.fulfill(status=503, json={'error': 'x'}); return
         if putmode['v'] == '409loop': store['rev'] += 1; await route.fulfill(status=409, json=store); return
+        if putmode['v'] == '409late': store.update(rev=store['rev'] + 1, patch=late['bad' if len(puts) > 5 else 'good']); await route.fulfill(status=409, json=store); return
         if putmode['v'] == '413': await route.fulfill(status=413, json={'error': 'too large'}); return
         if gate['ev']: await gate['ev'].wait()
         if body['rev'] != store['rev']: await route.fulfill(status=409, json=store); return
@@ -87,7 +308,7 @@ async def main():
         await d.context.close()
         store.update(rev=8, patch=patch1, base='old'); puts.clear()
         e = await page(); await e.wait_for_timeout(3000)
-        check('a changed published base keeps the patch', await e.evaluate(wd) == 4.6 and not puts and not await e.evaluate("document.body.textContent.includes('discarded')"))
+        check('a changed published base keeps the patch', await e.evaluate(wd) == 4.6 and not puts and not await e.evaluate("!!document.getElementById('holdnote')"))
         await e.context.close()
         for label, route, code in (('503', mock, '503'), ('404', mock, '404'), ('no API', None, 'ok')):
             mode['v'] = code; store.update(rev=0, patch=None, base=None)
@@ -213,7 +434,7 @@ async def main():
         floors[0]['color'] = '#8a8a8a'; meta['ceiling'] = 3.2
         store.update(rev=70, patch={"items": {"set": {}, "unset": {}, "add": [part], "remove": []}, "floors": floors, "rooms": {"set": {"bed1": {"wallColor": "#a0c0a0"}}, "unset": {}, "add": [], "remove": []}, "meta": meta}); puts.clear(); ne = len(errs)
         r2 = await page(); await r2.wait_for_timeout(1500)
-        check('server patch with parts, floor colour, wallColor and ceiling builds', await r2.evaluate("__editor.plan.items.some(i => i.id === 'tp1') && __editor.plan.floors[0].color === '#8a8a8a' && __editor.plan.rooms.find(r => r.id === 'bed1').wallColor === '#a0c0a0' && __editor.plan.meta.ceiling === 3.2") and not puts and len(errs) == ne and not await r2.evaluate("document.body.textContent.includes('discarded')"), errs[ne:ne + 3])
+        check('server patch with parts, floor colour, wallColor and ceiling builds', await r2.evaluate("__editor.plan.items.some(i => i.id === 'tp1') && __editor.plan.floors[0].color === '#8a8a8a' && __editor.plan.rooms.find(r => r.id === 'bed1').wallColor === '#a0c0a0' && __editor.plan.meta.ceiling === 3.2") and not puts and len(errs) == ne and not await r2.evaluate("!!document.getElementById('holdnote')"), errs[ne:ne + 3])
         await r2.context.close()
         # the local base survives a load when the local patch equals the server patch; a replaced local patch loses it
         BK = 'palace1-plan-base-v1'; pubw = PUBW
@@ -266,6 +487,8 @@ async def main():
         check('edit during the merge: the page shows all three and every PUT after the 409 carried the server change', await ra.evaluate(vals) == [0.55, 0.33, 5.3] and all('"depth": 0.55' in json.dumps(x['patch']) for x in puts[1:]), (await ra.evaluate(vals), len(puts)))
         await ra.context.close()
         check('no page errors', not errs, errs[:5])
+        await hold_cases(b, page, check, until, store, puts, getfail, mock, setw, wd, focus, putmode, late)
+        check('no uncaught errors in the hold cases', not [e for e in errs if e.startswith('PAGE:')], errs[:5])
         await b.close()
     sys.exit(1 if fails else 0)
 asyncio.run(main())

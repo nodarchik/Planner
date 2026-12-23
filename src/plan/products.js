@@ -7,7 +7,13 @@ export function loadProductsData(data) {
 }
 export function ensureProducts() {
   if (PRODUCTS.size) return Promise.resolve(PRODUCTS);
-  return (loadP ||= import('./comforter.json').then((m) => loadProductsData(m.default)));
+  return (loadP ||= import('./comforter.json').then(
+    (m) => loadProductsData(m.default),
+    (e) => {
+      loadP = null; // a failed chunk can be asked for again
+      throw e;
+    },
+  ));
 }
 
 // height used when the catalog has none, per kind (metres; close to the median of the products that have one)

@@ -9,6 +9,8 @@ const PKEY = 'palace1-plan-patch-v1',
   UNSENT = 'palace1-plan-unsent',
   REVKEY = 'palace1-plan-rev',
   SYNCKEY = 'palace1-plan-synced',
+  GOOD = PKEY + '-good', // the last non-empty patch that built here; never removed
+  UNBUILT = 'palace1-plan-unbuilt', // PKEY holds a server copy that has not been built yet
   URL = '/api/plan',
   DEBOUNCE = 2000,
   OFF = !!import.meta.env.VITE_NO_ASSETS; // PKEY: same key as ui/editor.js
@@ -45,11 +47,14 @@ let rev = +ls.get(REVKEY) || 0,
   busy = false,
   noPrompt = false,
   apply = null,
+  stuck = null,
+  ready = false, // start() has run: the plan is built, so sending is safe
   badge = null,
   state = '',
   attempt = 0,
   retryTimer = 0,
   pulling = false,
+  held = false, // hold mode: the saved edits could not be loaded, so nothing is stored or sent
   known = false,
   rounds = 0,
   synced = (() => {
@@ -62,10 +67,46 @@ let rev = +ls.get(REVKEY) || 0,
   })(); // synced: the patch last synced with the server (merge ancestor; undefined = unknown); rounds: 409 merges in a row; known: this session got a real answer from /api/plan, so a store exists
 const Q = parseFloat(new URLSearchParams(location.search).get('syncretry')),
   BACKOFF = Number.isFinite(Q) ? [Math.max(500, Q)] : [5000, 15000, 30000, 60000]; // ?syncretry=ms: fixed retry delay (min 500) for tests
-export const setApplier = (fn) => {
+export const setApplier = (fn, onFail) => {
   apply = fn;
+  stuck = onFail;
 };
 export const active = () => !OFF && state !== 'local' && state !== 'big';
+export const isHeld = () => held;
+export function hold() {
+  held = true;
+  dirty = pulling = false;
+  clearTimeout(timer);
+  clearTimeout(retryTimer);
+  if (state !== 'local' && state !== 'big') show('');
+}
+export const release = () => {
+  held = false;
+  rounds = 0;
+};
+// after a successful build: remember the stored patch as working
+export function markGood() {
+  if (held) return;
+  const raw = ls.get(PKEY);
+  ls.del(UNBUILT);
+  if (raw) ls.set(GOOD, raw);
+}
+// keep a copy of the stored patch in the first slot that is free or already holds it
+export function keepCopy(raw) {
+  for (let i = 1; ; i++) {
+    const k = PKEY + '-held' + (i > 1 ? '-' + i : ''),
+      cur = localStorage.getItem(k);
+    if (cur === null || cur === raw) return localStorage.setItem(k, raw);
+  }
+}
+// before Start over: take the current server rev, so the reset replaces the server copy instead of merging with it
+export async function catchUp() {
+  if (OFF) return;
+  const { status, j } = await call('GET', null, 5000);
+  if (status !== 200 || !j) return;
+  setRev(j.rev);
+  setSynced(j.patch);
+}
 
 const note = (text, sticky) => {
   if (!OFF) showToast(text, { ms: sticky ? 0 : 4000 });
@@ -110,7 +151,7 @@ const readLocal = () => {
     const raw = ls.get(PKEY);
     return raw ? JSON.parse(raw) : null;
   } catch (e) {
-    return null;
+    return undefined; // unreadable, not the same as no edits
   }
 };
 const backup = (p) => ls.set(PKEY + '-backup', JSON.stringify(p));
@@ -120,8 +161,9 @@ const setRev = (r) => {
   ls.set(REVKEY, r);
 };
 const setSynced = (p) => {
-  synced = p ?? null;
-  ls.set(SYNCKEY, JSON.stringify(synced));
+  synced = p;
+  if (p === undefined) ls.del(SYNCKEY);
+  else ls.set(SYNCKEY, JSON.stringify(p));
 };
 async function call(method, body, ms = 8000, keepalive = false) {
   const headers = { 'content-type': 'application/json' },
@@ -164,11 +206,12 @@ export async function pullServer() {
     } else show('local');
     return;
   }
-  if (resolvePull(j) === 'push') return;
+  await resolvePull(j);
 }
 // one handling of a server answer for the first pull (live=false) and a retried pull (live=true, the editor is loaded)
-function resolvePull(j, live) {
+async function resolvePull(j, live) {
   const local = readLocal();
+  if (local === undefined && ls.get(UNSENT)) return; // never push over the server; the load path holds them
   if (ls.get(UNSENT) || (j.rev === 0 && local)) {
     if (j.rev === 0) {
       setRev(0);
@@ -178,18 +221,27 @@ function resolvePull(j, live) {
     dirty = true;
     return 'push';
   } // edits the server has not confirmed: push them from the last known rev (a 409 resolves it); start() sends
-  setRev(j.rev);
   if (j.rev === 0) {
+    setRev(0);
     setSynced(null);
     return;
   }
-  if (local && !same(local, j.patch)) backup(local);
+  if (local === undefined) {
+    try {
+      keepCopy(ls.get(PKEY));
+    } catch (e) {}
+  } else if (local && !same(local, j.patch) && !ls.get(UNBUILT)) backup(local); // a copy that never built must not push a backup out
   const differs = !same(local, j.patch);
+  if (live && differs) {
+    const mark = seq; // rev and storage move on only once the screen shows the server copy
+    if (!(await adopt(j.patch, undefined, undefined, mark)) || seq !== mark) return;
+  }
+  setRev(j.rev);
   setSynced(j.patch);
   if (differs) ls.del('palace1-plan-base-v1');
   if (j.patch) ls.set(PKEY, JSON.stringify(j.patch));
   else ls.del(PKEY); // a replaced local patch loses its base: the server patch loads like a legacy one
-  if (live && differs) adopt(j.patch);
+  if (!live && differs && j.patch) ls.set(UNBUILT, '1');
 }
 // the startup GET failed for a transient reason: try again with backoff, then adopt the server copy or push the unsent edit
 async function pullRetry() {
@@ -199,14 +251,14 @@ async function pullRetry() {
   const { status, j } = await call('GET', null, 3000);
   if (!pulling) return;
   if (status === 200 && j) {
-    if (!apply) {
-      retryTimer = setTimeout(pullRetry, delay());
+    if (!ready) {
+      retryTimer = setTimeout(pullRetry, 1000); // still building: not a failed attempt
       return;
     }
     pulling = false;
     attempt = 0;
     show('');
-    if (resolvePull(j, true) === 'push') push();
+    if ((await resolvePull(j, true)) === 'push') push();
     return;
   }
   if (transient(status)) {
@@ -219,21 +271,15 @@ async function pullRetry() {
 }
 // after the scene is built: send what pullServer left unsent
 export function start() {
+  ready = true;
   if (!OFF && dirty) {
     clearTimeout(timer);
     timer = setTimeout(push, 500);
   }
 }
-// a plan that could not be built is dropped: keep it as backup, then clear the shared copy too
-export function discardBroken() {
-  const raw = ls.get(PKEY);
-  if (raw) ls.set(PKEY + '-backup', raw);
-  save(null);
-}
-
 // called by the editor after every change (null = no edits)
 export function save(patch) {
-  if (OFF) return;
+  if (OFF || held) return;
   latest = patch;
   dirty = true;
   seq++;
@@ -245,7 +291,7 @@ export function save(patch) {
 }
 
 async function push(quiet) {
-  if (!dirty || busy) return; // nothing unsent, or one PUT is in flight (its result queues the next)
+  if (!ready || held || !dirty || busy) return; // nothing unsent, or one PUT is in flight (its result queues the next)
   clearTimeout(retryTimer);
   busy = true;
   show('saving');
@@ -265,6 +311,7 @@ async function push(quiet) {
     }
   }
   busy = false;
+  if (held) return;
   if (status === 200 && j) {
     setRev(j.rev);
     setSynced(patch);
@@ -300,17 +347,33 @@ async function push(quiet) {
     }
     if (++rounds > 5) {
       rounds = 0;
+      const mark = seq;
+      busy = true;
+      const ok = await adopt(
+        j.patch,
+        'Updated from another session; your last edit was replaced',
+        undefined,
+        mark,
+      );
+      busy = false;
+      if (!ok || seq !== mark) {
+        setRev(rev0);
+        if (held) return;
+        show('retry');
+        retryTimer = setTimeout(push, delay());
+        return;
+      }
       latest = j.patch;
       dirty = false;
       seq++;
       ls.del(UNSENT);
       setSynced(j.patch);
       backup(mine);
-      adopt(j.patch, 'Updated from another session; your last edit was replaced');
       return;
     } // merges keep colliding: server copy wins, edit kept on the device
     const server = j.patch,
-      was = rev0;
+      was = rev0,
+      before = synced;
     const anc = synced === null ? {} : synced;
     let conflicts = 0,
       done = false;
@@ -334,10 +397,13 @@ async function push(quiet) {
         Object.fromEntries(r.renamed.filter((x) => x.list === 'items').map((x) => [x.from, x.to])),
       );
       done = ok && seq === mark;
+      if (held) break; // could not be applied: no more merging
     }
     busy = false;
     if (!done) {
       setRev(was);
+      setSynced(before); // the screen may lack the server's changes: they must not count as removed
+      if (held) return;
       show('retry');
       retryTimer = setTimeout(push, delay());
       return;
@@ -352,18 +418,25 @@ async function push(quiet) {
   retryTimer = setTimeout(push, delay()); // network error, timeout, 429, 5xx: keep the unsent flag and retry with backoff
 }
 
-async function adopt(patch, text = 'Updated from another session', renames) {
+async function adopt(patch, text = 'Updated from another session', renames, mark) {
+  if (held) return false;
   if (!apply) return true;
-  if (
-    patch?.items?.add?.some((i) => i.type === 'product') ||
-    Object.values(patch?.items?.set || {}).some(
-      (s) => s?.type === 'product' || s?.product !== undefined,
+  let ok = false;
+  try {
+    if (
+      patch?.items?.add?.some((i) => i.type === 'product') ||
+      Object.values(patch?.items?.set || {}).some(
+        (s) => s?.type === 'product' || s?.product !== undefined,
+      )
     )
-  )
-    await ensureProducts();
-  const ok = apply(patch, renames);
+      await ensureProducts();
+    if (held || (mark !== undefined && seq !== mark)) return false; // edited meanwhile: the 409 merge takes it
+    ok = apply(patch, renames);
+  } catch (e) {
+    console.error(e);
+  }
   if (ok) note(text);
-  else note('Could not apply edits from another session', true);
+  else stuck?.(); // hold: retrying would only fail again
   return ok;
 }
 
@@ -385,18 +458,20 @@ if (!OFF) {
   });
   document.addEventListener('visibilitychange', async () => {
     if (document.hidden) return flush();
-    if (busy) return;
+    if (!ready || busy || held) return;
     if (dirty) {
       clearTimeout(timer);
       return push();
     }
     const { status, j } = await call('GET', null, 5000);
-    if (status !== 200 || !j) return;
+    if (status !== 200 || !j || held) return;
     if (state === 'local') show('');
     if (j.rev !== rev && !dirty && !busy) {
-      setRev(j.rev);
-      setSynced(j.patch);
-      adopt(j.patch);
+      const mark = seq;
+      if ((await adopt(j.patch, undefined, undefined, mark)) && seq === mark) {
+        setRev(j.rev);
+        setSynced(j.patch);
+      }
     }
   });
 }

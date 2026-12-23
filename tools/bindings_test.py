@@ -111,7 +111,7 @@ async def main():
         pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' and '404' not in m.text else None); pg.on('pageerror', lambda e: errs.append('PAGE: ' + str(e)))
         warns = []; pg.on('console', lambda m: warns.append(m.text) if m.type == 'warning' else None)
         await pg.goto(sys.argv[1]); await pg.wait_for_selector('#loader[hidden]', state='attached', timeout=240000); await pg.wait_for_timeout(3500)
-        check('bad shared binding: rest of the plan loads, no discard note', await ev("__editor.plan.items.find(i => i.id === 'wardrobe-b2').to") == 4.6 and await ev("!document.getElementById('discardnote')"))
+        check('bad shared binding: rest of the plan loads, no discard note', await ev("__editor.plan.items.find(i => i.id === 'wardrobe-b2').to") == 4.6 and await ev("!document.getElementById('holdnote')"))
         check('bad shared binding: valid entries used, one warning', await ev('__bindings.table.map(e => e.input)') == ['wheel'] and len([w for w in warns if 'meta.bindings' in w]) == 1, warns)
         check('bad shared binding: server copy not wiped', not any(r[0] != 'GET' and json.loads(r[1] or '{}').get('patch') is None for r in reqs), reqs)
         await ev("__editor.edit(() => { __editor.plan.items.find(i => i.id === 'wardrobe-b2').to = 4.5; })")
