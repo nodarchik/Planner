@@ -591,7 +591,7 @@ export default {
   // Shared plan, password, import, notes, shop picker
   'Plan password (the same as the assistant):': 'გეგმის პაროლი (იგივე, რაც ასისტენტის):',
   'The file is "{0}", the open apartment is "{1}", and their name or rooms differ. Replace the contents of "{1}" with the file?':
-    'ფაილი არის „{0}“, გახსნილი ბინა კი „{1}“, და მათი სახელი ან ოთახები განსხვავდება. ჩავანაცვლოთ „{1}“-ის შიგთავსი ამ ფაილით? („{1}“ შეიცვლება.)',
+    'ფაილი არის „{0}“, გახსნილი ბინა კი „{1}“, და მათი სახელი ან ოთახები განსხვავდება. ჩავანაცვლოთ „{1}“-ის შიგთავსი ამ ფაილით?',
   unnamed: 'უსახელო',
   'Saving to shared plan…': 'ინახება საერთო გეგმაში…',
   'No shared storage here: changes are kept on this device only':
