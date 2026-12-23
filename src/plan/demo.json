@@ -428,7 +428,12 @@
       "size": [
         1.4,
         2.0
-      ]
+      ],
+      "materials": {
+        "accent": "velvetSage",
+        "duvet": "linenWhite",
+        "throw": "velvetToffee"
+      }
     },
     {
       "id": "demo-wardrobe",
