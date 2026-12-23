@@ -12,15 +12,15 @@ import { download } from './download.js';
 import { showToast } from './toast.js';
 import { lang, noteText, planName, t } from '../i18n.js';
 
+// added last, the named sizes after the default one: Chrome lets a later unnamed @page override them
+const PAGE_STYLE = ['', ' pk-a4', ' pk-a3']
+  .map((n) => `@page${n}{size:${n === ' pk-a3' ? 'A3' : 'A4'} landscape;margin:10mm}`)
+  .join('');
 const esc = (s) =>
   String(s).replace(
     /[&<>"]/g,
     (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c],
   );
-// added last, the named sizes after the default one: Chrome lets a later unnamed @page override them
-const PAGE_STYLE = ['', ' pk-a4', ' pk-a3']
-  .map((n) => `@page${n}{size:${n === ' pk-a3' ? 'A3' : 'A4'} landscape;margin:10mm}`)
-  .join('');
 let dlg, pageStyle, sheets, wardrobe, electrical;
 
 // the drawing modules, loaded once; a client link never opens their modes, only prints them
@@ -64,7 +64,18 @@ function electricalPages() {
   if (e.empty) return '';
   const [x, y, w, h] = e.box,
     k = e.mm / 20;
-  return `<section class="pk-page pk-${e.paper.toLowerCase()} pk-elec"><div id="elecui" class="${lang === 'ka' ? 'ka' : ''}" style="--ew:${w * k};--eh:${h * k}"><div id="emain"><div id="eview"><svg id="esvg" class="dims-on" viewBox="${x} ${y} ${w} ${h}"><g id="ezoom">${e.svg}</g></svg></div><div id="eside"><div id="etitle">${e.title}</div><div id="elegend">${e.legend}</div></div></div><div id="esched">${e.schedule}</div></div></section>`;
+  const ui = (body) =>
+      `<div id="elecui" class="${lang === 'ka' ? 'ka' : ''}" style="--ew:${w * k};--eh:${h * k}">${body}</div>`,
+    page = (size, body) => `<section class="pk-page pk-${size} pk-elec">${body}</section>`,
+    view = `<div id="eview"><svg id="esvg" class="dims-on" viewBox="${x} ${y} ${w} ${h}"><g id="ezoom">${e.svg}</g></svg></div>`,
+    side = `<div id="eside"><div id="etitle">${e.title}</div><div id="elegend">${e.legend}</div></div>`,
+    sched = `<div id="esched">${e.schedule}</div>`;
+  if (!e.split)
+    return page(e.paper.toLowerCase(), ui(`<div id="emain">${view}${side}</div>${sched}`));
+  return (
+    page('a3', ui(`<div id="emain">${view}</div><p class="pk-cap">${esc(e.caption)}</p>`)) +
+    page('a4', ui(side + sched))
+  );
 }
 
 // a budget without a single price is only zeros

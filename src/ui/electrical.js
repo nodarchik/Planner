@@ -552,13 +552,16 @@ export function printSheet() {
   sel = null;
   const box = extent(),
     [w, h] = [box[2] * 20, box[3] * 20],
-    half = w > 322 || h > 268,
-    // A4 when the drawing fits beside the legend (75 mm)
+    half = w > 400 || h > 264, // too big for A3 even alone with its caption
+    // beside the legend (75 mm) on A4 or A3; else the drawing has the sheet and the rest follows
     paper = !half && w <= 200 && h <= 188 ? 'A4' : 'A3',
+    split = !half && (w > 312 || h > 264),
     sheet = {
       box,
       mm: half ? 10 : 20, // paper mm per metre
       paper,
+      split,
+      caption: `${planName(plan.meta)} · ${t('1:50 (A3 landscape)')} · ${t(DISCLAIMER_SHORT)}`,
       svg: build(es),
       legend: legend(es),
       schedule: scheduleHtml(inv, true),

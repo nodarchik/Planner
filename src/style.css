@@ -3456,6 +3456,10 @@ dialog.sheet.pk-dlg {
   .pk-elec #esvg {
     display: block;
   }
+  #lsprint .pk-elec .pk-cap {
+    margin: 2mm 0 0;
+    text-align: center;
+  }
   #lsprint .pk-elec table {
     width: 100%;
     table-layout: auto;
@@ -3512,6 +3516,13 @@ dialog.sheet.pk-dlg {
   }
   #lsprint .lsp-plan.pk-below {
     flex-direction: column;
+  }
+  #lsprint .pk-below .lsp-title {
+    width: 100%;
+    display: flex;
+    flex-flow: row wrap;
+    align-items: baseline;
+    gap: 0 4mm;
   }
   #lsprint .pk-fit .lsp-svg {
     margin: auto;

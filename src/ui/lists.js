@@ -338,21 +338,20 @@ function planDraw() {
     `<div class="ls-miss"><span>${t('A3 landscape, scale 1:50, dimensions in metres')}</span><label><input type="checkbox" id="lsFur"${planFur ? ' checked' : ''}> ${t('Furniture')}</label><label><input type="checkbox" id="lsDims"${planDims ? ' checked' : ''}> ${t('Dimensions')}</label><label><input type="checkbox" id="lsNotesOn"${planNotes ? ' checked' : ''}> ${t('Notes')}</label></div>`;
   $('lsPlan').replaceChildren(toSvg(planDrawing()));
 }
+  // beside the drawing (74 mm block) or under it (a full-width strip, 22 mm)
+  const inside = (w, h, [pw, ph]) => (w <= pw - 74 && h <= ph) || (w <= pw && h <= ph - 22);
 // printable areas in mm (landscape, 10 mm margins)
 const PAPER = { A4: [277, 188], A3: [400, 276] };
-// the plan SVG at 1:50 with a title block and a 1 m scale bar; 1:100 when too big for A3.
-// Lists prints A3 with the block at the bottom right; the client pack (fit) centres the drawing and uses A4 when it is enough
+// the printed plan: 1:50 (A3 from Lists; the client pack centres it and uses A4 when enough), 1:100 when too big
 function planPrintHtml(dr = planDrawing(), fit = false) {
   const [w50, h50] = paperMm(dr),
-    half = w50 > 400 || h50 > 276,
+    half = fit ? !inside(w50, h50, PAPER.A3) : w50 > 400 || h50 > 276,
     k = half ? 0.5 : 1,
     w = +(w50 * k).toFixed(2),
     h = +(h50 * k).toFixed(2),
     date = new Date().toISOString().slice(0, 10),
     holder = document.createElement('div');
-  // beside the drawing (74 mm block) or under it (40 mm block)
-  const inside = ([pw, ph]) => (w <= pw - 74 && h <= ph) || (w <= pw && h <= ph - 40),
-    paper = fit && inside(PAPER.A4) ? 'A4' : 'A3',
+  const paper = fit && inside(w, h, PAPER.A4) ? 'A4' : 'A3',
     below = fit && w > PAPER[paper][0] - 74;
   const svg = sizeMm(toSvg(dr), dr);
   svg.setAttribute('width', `${w}mm`);
