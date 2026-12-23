@@ -233,6 +233,36 @@ check('revoked token: plan GET gives 401', r.code === 401);
 r = await call(photo, 'GET', { query: { p: 'demo', key }, headers: tok(token2) });
 check('revoked token: photo GET gives 401', r.code === 401);
 
+// a write for a made-up id without the password creates nothing on a deployed environment
+process.env.VERCEL_ENV = 'production';
+const before = blobs.size;
+for (const [env, code] of [
+  ['set', 401],
+  ['unset', 503],
+]) {
+  if (env === 'unset') delete process.env.CHAT_PASSWORD;
+  else process.env.CHAT_PASSWORD = 'pw';
+  for (const [name, h, method] of [
+    ['plan PUT', plan, 'PUT'],
+    ['history PUT', history, 'PUT'],
+    ['photo PUT', photo, 'PUT'],
+    ['project PUT', project, 'PUT'],
+    ['share POST', share, 'POST'],
+  ]) {
+    r = await call(h, method, {
+      query: { p: 'made-up', key },
+      body: { rev: 0, patch: {}, data },
+    });
+    check(
+      `made-up id, password ${env}: ${name} gives ${code} and stores nothing`,
+      r.code === code && blobs.size === before,
+      String(r.code),
+    );
+  }
+}
+process.env.CHAT_PASSWORD = 'pw';
+delete process.env.VERCEL_ENV;
+
 // deployed without CHAT_PASSWORD: everything is refused, token or not
 r = await call(share, 'POST', { query: { p: 'demo' }, headers: pw });
 const token3 = r.json.token;
