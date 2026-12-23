@@ -3244,3 +3244,141 @@ html:lang(ka) .wr-head .sel {
     max-height: calc(100dvh - var(--bar-h, 98px) - 60px);
   }
 }
+/* full-window sheets: new apartment form, client pack */
+dialog.sheet {
+  margin: auto;
+  padding: 12px;
+  width: min(1240px, calc(100dvw - 16px));
+  height: calc(100dvh - 16px);
+  max-height: calc(100dvh - 16px);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+  color: var(--fg);
+  box-sizing: border-box;
+  font: 0.75rem var(--f-mono);
+}
+dialog.sheet[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+dialog.sheet::backdrop {
+  background: rgba(20, 16, 12, 0.45);
+}
+.sheet-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+dialog.sheet button,
+dialog.sheet input,
+dialog.sheet select {
+  font: 600 0.75rem var(--f-mono);
+  min-height: 32px;
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--fg);
+  box-sizing: border-box;
+}
+dialog.sheet button {
+  cursor: pointer;
+}
+dialog.sheet input[type='checkbox'] {
+  min-height: 0;
+}
+dialog.sheet :focus-visible {
+  outline: 2px solid var(--fg);
+  outline-offset: 2px;
+}
+.np-body {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 12px;
+  flex: 1;
+  min-height: 0;
+}
+.np-form,
+.np-side {
+  overflow-y: auto;
+  min-height: 0;
+  padding: 2px;
+}
+.np-side {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.np-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 6px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+.np-row label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1 1 64px;
+  min-width: 0;
+  color: var(--muted);
+}
+.np-top label,
+.np-opening label,
+.np-row label:nth-of-type(-n + 2) {
+  flex-basis: 96px;
+}
+.np-opening label:nth-of-type(3) {
+  flex-basis: 170px;
+}
+.np-row label input,
+.np-row label select {
+  width: 100%;
+}
+.np-row .np-msg {
+  flex-basis: 100%;
+}
+.np-row.np-bad input,
+.np-row.np-bad select {
+  border-color: var(--accent);
+}
+.np-msg {
+  margin: 0;
+  color: var(--accent);
+  font-weight: 700;
+}
+.np-msg:empty {
+  display: none;
+}
+.np-msg.np-warn {
+  color: var(--dim);
+}
+.np-note {
+  color: var(--muted);
+  margin: 0;
+}
+#np-preview svg {
+  width: 100%;
+  height: auto;
+  max-height: 60dvh;
+  background: #fff;
+}
+dialog.sheet #np-create {
+  background: var(--fg);
+  color: var(--panel);
+}
+@media (max-width: 900px) {
+  .np-body {
+    display: block;
+    overflow-y: auto;
+  }
+  .np-form,
+  .np-side {
+    overflow: visible;
+  }
+}
