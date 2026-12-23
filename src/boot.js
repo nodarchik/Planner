@@ -4,6 +4,7 @@ import { DEFAULT_ID, setProject } from './plan/project.js';
 
 const PLANS = {
   palace1: () => import('./plan/palace1.json'),
+  demo: () => import('./plan/demo.json'),
 };
 const loader = document.getElementById('loader');
 

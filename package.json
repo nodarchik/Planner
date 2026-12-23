@@ -12,7 +12,7 @@
     "build": "vite build",
     "preview": "vite preview --port 4173 --strictPort",
     "lint": "eslint src api",
-    "check": "npm run lint && npm run validate -- --strict && npm run build",
+    "check": "npm run lint && npm run validate -- --strict && npm run validate -- src/plan/demo.json --strict && npm run build",
     "shots": "python3 tools/shot.py http://localhost:4173/ top,hall,bed1,bed2,bath,wc,corridor,closet,kitchen,living,office,loggiaE,top:night",
     "stills": "python3 tools/stills.py http://localhost:4173/",
     "shots:diff": "python3 tools/diff.py baseline shots",

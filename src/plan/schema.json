@@ -1,6 +1,6 @@
 {
  "$schema": "http://json-schema.org/draft-07/schema#",
- "title": "Palace 1 plan",
+ "title": "Apartment plan",
  "definitions": {
   "wardrobePart": {
    "type": "object",
@@ -1021,7 +1021,8 @@
     ],
     "additionalProperties": false,
     "properties": {
-     "cam": {
+     "label": { "type": "string", "description": "name in the camera select (default: the view name)" },
+      "cam": {
       "type": "array",
       "items": {
        "type": "number"

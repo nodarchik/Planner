@@ -1,7 +1,8 @@
-// npm run validate — schema check + reference checks for src/plan/palace1.json
+// npm run validate — schema check + reference checks for a plan file (argument, default src/plan/palace1.json)
 import fs from 'fs';
 import Ajv from 'ajv';
-const plan = JSON.parse(fs.readFileSync('src/plan/palace1.json', 'utf8')),
+const file = process.argv.slice(2).find((a) => !a.startsWith('--')) || 'src/plan/palace1.json';
+const plan = JSON.parse(fs.readFileSync(file, 'utf8')),
   schema = JSON.parse(fs.readFileSync('src/plan/schema.json', 'utf8'));
 const errors = [];
 const validate = new Ajv({ allErrors: true, strict: false }).compile(schema);

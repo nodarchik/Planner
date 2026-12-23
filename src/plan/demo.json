@@ -1,0 +1,622 @@
+{
+  "meta": {
+    "name": "Demo flat",
+    "layout": "Two rooms: living with kitchen corner, bedroom, bathroom",
+    "ceiling": 2.8,
+    "cut": 1.2,
+    "style": {
+      "preset": "nordic",
+      "wallTint": "#e6e0d6",
+      "ceilingTint": "#f4f1e9",
+      "trimTint": "#f1ebdd"
+    },
+    "notes": {
+      "why": "An invented apartment that shows how a second plan file works.",
+      "metrics": "Living with kitchen corner 4.80 x 5.00 · bedroom 3.10 x 3.00 · bathroom 3.10 x 1.90"
+    }
+  },
+  "slabs": [
+    {
+      "rect": [
+        -0.25,
+        -0.25,
+        8.25,
+        5.25
+      ]
+    }
+  ],
+  "floors": [
+    {
+      "rect": [
+        0,
+        0,
+        4.9,
+        5
+      ],
+      "material": "oakFloor",
+      "finish": "chevron"
+    },
+    {
+      "rect": [
+        4.9,
+        0,
+        8,
+        3.05
+      ],
+      "material": "oakFloor"
+    },
+    {
+      "rect": [
+        4.9,
+        3.05,
+        8,
+        5
+      ],
+      "material": "oakFloor"
+    }
+  ],
+  "ceilings": [
+    {
+      "rect": [
+        -0.25,
+        -0.25,
+        8.25,
+        5.25
+      ]
+    }
+  ],
+  "balconies": [],
+  "rooms": [
+    {
+      "id": "demo-living",
+      "name": "Living and kitchen",
+      "poly": [
+        [
+          0,
+          0
+        ],
+        [
+          4.8,
+          0
+        ],
+        [
+          4.8,
+          5
+        ],
+        [
+          0,
+          5
+        ]
+      ],
+      "skirting": true,
+      "labelAt": [
+        2.4,
+        2.5
+      ]
+    },
+    {
+      "id": "demo-bedroom",
+      "name": "Bedroom",
+      "poly": [
+        [
+          4.9,
+          0
+        ],
+        [
+          8,
+          0
+        ],
+        [
+          8,
+          3
+        ],
+        [
+          4.9,
+          3
+        ]
+      ],
+      "skirting": true,
+      "labelAt": [
+        6.45,
+        1.5
+      ]
+    },
+    {
+      "id": "demo-bathroom",
+      "name": "Bathroom",
+      "poly": [
+        [
+          4.9,
+          3.1
+        ],
+        [
+          8,
+          3.1
+        ],
+        [
+          8,
+          5
+        ],
+        [
+          4.9,
+          5
+        ]
+      ],
+      "skirting": false,
+      "labelAt": [
+        6.45,
+        4.05
+      ]
+    }
+  ],
+  "walls": [
+    {
+      "id": "demo-w-north",
+      "from": [
+        -0.25,
+        0
+      ],
+      "to": [
+        8.25,
+        0
+      ],
+      "t": 0.25,
+      "grow": "N",
+      "exterior": true,
+      "openings": [
+        {
+          "type": "window",
+          "at": 6.0,
+          "w": 1.2
+        }
+      ]
+    },
+    {
+      "id": "demo-w-south",
+      "from": [
+        -0.25,
+        5
+      ],
+      "to": [
+        8.25,
+        5
+      ],
+      "t": 0.25,
+      "grow": "S",
+      "exterior": true,
+      "openings": [
+        {
+          "id": "door-entrance",
+          "type": "door",
+          "at": 2.0,
+          "w": 0.95,
+          "leaf": {
+            "hinge": "start",
+            "swing": "N",
+            "open": 90,
+            "material": "wall"
+          }
+        }
+      ]
+    },
+    {
+      "id": "demo-w-west",
+      "from": [
+        0,
+        0
+      ],
+      "to": [
+        0,
+        5
+      ],
+      "t": 0.25,
+      "grow": "W",
+      "exterior": true,
+      "openings": [
+        {
+          "type": "window",
+          "at": 1.6,
+          "w": 1.6
+        }
+      ]
+    },
+    {
+      "id": "demo-w-east",
+      "from": [
+        8,
+        0
+      ],
+      "to": [
+        8,
+        5
+      ],
+      "t": 0.25,
+      "grow": "E",
+      "exterior": true,
+      "openings": []
+    },
+    {
+      "id": "demo-w-mid",
+      "from": [
+        4.8,
+        0
+      ],
+      "to": [
+        4.8,
+        5
+      ],
+      "t": 0.1,
+      "grow": "E",
+      "openings": [
+        {
+          "id": "door-bedroom",
+          "type": "door",
+          "at": 1.9,
+          "w": 0.9,
+          "leaf": {
+            "hinge": "start",
+            "swing": "E",
+            "open": 90,
+            "material": "wall"
+          }
+        },
+        {
+          "id": "door-bathroom",
+          "type": "door",
+          "at": 3.5,
+          "w": 0.8,
+          "leaf": {
+            "hinge": "start",
+            "swing": "E",
+            "open": 90,
+            "material": "wall"
+          }
+        }
+      ]
+    },
+    {
+      "id": "demo-w-bath",
+      "from": [
+        4.9,
+        3
+      ],
+      "to": [
+        8,
+        3
+      ],
+      "t": 0.1,
+      "grow": "S",
+      "openings": []
+    }
+  ],
+  "blocks": [],
+  "items": [
+    {
+      "id": "demo-sofa",
+      "type": "sofa",
+      "name": "Sofa",
+      "label": "Sofa",
+      "variant": 0,
+      "pos": [
+        2.4,
+        0.65
+      ],
+      "rot": 180
+    },
+    {
+      "id": "demo-coffee",
+      "type": "coffee",
+      "name": "Coffee table",
+      "variant": 0,
+      "pos": [
+        2.4,
+        1.85
+      ]
+    },
+    {
+      "id": "demo-dining",
+      "type": "dining",
+      "name": "Dining table",
+      "label": "Dining table",
+      "variant": 0,
+      "pos": [
+        1.0,
+        3.4
+      ],
+      "rot": 90
+    },
+    {
+      "id": "demo-chair-1",
+      "type": "chair",
+      "variant": 0,
+      "pos": [
+        0.4,
+        3.4
+      ],
+      "rot": 90
+    },
+    {
+      "id": "demo-chair-2",
+      "type": "chair",
+      "variant": 0,
+      "pos": [
+        1.65,
+        3.4
+      ],
+      "rot": -90
+    },
+    {
+      "id": "demo-kitchen",
+      "type": "parts",
+      "name": "Kitchen corner",
+      "label": "Kitchen run 1.60 x 0.60",
+      "pos": [
+        4.0,
+        4.7
+      ],
+      "rot": 0,
+      "parts": [
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            0,
+            0
+          ],
+          "size": [
+            1.6,
+            0.6,
+            0.86
+          ],
+          "material": "lacquerCream"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            0,
+            0.86
+          ],
+          "size": [
+            1.6,
+            0.6,
+            0.04
+          ],
+          "material": "trav"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            -0.35,
+            0,
+            0.9
+          ],
+          "size": [
+            0.5,
+            0.45,
+            0.006
+          ],
+          "material": "blackMetal"
+        },
+        {
+          "shape": "box",
+          "pos": [
+            0,
+            0.14,
+            1.55
+          ],
+          "size": [
+            1.6,
+            0.32,
+            0.7
+          ],
+          "material": "lacquerCream"
+        }
+      ]
+    },
+    {
+      "id": "demo-bed",
+      "type": "bed",
+      "name": "Bed",
+      "label": "Bed 1.40 x 2.00",
+      "room": "demo-bedroom",
+      "anchor": {
+        "wall": "demo-w-east",
+        "side": "W",
+        "offset": 1.25
+      },
+      "size": [
+        1.4,
+        2.0
+      ]
+    },
+    {
+      "id": "demo-wardrobe",
+      "type": "wardrobe",
+      "name": "Wardrobe",
+      "label": "Wardrobe",
+      "wall": "demo-w-north",
+      "side": "S",
+      "depth": 0.55,
+      "height": 2.4,
+      "doors": 2,
+      "from": 4.95,
+      "to": 5.75,
+      "sections": [
+        {
+          "id": "d1",
+          "w": 0.4,
+          "parts": [
+            {
+              "type": "shelf",
+              "z": 0.4
+            },
+            {
+              "type": "shelf",
+              "z": 0.8
+            },
+            {
+              "type": "rail",
+              "z": 2.0
+            }
+          ]
+        },
+        {
+          "id": "d2",
+          "w": 0.4,
+          "parts": [
+            {
+              "type": "drawer",
+              "z": 0.1,
+              "h": 0.2
+            },
+            {
+              "type": "shelf",
+              "z": 1.2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "demo-wc",
+      "type": "wc",
+      "name": "WC",
+      "wall": "demo-w-east",
+      "side": "W",
+      "depth": 0.55,
+      "from": 3.3,
+      "to": 3.67
+    },
+    {
+      "id": "demo-vanity",
+      "type": "vanity",
+      "name": "Vanity",
+      "label": "Vanity 0.80",
+      "wall": "demo-w-bath",
+      "side": "S",
+      "depth": 0.45,
+      "basins": 1,
+      "from": 5.9,
+      "to": 6.7
+    },
+    {
+      "id": "demo-light-living",
+      "type": "light",
+      "pos": [
+        2.4,
+        2.2
+      ],
+      "h": 2.74,
+      "lm": 900,
+      "k": 2700
+    },
+    {
+      "id": "demo-light-dining",
+      "type": "light",
+      "pos": [
+        1.0,
+        3.4
+      ],
+      "h": 2.74,
+      "lm": 600,
+      "k": 2700
+    },
+    {
+      "id": "demo-light-bedroom",
+      "type": "light",
+      "pos": [
+        6.45,
+        1.5
+      ],
+      "h": 2.74,
+      "lm": 700,
+      "k": 2700
+    },
+    {
+      "id": "demo-light-bath",
+      "type": "light",
+      "pos": [
+        6.45,
+        4.05
+      ],
+      "h": 2.74,
+      "lm": 600,
+      "k": 3000
+    },
+    {
+      "id": "demo-switch",
+      "type": "switch",
+      "wall": "demo-w-south",
+      "side": "N",
+      "from": 3.15,
+      "h": 1.05,
+      "ctrl": [
+        "demo-light-living"
+      ]
+    },
+    {
+      "id": "demo-socket",
+      "type": "socket",
+      "wall": "demo-w-north",
+      "side": "S",
+      "from": 4.2,
+      "h": 0.3,
+      "kind": "double"
+    }
+  ],
+  "views": {
+    "overview": {
+      "label": "Overview",
+      "cam": [
+        1.0,
+        9.5,
+        9.5
+      ],
+      "target": [
+        4,
+        0,
+        2.4
+      ]
+    },
+    "entrance": {
+      "label": "Entrance",
+      "cam": [
+        2.5,
+        1.6,
+        4.4
+      ],
+      "target": [
+        2.4,
+        1.0,
+        0.5
+      ]
+    },
+    "bedroom": {
+      "label": "Bedroom",
+      "cam": [
+        5.2,
+        1.6,
+        2.75
+      ],
+      "target": [
+        7.2,
+        0.8,
+        0.8
+      ]
+    },
+    "bathroom": {
+      "label": "Bathroom",
+      "cam": [
+        5.2,
+        1.7,
+        4.7
+      ],
+      "target": [
+        7.4,
+        0.8,
+        3.4
+      ]
+    }
+  }
+}
