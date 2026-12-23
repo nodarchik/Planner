@@ -4,6 +4,9 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import Ajv from 'ajv';
+import { readFileSync } from 'node:fs';
+import { planErrors } from '../../src/plan/validate.js';
 import { starter } from '../../src/plan/starter.js';
 import { wallRect } from '../../src/plan/geom.js';
 import { roomRuns } from '../../src/plan/runs.js';
@@ -19,7 +22,7 @@ const inter = (a, b) =>
   );
 
 // the strict validator, no walls on each other, and every room side fully backed by a wall
-function good(input) {
+function good(input, corners = false) {
   const { plan, errors, warnings } = starter({ ...base, ...input });
   assert.deepEqual(errors, []);
   const dir = mkdtempSync(path.join(tmpdir(), 'starter-'));
@@ -32,9 +35,10 @@ function good(input) {
     rmSync(dir, { recursive: true });
   }
   const rects = plan.walls.map(wallRect);
-  rects.forEach((a, i) =>
-    rects.slice(0, i).forEach((b, j) => assert.ok(inter(a, b) < 0.001, `walls ${i} and ${j}`)),
-  );
+  if (!corners)
+    rects.forEach((a, i) =>
+      rects.slice(0, i).forEach((b, j) => assert.ok(inter(a, b) < 0.001, `walls ${i} and ${j}`)),
+    );
   for (const r of plan.rooms) {
     const [[x1, y1], , [x2, y2]] = r.poly,
       backed = roomRuns(plan, r).reduce((s, q) => s + Math.abs(q.b - q.a), 0);
@@ -184,4 +188,47 @@ test('errors: doors and windows that do not fit', () => {
     'opening:0',
     /hits a wall/,
   );
+});
+
+test('random rooms: every accepted plan passes validate and no wall has length <= 0', () => {
+  const schema = JSON.parse(readFileSync('src/plan/schema.json', 'utf8')),
+    check = new Ajv({ allErrors: true, strict: false }).compile(schema);
+  let seed = 1;
+  const rnd = () => (seed = (seed * 48271) % 2147483647) / 2147483647,
+    pick = (a) => a[Math.floor(rnd() * a.length)];
+  let accepted = 0;
+  while (accepted < 500) {
+    const list = [room('A', 0, 0, pick([3, 4, 5]), pick([3, 4]))];
+    for (let i = pick([1, 2, 3]); i > 0; i--) {
+      const o = pick(list),
+        [w, d] = [pick([1, 2, 3, 4]), pick([1, 2, 3, 4])],
+        gap = pick([0.1, 0.25, 0.6]),
+        off = pick([0, 0.01, 0.05, 0.1, 0.2, 0.25, 0.3, 1, -0.01, -0.1, -0.2, -0.25, -0.35]),
+        [x, y] = pick([
+          [o.x + o.w + gap, o.y + off],
+          [o.x + off, o.y + o.d + gap],
+          [o.x - w - gap, o.y + off],
+          [o.x + off, o.y - d - gap],
+        ]);
+      list.push(room(`R${list.length}`, +x.toFixed(3), +y.toFixed(3), w, d));
+    }
+    const { plan, errors } = starter({ ...base, rooms: list, openings: [] });
+    if (errors.length) continue;
+    accepted++;
+    const at = JSON.stringify(list);
+    check(plan);
+    assert.deepEqual(planErrors(plan, check.errors, new Set()), [], at);
+    for (const w of plan.walls)
+      assert.ok(w.to[0] - w.from[0] + w.to[1] - w.from[1] > 0.001, `${w.id} ${at}`);
+  }
+});
+
+test('a neighbour a few centimetres off gives no notch', () => {
+  for (const off of [0.01, 0.1, 0.2, 0.25]) {
+    const input = {
+      rooms: [room('A', 0, 0, 4, 4), room('B', 4.1, off, 3, 3)],
+      openings: [door(0, 'W')],
+    };
+    good(input, true); // the two outer corners may share a few centimetres
+  }
 });

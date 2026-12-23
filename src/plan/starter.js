@@ -159,20 +159,22 @@ function buildWalls({ outer, inner }, rects) {
   for (const v of out.filter((w) => !w.horiz))
     for (const h of out.filter((w) => w.horiz)) {
       const [x, y] = inter(rectFor(v, v.a, v.b), rectFor(h, h.a, h.b));
-      if (x <= TOL || y <= TOL) continue;
+      if (x < v.t - TOL || y <= TOL) continue; // only where the whole thickness is covered
       const [, y1, , y2] = rectFor(h, h.a, h.b);
       if (y1 <= v.a + TOL) v.a = r3(y2);
       else if (y2 >= v.b - TOL) v.b = r3(y1);
     }
-  return out.map((w, i) => ({
-    id: `w-${i + 1}`,
-    from: w.horiz ? [w.a, w.at] : [w.at, w.a],
-    to: w.horiz ? [w.b, w.at] : [w.at, w.b],
-    t: w.t,
-    grow: w.grow,
-    ...(w.exterior ? { exterior: true } : {}),
-    openings: [],
-  }));
+  return out
+    .filter((w) => w.b - w.a > TOL)
+    .map((w, i) => ({
+      id: `w-${i + 1}`,
+      from: w.horiz ? [w.a, w.at] : [w.at, w.a],
+      to: w.horiz ? [w.b, w.at] : [w.at, w.b],
+      t: w.t,
+      grow: w.grow,
+      ...(w.exterior ? { exterior: true } : {}),
+      openings: [],
+    }));
 }
 
 // the wall that carries the span a-b of one side of a room

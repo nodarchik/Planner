@@ -5,6 +5,7 @@ import { toSvg } from './plan2d.js';
 import { BUILTIN, validId } from '../plan/project.js';
 import { askPassword, authHeaders } from '../plan/access.js';
 import { download } from './download.js';
+import { planErrors } from '../plan/validate.js';
 import { msg, t } from '../i18n.js';
 
 const SIDE_NAME = {
@@ -284,11 +285,30 @@ function offerFile(id, why) {
 
 async function create() {
   tried = true;
+async function invalid(plan) {
+  const [{ default: Ajv }, { default: schema }] = await Promise.all([
+    import('ajv'),
+    import('../plan/schema.json'),
+  ]);
+  const check = new Ajv({ allErrors: true, strict: false }).compile(schema);
+  check(plan);
+  return planErrors(plan, check.errors, new Set()); // a new plan has no shop products
+}
+
   update();
   const id = val(dlg, 'id');
   if (result.errors.length || idError()) return;
   const noStore = t('There is no shared storage here.');
   if (import.meta.env.VITE_NO_ASSETS) return offerFile(id, noStore);
+  // the same checks as npm run validate: a plan that fails them never reaches the store
+  const bad = await invalid(result.plan).catch((e) => [e.message]);
+  if (bad.length)
+    return say(
+      t(
+        'These rooms give a plan with a fault, so nothing was saved. Change a size or a position. Detail: {0}',
+        bad[0],
+      ),
+    );
   const call = () =>
     fetch(`/api/project?p=${id}`, {
       method: 'PUT',

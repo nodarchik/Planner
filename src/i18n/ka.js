@@ -1106,6 +1106,8 @@ export default {
   'opt:hills print': 'ბორცვების პრინტი',
   'Tall units (m)': 'მაღალი სექციები (მ)',
   Text: 'ტექსტი',
+  'These rooms give a plan with a fault, so nothing was saved. Change a size or a position. Detail: {0}':
+    'ამ ოთახებით გეგმაში ხარვეზი გამოვიდა, ამიტომ არაფერი შეინახა. შეცვალეთ ზომა ან მდებარეობა. დეტალი: {0}',
   'Cream ceramic tile': 'კრემისფერი კერამიკული ფილა',
   'Oak planks': 'მუხის იატაკი',
   'Oak chevron': 'ფრანგული ნაძვი',
