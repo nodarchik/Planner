@@ -22,18 +22,10 @@ export const HISTORY = {
   max: 2 * 1024 * 1024,
   keys: ['data'],
   what: 'history',
+  off: 'Saved chats are',
   protectGet: true,
   shape: '{rev, data}',
   valid: (b) => b.data === null || (typeof b.data === 'object' && !Array.isArray(b.data)),
 };
 
-const inner = createHandler(blob, HISTORY);
-// In production without CHAT_PASSWORD saved chats are off.
-export default (req, res) =>
-  process.env.VERCEL_ENV === 'production' && !process.env.CHAT_PASSWORD
-    ? (res.setHeader?.('cache-control', 'no-store'),
-      res.status(503).json({
-        error:
-          'Saved chats are off until CHAT_PASSWORD is set in the Vercel project; set it and redeploy.',
-      }))
-    : inner(req, res);
+export default createHandler(blob, HISTORY);

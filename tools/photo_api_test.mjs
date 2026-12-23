@@ -207,19 +207,19 @@ check('repeated id parameter gives 400', r.code === 400);
 r = await call('GET', { key: [key, key] });
 check('repeated key parameter gives 400', r.code === 400);
 
-// no password on a deployed environment: writes are refused, reads follow the old rule
+// no password on a deployed environment: everything is refused
 process.env.VERCEL_ENV = 'preview';
 {
   const n0 = puts.length;
   r = await call('PUT', { id: 'pin-3' }, jpeg());
   check(
     'preview without CHAT_PASSWORD: PUT gives 503 naming the password',
-    r.code === 503 && /password/.test(r.json.error) && puts.length === n0,
+    r.code === 503 && /CHAT_PASSWORD/.test(r.json.error) && puts.length === n0,
   );
   r = await call('DELETE', { key });
   check('preview without CHAT_PASSWORD: DELETE gives 503', r.code === 503);
   r = await call('GET', { key: puts.at(-1) });
-  check('preview without CHAT_PASSWORD: GET still works', r.code === 200);
+  check('preview without CHAT_PASSWORD: GET gives 503', r.code === 503);
   process.env.CHAT_PASSWORD = 'pw';
   r = await call('PUT', { id: 'pin-3' }, jpeg(), { 'x-chat-password': 'pw' });
   check('preview with CHAT_PASSWORD: PUT works', r.code === 200);

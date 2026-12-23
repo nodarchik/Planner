@@ -1,8 +1,8 @@
 // Vercel function: the in-app assistant. The browser keeps the conversation and applies the edits;
 // this endpoint only adds the system prompt and the tool definition and forwards the turn to Claude.
-// Needs ANTHROPIC_API_KEY in the Vercel project. Optional CHAT_PASSWORD: if set, requests must send it as x-chat-password.
+// Needs ANTHROPIC_API_KEY in the Vercel project. If CHAT_PASSWORD is set, requests must send it as x-chat-password; a deployed environment without it refuses.
 import Anthropic from '@anthropic-ai/sdk';
-import { createHash, timingSafeEqual } from 'node:crypto';
+import { locked, offMessage, passwordOk } from './_auth.js';
 import { CHAT_MODELS, DEFAULT_MODEL } from '../src/chat-models.js';
 
 const SYSTEM = `You edit the plan of one real apartment (its name is meta.name in the plan) inside its 3D web app. The owner types plain requests ("make the closet 1.30 m", "rotate the bed to face the balcony", "move the dining table 20 cm east"). You answer by calling apply_changes; the app rebuilds the model and returns the result of its automatic checks.
@@ -267,11 +267,6 @@ TOOLS.push({
 
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
 const bad = (res, code, error) => res.status(code).json({ error });
-const sha = (v) =>
-  createHash('sha256')
-    .update(String(v ?? ''))
-    .digest();
-const sameKey = (a, b) => timingSafeEqual(sha(a), sha(b));
 const setHeaders = (res) => {
   res.setHeader?.('cache-control', 'no-store');
   res.setHeader?.('x-content-type-options', 'nosniff');
@@ -282,18 +277,9 @@ const setHeaders = (res) => {
 export const createHandler = (newClient) =>
   async function handler(req, res) {
     setHeaders(res);
-    if (process.env.VERCEL_ENV === 'production' && !process.env.CHAT_PASSWORD)
-      return bad(
-        res,
-        503,
-        'The assistant is off until CHAT_PASSWORD is set in the Vercel project; set it and redeploy.',
-      );
+    if (locked()) return bad(res, 503, offMessage('The assistant is'));
     if (req.method !== 'POST') return bad(res, 405, 'POST only');
-    if (
-      process.env.CHAT_PASSWORD &&
-      !sameKey(req.headers?.['x-chat-password'], process.env.CHAT_PASSWORD)
-    )
-      return bad(res, 401, 'password required');
+    if (!passwordOk(req)) return bad(res, 401, 'password required');
     if (!process.env.ANTHROPIC_API_KEY)
       return bad(
         res,

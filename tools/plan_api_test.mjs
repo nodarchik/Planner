@@ -307,6 +307,37 @@ check(
   );
   delete process.env.BLOB_READ_WRITE_TOKEN;
 }
+// a deployed environment without CHAT_PASSWORD refuses every plan and history request
+{
+  process.env.BLOB_READ_WRITE_TOKEN = 'test';
+  for (const env of ['production', 'preview']) {
+    process.env.VERCEL_ENV = env;
+    for (const cfg of [undefined, HISTORY])
+      for (const method of ['GET', 'PUT']) {
+        const out = {};
+        await createHandler(stub, cfg)(
+          { method, headers: {}, body: { rev: 0, patch: null, data: null } },
+          {
+            setHeader() {},
+            status(c) {
+              out.code = c;
+              return this;
+            },
+            json(j) {
+              out.json = j;
+              return this;
+            },
+          },
+        );
+        check(
+          `${env} without CHAT_PASSWORD: ${cfg ? 'history' : 'plan'} ${method} gives 503`,
+          out.code === 503 && /CHAT_PASSWORD/.test(out.json.error),
+        );
+      }
+  }
+  delete process.env.VERCEL_ENV;
+  delete process.env.BLOB_READ_WRITE_TOKEN;
+}
 // per apartment: ?p=<id> picks the blob paths, palace1 and no id keep the old ones, bad ids 400
 {
   process.env.BLOB_READ_WRITE_TOKEN = 'test';

@@ -1,7 +1,7 @@
 // Vercel function: the shared plan edits. One private Blob per apartment "plan/<id>.json" (?p=<id>, none = palace1) = {rev, patch, base}; GET reads it, PUT replaces it if the client's rev is current.
-// Needs a Blob store on the project (BLOB_READ_WRITE_TOKEN, or BLOB_STORE_ID + OIDC). Optional CHAT_PASSWORD: if set, PUT must send it as x-chat-password.
+// Needs a Blob store on the project (BLOB_READ_WRITE_TOKEN, or BLOB_STORE_ID + OIDC). If CHAT_PASSWORD is set, PUT must send it as x-chat-password; a deployed environment without it refuses everything.
 import * as blob from '@vercel/blob';
-import { createHash, timingSafeEqual } from 'node:crypto';
+import { locked, offMessage, passwordOk } from './_auth.js';
 import { DEFAULT_ID, validId } from '../src/plan/project.js';
 
 export const query = (req) =>
@@ -21,6 +21,7 @@ const PLAN = {
   max: 256 * 1024,
   keys: ['patch', 'base'],
   what: 'plan',
+  off: 'The shared plan is',
   protectGet: false,
   shape: '{rev, patch, base}',
   valid: (b) =>
@@ -29,11 +30,6 @@ const PLAN = {
 }; // cfg of one rev-checked blob; api/history.js passes its own
 const bad = (res, code, error) => res.status(code).json({ error });
 const NOT_CONFIGURED = 'storage not configured';
-const sha = (v) =>
-    createHash('sha256')
-      .update(String(v ?? ''))
-      .digest(),
-  pwOk = (h) => timingSafeEqual(sha(h), sha(process.env.CHAT_PASSWORD));
 
 export function createHandler(b, cfg = PLAN) {
   const { max: MAX, keys } = cfg,
@@ -52,16 +48,13 @@ export function createHandler(b, cfg = PLAN) {
     res.setHeader?.('x-frame-options', 'DENY');
     res.setHeader?.('referrer-policy', 'strict-origin-when-cross-origin');
     if (req.method !== 'GET' && req.method !== 'PUT') return bad(res, 405, 'GET or PUT only');
+    if (locked()) return bad(res, 503, offMessage(cfg.off));
     if (!process.env.BLOB_READ_WRITE_TOKEN && !process.env.BLOB_STORE_ID)
       return bad(res, 503, NOT_CONFIGURED);
     const PATH = pathOf(req);
     if (!PATH) return bad(res, 400, projectOf(req) ? 'invalid chat id' : 'invalid apartment id');
     try {
-      if (
-        process.env.CHAT_PASSWORD &&
-        (req.method === 'PUT' || cfg.protectGet) &&
-        !pwOk(req.headers['x-chat-password'])
-      )
+      if ((req.method === 'PUT' || cfg.protectGet) && !passwordOk(req))
         return bad(res, 401, 'password required');
       if (req.method === 'GET') return res.status(200).json(pub(await read(PATH)));
       let body;

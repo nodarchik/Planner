@@ -207,5 +207,11 @@ check('production with CHAT_PASSWORD set still asks for the password (401)', r.c
 process.env.VERCEL_ENV = 'preview';
 delete process.env.CHAT_PASSWORD;
 r = await call({ messages: msgs });
-check('preview without CHAT_PASSWORD still works', r.code === 200);
+check(
+  'preview without CHAT_PASSWORD: chat gives 503 naming CHAT_PASSWORD',
+  r.code === 503 && /CHAT_PASSWORD/.test(r.json.error),
+);
+process.env.VERCEL_ENV = 'development';
+r = await call({ messages: msgs });
+check('local development without CHAT_PASSWORD stays open', r.code === 200);
 process.exitCode = fails ? 1 : 0;
