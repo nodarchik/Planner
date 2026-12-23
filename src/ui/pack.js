@@ -9,6 +9,7 @@ import { COLUMNS } from '../plan/lists.js';
 import { COLUMNS as NOTE_COLUMNS, notesRows } from '../plan/notes.js';
 import { DISCLAIMER } from '../plan/disclaimer.js';
 import { download } from './download.js';
+import { esc } from './esc.js';
 import { showToast } from './toast.js';
 import { lang, noteText, planName, t } from '../i18n.js';
 
@@ -16,11 +17,6 @@ import { lang, noteText, planName, t } from '../i18n.js';
 const PAGE_STYLE = ['', ' pk-a4', ' pk-a3']
   .map((n) => `@page${n}{size:${n === ' pk-a3' ? 'A3' : 'A4'} landscape;margin:10mm}`)
   .join('');
-const esc = (s) =>
-  String(s).replace(
-    /[&<>"]/g,
-    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c],
-  );
 let dlg, pageStyle, sheets, wardrobe, electrical, back;
 
 // the drawing modules, loaded once; a client link never opens their modes, only prints them

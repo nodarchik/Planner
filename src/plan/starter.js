@@ -334,9 +334,7 @@ function views(input, rects) {
   return out;
 }
 
-/** input: { name, nameKa?, ceiling, outer, inner, rooms: [{ name, ka?, x, y, w, d }],
- *  openings: [{ type, room (index), to (index or N/S/E/W), at? (m from the wall's west or north end; none = centred), w?, hinge? ('start'|'end') }] }
- *  Returns { plan, errors, warnings }: plan is null when the rooms are wrong; use it only when errors is empty. */
+/** input { name, rooms [{ name, x, y, w, d }], openings [{ type, room, to, at?, w? }], ... } -> { plan, errors, warnings }; use plan only without errors */
 export function starter(input) {
   const errors = [],
     warnings = [];
@@ -385,7 +383,12 @@ export function starter(input) {
   const plan = {
     meta: {
       name,
-      ka: { ...(nameKa ? { name: nameKa } : {}), rooms: kaRooms, views: kaViews },
+      ka: {
+        ...(nameKa ? { name: nameKa } : {}),
+        rooms: kaRooms,
+        views: kaViews,
+        notes: { why: 'შექმნილია ოთახების ზომებიდან „ახალი ბინა“ ფორმით.' },
+      },
       layout: rooms.map((r) => r.name).join(', '),
       ceiling: input.ceiling,
       cut: 1.2,

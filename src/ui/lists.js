@@ -26,6 +26,7 @@ import { drawing } from '../plan/plan2d.js';
 import { toDxf } from '../plan/dxf.js';
 import { paperMm, sizeMm, toSvg } from './plan2d.js';
 import { download } from './download.js';
+import { esc } from './esc.js';
 import { showToast } from './toast.js';
 import { COLUMNS as NOTE_COLUMNS, notesRows } from '../plan/notes.js';
 import { cancelPlace, mountNotes, notesDraw, showNote } from './notes.js';
@@ -80,11 +81,6 @@ const TABS = [
 const $ = (id) => document.getElementById(id),
   tabOf = (id) => TABS.find((x) => x.id === id) || TABS[0],
   cell = (c, v) => (v == null ? '' : c.m && typeof v === 'number' ? v.toFixed(2) : String(v));
-const esc = (s) =>
-  String(s).replace(
-    /[&<>"]/g,
-    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c],
-  );
 let root,
   pageStyle,
   toBuyOnly = false,
@@ -338,12 +334,12 @@ function planDraw() {
     `<div class="ls-miss"><span>${t('A3 landscape, scale 1:50, dimensions in metres')}</span><label><input type="checkbox" id="lsFur"${planFur ? ' checked' : ''}> ${t('Furniture')}</label><label><input type="checkbox" id="lsDims"${planDims ? ' checked' : ''}> ${t('Dimensions')}</label><label><input type="checkbox" id="lsNotesOn"${planNotes ? ' checked' : ''}> ${t('Notes')}</label></div>`;
   $('lsPlan').replaceChildren(toSvg(planDrawing()));
 }
-  // beside the drawing (74 mm block) or under it (a full-width strip, 22 mm)
-  const inside = (w, h, [pw, ph]) => (w <= pw - 74 && h <= ph) || (w <= pw && h <= ph - 22);
 // printable areas in mm (landscape, 10 mm margins)
 const PAPER = { A4: [277, 188], A3: [400, 276] };
 // the printed plan: 1:50 (A3 from Lists; the client pack centres it and uses A4 when enough), 1:100 when too big
 function planPrintHtml(dr = planDrawing(), fit = false) {
+  // beside the drawing (74 mm block) or under it (a full-width strip, 22 mm)
+  const inside = (w, h, [pw, ph]) => (w <= pw - 74 && h <= ph) || (w <= pw && h <= ph - 22);
   const [w50, h50] = paperMm(dr),
     half = fit ? !inside(w50, h50, PAPER.A3) : w50 > 400 || h50 > 276,
     k = half ? 0.5 : 1,
