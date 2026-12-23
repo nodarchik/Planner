@@ -8,6 +8,7 @@ import { moveCircle, overlaps, walkSolids } from '../plan/walk.js';
 import { setPhoto } from '../pathtracer.js';
 import { applyCut } from './toolbar.js';
 import { setMove } from './editor.js';
+import { t } from '../i18n.js';
 
 const $ = (id) => document.getElementById(id),
   EYE = 1.6,
@@ -134,8 +135,8 @@ export function enter() {
   state.walk = true;
   document.body.classList.add('walking');
   $('walk').setAttribute('aria-pressed', 'true');
-  photoBtn.textContent = 'Take photo (P)';
-  photoBtn.title = 'Photo render from here (P)';
+  photoBtn.textContent = t('Take photo (P)');
+  photoBtn.title = t('Photo render from here (P)');
   setHint(WALK_HINT);
   const t = controls.target;
   pitch = 0;
@@ -161,8 +162,8 @@ function resume() {
   state.walk = true;
   document.body.classList.add('walking');
   $('walk').setAttribute('aria-pressed', 'true');
-  photoBtn.textContent = 'Take photo (P)';
-  photoBtn.title = 'Photo render from here (P)';
+  photoBtn.textContent = t('Take photo (P)');
+  photoBtn.title = t('Photo render from here (P)');
   setHint(WALK_HINT);
   keys.clear();
   joy[0] = joy[1] = 0;

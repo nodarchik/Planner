@@ -17,6 +17,7 @@ import { setView } from './ui/views.js';
 import { PROJECT } from './plan/project.js';
 import { syncLights } from './lighting.js';
 import { setFast } from './fast.js';
+import { msg, t } from './i18n.js';
 
 const $ = (id) => document.getElementById(id);
 // vertical FOV in degrees for a full-frame focal length at the given aspect
@@ -280,24 +281,25 @@ let pct = 0,
 function progress(p, name, samples) {
   pct = Math.max(pct, Math.min(100, Math.floor(p)));
   stageName = name;
-  const line = `${headlessReq ? 'Still' : 'Photo'} · ${pct} % · ${samples || name.toLowerCase()}`;
+  const shownName = t(name);
+  const line = `${headlessReq ? 'Still' : t('Photo')} · ${pct} % · ${samples || shownName.toLowerCase()}`;
   if (statusEl.textContent !== line) statusEl.textContent = line;
   if (headlessReq) return;
   const num = samples ? ` · ${pct} % · ${samples}` : ` · ${pct} %`;
-  if (photoStage.textContent !== name) photoStage.textContent = name;
+  if (photoStage.textContent !== shownName) photoStage.textContent = shownName;
   if (photoNum.textContent !== num) photoNum.textContent = num;
   photoProg.max = 100;
   photoProg.value = pct;
 }
 function sampling() {
   const s = state.pt.samples;
-  if (!s && state.pt.isCompiling) return progress(passLo, 'Compiling shaders');
+  if (!s && state.pt.isCompiling) return progress(passLo, msg('Compiling shaders'));
   progress(
     passLo +
       (97 - passLo) *
         Math.min(1, Math.max(0, (s - passFrom) / Math.max(1e-6, targetSamples - passFrom))),
-    'Rendering photo',
-    `${Math.min(targetSamples, Math.floor(s))} / ${targetSamples} samples`,
+    msg('Rendering photo'),
+    t('{0} / {1} samples', Math.min(targetSamples, Math.floor(s)), targetSamples),
   );
 }
 const revokePhotoUrl = () => {
@@ -432,7 +434,7 @@ export function photoTick() {
   focusStop = document.activeElement === photoStop;
   photoStop.hidden = true;
   finishing = true;
-  progress(97, 'Denoising'); // shown for one frame, the filter runs on the next tick
+  progress(97, msg('Denoising')); // shown for one frame, the filter runs on the next tick
   return true;
 }
 // denoise the accumulated image onto the canvas, then hand it over (PNG blob on screen, data URL for a scripted still)
@@ -453,13 +455,13 @@ function develop() {
       h.reject(e);
       return;
     }
-    progress(100, 'Photo ready');
+    progress(100, msg('Photo ready'));
     headlessReq = null;
     h.resolve(url);
     return;
   }
   saving = true;
-  progress(99, 'Saving image');
+  progress(99, msg('Saving image'));
   const myPass = ++passId,
     w = renderer.domElement.width,
     h = renderer.domElement.height;
@@ -467,26 +469,26 @@ function develop() {
     saving = false;
     photoDone = true;
     photoMore.hidden = false;
-    progress(100, 'Photo ready');
+    progress(100, msg('Photo ready'));
     photoNum.textContent = '';
     photoStage.textContent = text;
-    statusEl.textContent = `Photo ready · ${n} samples`;
+    statusEl.textContent = t('Photo ready · {0} samples', n);
     if (focusStop) focus.focus();
   };
   try {
     renderer.domElement.toBlob((blob) => {
       if (myPass !== passId || !state.photo) return;
-      if (!blob) return ready(`Photo finished · ${n} samples`, photoClose);
+      if (!blob) return ready(t('Photo finished · {0} samples', n), photoClose);
       revokePhotoUrl();
       photoUrl = URL.createObjectURL(blob);
       photoSize = [w, h];
       photoImg.src = photoUrl;
       photoImg.hidden = false;
       photoSave.hidden = false;
-      ready(`Photo ready · ${w}×${h} · ${n} samples`, photoSave);
+      ready(t('Photo ready · {0}×{1} · {2} samples', w, h, n), photoSave);
     }, 'image/png');
   } catch (e) {
-    ready(`Photo finished · ${n} samples`, photoClose);
+    ready(t('Photo finished · {0} samples', n), photoClose);
   }
 }
 
@@ -566,7 +568,7 @@ export async function setPhoto(on, opts = {}) {
     photoClose.focus();
   }
   pct = 0;
-  progress(0, 'Loading renderer');
+  progress(0, msg('Loading renderer'));
   try {
     if (!state.pt) {
       await frame();
@@ -589,7 +591,7 @@ export async function setPhoto(on, opts = {}) {
       if (myRun !== runId || !state.photo) return;
       denoiser = createDenoiser(renderer);
     }
-    progress(3, 'Preparing scene');
+    progress(3, msg('Preparing scene'));
     await frame();
     if (myRun !== runId || !state.photo) return;
     await frame();
@@ -617,14 +619,14 @@ export async function setPhoto(on, opts = {}) {
       gpuFull();
       captureGuide();
       if (gpuFull()) throw new Error('GPU out of memory');
-      progress(5, 'Preparing scene');
+      progress(5, msg('Preparing scene'));
       await frame();
       if (myRun !== runId || !state.photo) return false;
       ptGlass(true);
       syncLights();
       ptSetScene();
       state.ptDirty = false;
-      progress(10, 'Preparing scene');
+      progress(10, msg('Preparing scene'));
       return true;
     };
     const start = async (budget) => {
@@ -654,7 +656,7 @@ function fail(err) {
   const rej = headlessReq?.reject;
   headlessReq = null;
   if (state.photo) exitPhoto();
-  statusEl.textContent = 'Photo render unavailable on this device';
+  statusEl.textContent = t('Photo render unavailable on this device');
   rej?.(err);
 }
 

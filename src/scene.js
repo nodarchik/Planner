@@ -8,6 +8,7 @@ if (!('backgroundRotation' in THREE.Scene.prototype)) {
   THREE.Scene.prototype.environmentRotation = new THREE.Euler();
 }
 import { plan } from './plan/plan.js';
+import { planName, t } from './i18n.js';
 
 export { H, CUT } from './plan/plan.js';
 export const V2 = THREE.Vector2,
@@ -37,7 +38,7 @@ renderer.toneMappingExposure = 1.0;
 renderer.domElement.setAttribute('role', 'img');
 renderer.domElement.setAttribute(
   'aria-label',
-  `Interactive 3D model of ${plan.meta.name} apartment`,
+  t('Interactive 3D model of {0} apartment', planName(plan.meta)),
 );
 stage.appendChild(renderer.domElement);
 
