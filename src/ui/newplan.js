@@ -291,7 +291,19 @@ async function invalid(plan) {
   return planErrors(plan, check.errors, new Set()); // a new plan has no shop products
 }
 
+// off before the first await: a double click sends one PUT
 async function create() {
+  const button = $('#np-create');
+  if (button.disabled) return;
+  button.disabled = true;
+  try {
+    await send();
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function send() {
   tried = true;
   update();
   const id = val(dlg, 'id');
@@ -323,8 +335,6 @@ async function create() {
       headers: { 'content-type': 'application/json', ...authHeaders() },
       body: JSON.stringify({ rev: 0, data: result.plan }),
     });
-  const button = $('#np-create');
-  button.disabled = true;
   try {
     let r = await call();
     if (r.status === 401 && askPassword()) r = await call();
@@ -337,8 +347,6 @@ async function create() {
     else offerFile(id, j?.error && j.error !== 'storage not configured' ? j.error : noStore);
   } catch (e) {
     offerFile(id, t('Could not reach the server. Nothing changed.'));
-  } finally {
-    button.disabled = false;
   }
 }
 

@@ -74,8 +74,10 @@ async def main():
         d = await dl.value; saved = json.load(open(await d.path()))
         check('the file is the plan', d.suggested_filename == 'vake-12.json' and [r['name'] for r in saved['rooms']] == ['Living room', 'Bedroom'] and saved['meta']['name'] == 'Vake 12')
         mode['v'] = 'ok'
-        async with pg.expect_navigation(): await pg.click('#np-create')
+        n = len(puts)
+        async with pg.expect_navigation(): await ev("const b = document.getElementById('np-create'); b.click(); b.click()")
         await ready()
+        check('a double click on Create sends one PUT', len(puts) == n + 1, len(puts) - n)
         check('created and opened', pg.url.endswith('?p=vake-12') and await pg.title() == 'Vake 12', [pg.url, await pg.title()])
         check('the stored plan is the one shown', await ev('__editor.plan.rooms.length') == 2 and store['vake-12']['meta']['name'] == 'Vake 12')
         await ev("document.querySelector('#view').value = 'top'; document.querySelector('#view').dispatchEvent(new Event('change'))"); await pg.wait_for_timeout(2500)
