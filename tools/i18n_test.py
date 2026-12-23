@@ -34,6 +34,7 @@ def english(texts):
         s = re.sub(r'https?://\S+', ' ', s)
         t = re.sub(r'#[0-9a-fA-F]{6}\b|#rrggbb|\b[\w]+(?:-[\w]+)+(?:\.\w+)?\b|\b\w+\.(?:json|csv|svg|dxf)\b', ' ', s)
         words = [w for w in re.findall(r'[A-Za-z]{2,}', t) if w.lower() not in ALLOW]
+        words += re.findall(r'\d ?m²|\d m(?![A-Za-z])', t)  # metres are written მ
         if words: bad[' '.join(s.split())[:90]] = words
     return bad
 

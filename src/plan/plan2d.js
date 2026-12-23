@@ -573,7 +573,7 @@ export function drawing(plan, opts = {}) {
   ];
   for (const r of plan.rooms) {
     const nm = roomName(plan.meta, r),
-      a = (r.area ?? area(r.poly)).toFixed(2) + ' m²',
+      a = (r.area ?? area(r.poly)).toFixed(2) + ` ${t('m²')}`,
       sp = nm.lastIndexOf(' ', nm.length / 2 + 3),
       two = sp > 0 ? [nm.slice(0, sp), nm.slice(sp + 1)] : [nm],
       [bx1, , bx2] = bbox(r.poly);

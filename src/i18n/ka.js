@@ -1144,4 +1144,7 @@ export default {
   // Plan data words found on palace1
   'note:bedside': 'საწოლთან',
   'note:tv ethernet': 'ტელევიზორის LAN',
+  // Units
+  m: 'მ',
+  'm²': 'მ²',
 };

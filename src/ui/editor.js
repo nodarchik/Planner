@@ -956,7 +956,7 @@ function renderWallControls(w) {
     const grp = document.createElement('div');
     grp.className = 'part';
     const h = document.createElement('h3');
-    h.textContent = `${op.id || `${t(`opt:${op.type || 'opening'}`)} #${idx + 1}`}${typeof op.at === 'number' ? ` · ${op.at.toFixed(2)} m` : ''}`;
+    h.textContent = `${op.id || `${t(`opt:${op.type || 'opening'}`)} #${idx + 1}`}${typeof op.at === 'number' ? ` · ${op.at.toFixed(2)} ${t('m')}` : ''}`;
     const chips = document.createElement('div');
     chips.className = 'chips';
     const addBtn = (label, fn) => {
@@ -1739,7 +1739,7 @@ renderer.domElement.addEventListener('pointermove', (ev) => {
         }, 120);
       }
       $('selpos').textContent =
-        `${o.wall} · ${q.id || t('opt:opening')} ${drag.d >= 0 ? '+' : ''}${drag.d.toFixed(2)} m`;
+        `${o.wall} · ${q.id || t('opt:opening')} ${drag.d >= 0 ? '+' : ''}${drag.d.toFixed(2)} ${t('m')}`;
       return;
     }
     let dx = hitP.x - drag.start.x,

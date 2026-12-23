@@ -37,6 +37,7 @@ export function translatePage(root) {
   for (let n; (n = walker.nextNode());) {
     const s = n.nodeValue.trim();
     if (Object.hasOwn(dict, s)) n.nodeValue = n.nodeValue.replace(s, dict[s]);
+    else if (dict.m) n.nodeValue = n.nodeValue.replace(/(\d) m(²)?(?![A-Za-z])/g, '$1 მ$2');
   }
   for (const a of ATTRS)
     for (const e of root.querySelectorAll(`[${a}]`)) {

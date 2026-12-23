@@ -109,7 +109,7 @@ export function setupOverlays() {
         r.labelAt[0],
         r.labelAt[1],
         0.05,
-        [elTag('b', shortName(plan.meta, r)), `≈${a.toFixed(1)} m²`],
+        [elTag('b', shortName(plan.meta, r)), `≈${a.toFixed(1)} ${t('m²')}`],
         '',
         'room',
       );
@@ -117,13 +117,13 @@ export function setupOverlays() {
       (x1 + x2) / 2,
       (y1 + y2) / 2,
       0.6,
-      [elTag('b', roomName(plan.meta, r)), `${size} m`],
+      [elTag('b', roomName(plan.meta, r)), `${size} ${t('m')}`],
       'dim',
       'dim',
     );
     dim(x1, y1 + Math.min(0.3, d / 3), x2, y1 + Math.min(0.3, d / 3), fmt(w));
     dim(x1 + Math.min(0.2, w / 3), y1, x1 + Math.min(0.2, w / 3), y2, fmt(d));
-    rows.push([roomName(plan.meta, r), `${size} · ${a.toFixed(1)} m²`]);
+    rows.push([roomName(plan.meta, r), `${size} · ${a.toFixed(1)} ${t('m²')}`]);
   }
   fillTable(
     'roomSizeTable',

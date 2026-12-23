@@ -117,7 +117,7 @@ function row(p) {
     el(
       'i',
       '',
-      `${sizeText(p)} m · ${t(`kind:${p.kind}`)}${p.color ? ' · ' + colourName(p.color) : ''}${p.est ? ` · ${t('est.')}` : ''}`,
+      `${sizeText(p)} ${t('m')} · ${t(`kind:${p.kind}`)}${p.color ? ' · ' + colourName(p.color) : ''}${p.est ? ` · ${t('est.')}` : ''}`,
     ),
   );
   const price = el('span', 'pick-p');
