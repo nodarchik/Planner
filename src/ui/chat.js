@@ -41,6 +41,7 @@ import { bindingsInfo } from './bindings.js';
 import { PRODUCTS, ensureProducts, productSize } from '../plan/products.js';
 import { setFast } from '../fast.js';
 import { shrink } from './shrink.js';
+import { PROJECT } from '../plan/project.js';
 
 const $ = (id) => document.getElementById(id),
   panel = $('chatpanel'),
@@ -781,7 +782,7 @@ async function send() {
     if (history.length) history = dropPlanCopies(history);
     sent.clear();
     if (focus) sent.add(focus);
-    content = `[[CONTEXT]]\n${context()}\n\nCurrent plan (palace1.json), the state right now${history.length ? '; any plan or edit list earlier in this conversation is outdated' : ''}:\n${planIndex()}${focus && roomItems(focus).length ? '\n\n' + roomBlock(focus) : ''}\n[[/CONTEXT]]\n\nRequest: ${req}`;
+    content = `[[CONTEXT]]\n${context()}\n\nCurrent plan (${PROJECT}.json), the state right now${history.length ? '; any plan or edit list earlier in this conversation is outdated' : ''}:\n${planIndex()}${focus && roomItems(focus).length ? '\n\n' + roomBlock(focus) : ''}\n[[/CONTEXT]]\n\nRequest: ${req}`;
   } else {
     const manual = describe(JSON.parse(synced), plan),
       pre = manual.length
