@@ -9,6 +9,7 @@ import { dimGroup } from './dims.js';
 import { setRoomOnly, setShow3d } from './electrical3d.js';
 import { setShowNotes } from './notes3d.js';
 import { rebuildPT } from '../pathtracer.js';
+import { msg, t } from '../i18n.js';
 
 const gf = document.getElementById('gfonts');
 if (gf) {
@@ -127,7 +128,20 @@ resize();
 
 /* ================= sun: month + time of day ================= */
 const SUNKEY = storageKey('sun-v1'),
-  MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  MONTHS = [
+    msg('Jan'),
+    msg('Feb'),
+    msg('Mar'),
+    msg('Apr'),
+    msg('May'),
+    msg('Jun'),
+    msg('Jul'),
+    msg('Aug'),
+    msg('Sep'),
+    msg('Oct'),
+    msg('Nov'),
+    msg('Dec'),
+  ];
 const sunTime = document.getElementById('sunTime'),
   sunMonth = document.getElementById('sunMonth'),
   sunInfo = document.getElementById('sunInfo');
@@ -136,14 +150,16 @@ const fmtHour = (h) => {
     mm = Math.round((h - hh) * 60);
   return `${hh}:${String(mm).padStart(2, '0')}`;
 };
-if (!sunMonth.options.length) MONTHS.forEach((m, i) => sunMonth.add(new Option(m, i + 1)));
+if (!sunMonth.options.length) MONTHS.forEach((m, i) => sunMonth.add(new Option(t(m), i + 1)));
 export function applySun(save) {
   const month = +sunMonth.value,
     hour = +sunTime.value,
     s = setSun(month, hour),
-    t = fmtHour(hour);
-  sunTime.setAttribute('aria-valuetext', t);
-  sunInfo.textContent = `${t} · sun ${s.el > 0 ? `${Math.round(s.az)}° / ${Math.round(s.el)}° up` : 'down'}${plan.meta.north === null ? ' · north not set' : ''}`;
+    time = fmtHour(hour);
+  sunTime.setAttribute('aria-valuetext', time);
+  const sunAt =
+    s.el > 0 ? t('· sun {0}° / {1}° up', Math.round(s.az), Math.round(s.el)) : t('· sun down');
+  sunInfo.textContent = `${time} ${sunAt}${plan.meta.north === null ? ` ${t('· north not set')}` : ''}`;
   sunTime.title = sunInfo.textContent;
   if (save) {
     try {
@@ -225,9 +241,9 @@ if (!('focusGroup' in HTMLElement.prototype)) {
       const on = modes.find((b) => b.getAttribute('aria-pressed') === 'true');
       chip.hidden = !on;
       if (!on) return;
-      chip.textContent = `${on.id === 'photo' ? 'Photo' : on.textContent} ✕`;
-      chip.setAttribute('aria-label', `${on.textContent}: tap to leave`);
-      chip.title = 'Tap to leave this mode';
+      chip.textContent = `${on.id === 'photo' ? t('Photo') : on.textContent} ✕`;
+      chip.setAttribute('aria-label', t('{0}: tap to leave', on.textContent));
+      chip.title = t('Tap to leave this mode');
       chip.onclick = () => on.click();
     },
     syncH = () => document.documentElement.style.setProperty('--bar-h', `${bar.offsetHeight}px`);

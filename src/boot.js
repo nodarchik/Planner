@@ -3,6 +3,7 @@ import { DEFAULT_ID, setProject, validId } from './plan/project.js';
 import { PWKEY, VIEWER, authHeaders } from './plan/access.js';
 import { applyPatch } from './plan/patch.js';
 import { initPlan, plan, withDefaults } from './plan/plan.js';
+import { initLang, planName, reopenMode, t, wireLang } from './i18n.js';
 
 // only the plans this build ships (PLANS in vite.config.js); the rest are not in the output
 const PLANS = {};
@@ -27,16 +28,19 @@ const screen = (text, ...more) =>
   loader.replaceChildren(el('div', { className: 'gate' }, el('p', {}, text), ...more));
 const link = (text, href) => el('a', { href, textContent: text });
 const notFound = (id) =>
-  screen(`There is no apartment "${id}". `, link('Open the default apartment', location.pathname));
+  screen(
+    `${t('There is no apartment "{0}".', id)} `,
+    link(t('Open the default apartment'), location.pathname),
+  );
 
 function askPassword() {
   const input = el('input', {
       type: 'password',
       required: true,
       autocomplete: 'current-password',
-      ariaLabel: 'Password',
+      ariaLabel: t('Password'),
     }),
-    form = el('form', {}, input, el('button', { type: 'submit' }, 'Open'));
+    form = el('form', {}, input, el('button', { type: 'submit' }, t('Open')));
   form.onsubmit = (e) => {
     e.preventDefault();
     try {
@@ -46,8 +50,8 @@ function askPassword() {
   };
   screen(
     authHeaders()['x-chat-password']
-      ? 'Wrong password. Try again.'
-      : 'This apartment is private. Enter the password.',
+      ? t('Wrong password. Try again.')
+      : t('This apartment is private. Enter the password.'),
     form,
   );
 }
@@ -59,18 +63,18 @@ async function read(path, id) {
     r = await fetch(path, { headers: authHeaders(), cache: 'no-store' });
     j = await r.json().catch(() => null);
   } catch (e) {
-    screen('Could not reach the server. ', link('Try again', location.href));
+    screen(`${t('Could not reach the server.')} `, link(t('Try again'), location.href));
     return null;
   }
   if (r.ok && j) return j;
   if (r.status === 401 && VIEWER)
-    screen('This link is not valid any more. Ask the person who sent it for a new one.');
+    screen(t('This link is not valid any more. Ask the person who sent it for a new one.'));
   else if (r.status === 401) askPassword();
   else if (r.status === 400) notFound(id);
   else if (r.status === 503 && j?.error && j.error !== 'storage not configured') screen(j.error);
   else if (r.status === 503 || r.status === 404 || r.ok)
-    screen('Apartments cannot be opened from the server here: there is no storage for them.');
-  else screen('Could not load the apartment. ', link('Try again', location.href));
+    screen(t('Apartments cannot be opened from the server here: there is no storage for them.'));
+  else screen(`${t('Could not load the apartment.')} `, link(t('Try again'), location.href));
   return null;
 }
 
@@ -82,7 +86,11 @@ async function fetchPlan(id) {
   return j?.data || null;
 }
 
+// what a reload would lose: edits that are not being saved (hold mode)
+let atRisk = () => false;
+
 async function boot() {
+  await initLang();
   const id = new URLSearchParams(location.search).get('p') || import.meta.env.VITE_OPEN_ID;
   if (!validId(id)) return notFound(id);
   let data = Object.hasOwn(PLANS, id) ? (await PLANS[id]()).default : await fetchPlan(id);
@@ -96,10 +104,13 @@ async function boot() {
   setProject(id);
   initPlan(data);
   // index.html is stripped of palace1 in a build without it
-  if (id !== DEFAULT_ID || !PLANS[DEFAULT_ID]) dressPage(plan.meta.name);
+  if (id !== DEFAULT_ID || !PLANS[DEFAULT_ID]) dressPage(planName(plan.meta));
+  wireLang(() => atRisk());
   await import('./main.js');
+  atRisk = (await import('./plan/sync.js')).isHeld;
+  reopenMode();
 }
 boot().catch((err) => {
   console.error(err);
-  loader.textContent = 'Could not load the apartment: ' + err.message;
+  loader.textContent = `${t('Could not load the apartment.')} ${err.message}`;
 });

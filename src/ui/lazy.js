@@ -1,6 +1,7 @@
 // Chat, Wardrobe, Electrical and Lists UIs load on their button's first click; their own code then takes over the button.
 import { showToast } from './toast.js';
 import { VIEWER } from '../plan/access.js';
+import { t } from '../i18n.js';
 
 const LOADERS = {
   chat: () => import('./chat.js'),
@@ -32,7 +33,7 @@ for (const [k, id] of Object.entries(BUTTONS)) {
       busy = false;
       delete loaded[k]; // a failed import must not stay cached
       console.error(e);
-      showToast('Could not load this panel. Check your connection and try again.', {
+      showToast(t('Could not load this panel. Check your connection and try again.'), {
         id: 'lazyfail',
         ms: 5000,
       });

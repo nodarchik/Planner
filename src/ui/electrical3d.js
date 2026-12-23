@@ -6,7 +6,7 @@ import { plan } from '../plan/plan.js';
 import { pointInPoly } from '../plan/geom.js';
 import { entities, links, r2 } from '../plan/electrical.js';
 import { addLabel, labels } from './dims.js';
-import { t, tn } from './electrical-i18n.js';
+import { noteText as tn, t } from '../i18n.js';
 
 export const elecGroup = new THREE.Group();
 scene.add(elecGroup);

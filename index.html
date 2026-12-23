@@ -10,8 +10,8 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link id="gfonts" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=JetBrains+Mono:wght@400;600&display=swap" media="print">
-<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=JetBrains+Mono:wght@400;600&display=swap"></noscript>
+<link id="gfonts" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+Georgian:wght@400;500;600;700&display=swap" media="print">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+Georgian:wght@400;500;600;700&display=swap"></noscript>
 <link rel="stylesheet" href="/src/style.css">
 </head>
 <body>
@@ -68,7 +68,7 @@
     <button id="menuBtn" type="button" class="menu-btn" aria-expanded="false" aria-controls="barmenu">Menu</button>
     <button id="modeChip" type="button" class="mode-chip" hidden></button>
     <div id="barmenu" class="bar-menu">
-      <div class="bar-group" role="group" aria-label="Mode controls"><span class="bar-lbl" aria-hidden="true">Modes</span>
+      <div class="bar-group bar-modes" role="group" aria-label="Mode controls"><span class="bar-lbl" aria-hidden="true">Modes</span>
   <div class="seg" role="group" aria-label="Interaction modes"><button id="walk" type="button" aria-pressed="false" title="First-person view at eye height">Walk</button><button id="move" type="button" aria-pressed="false">Edit plan</button><button id="electrical" type="button" aria-pressed="false" title="Electrical plan: sockets, switches and lights for the electrician">Electrical</button><button id="wardrobe" type="button" aria-pressed="false" title="Wardrobe planner: sections, shelves, rails and drawers with a parts list">Wardrobe</button><button id="lists" type="button" aria-pressed="false" title="Lists: furniture, wardrobe parts and electrical counts with CSV download">Lists</button><button id="chatBtn" type="button" aria-pressed="false" aria-expanded="false" aria-controls="chatpanel">Assistant</button></div>
   <div class="seg" role="group" aria-label="Sharing"><button id="shareBtn" type="button" title="Create or revoke the view-only link for the client">Client link</button></div>
   <div class="seg" role="group" aria-label="Render quality"><button id="photo" type="button" aria-pressed="false">Photo render</button></div>
@@ -95,9 +95,10 @@
         <option value="luxe">Dark luxe</option>
         <option value="midcentury">Mid-century</option>
       </select>
+  <div class="seg" role="group" aria-label="Language"><button type="button" data-lang="ka" lang="ka" aria-pressed="false">KA</button><button type="button" data-lang="en" aria-pressed="false">EN</button></div>
   <div class="seg" role="group" aria-label="Performance"><button id="fast" type="button" aria-pressed="false" title="Fast: no reflections, shadows or light effects">Fast</button></div>
       </div>
-      <div class="bar-group" role="group" aria-label="Overlay controls"><span class="bar-lbl" aria-hidden="true">Overlays</span>
+      <div class="bar-group bar-overlays" role="group" aria-label="Overlay controls"><span class="bar-lbl" aria-hidden="true">Overlays</span>
   <div class="seg" role="group" aria-label="Overlays">
         <button id="tlab" type="button" aria-pressed="true">Rooms</button>
         <button id="tdim" type="button" aria-pressed="false">Dims</button>

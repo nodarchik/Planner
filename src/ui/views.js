@@ -1,15 +1,21 @@
 import { V3, camera, controls, state } from '../scene.js';
 import { plan } from '../plan/plan.js';
 import { DEFAULT_ID, PROJECT } from '../plan/project.js';
+import { viewName } from '../i18n.js';
 
 /* ================= camera views ================= */
 // camera presets live in the plan: views.<name> = { cam: [x, height, y], target: [x, height, y] }
 
 // the options in index.html are palace1's own list; another apartment lists the views of its plan
 function fillViews(select) {
-  if (PROJECT === DEFAULT_ID && import.meta.env.VITE_SHIP_PALACE1) return;
+  if (PROJECT === DEFAULT_ID && import.meta.env.VITE_SHIP_PALACE1) {
+    for (const o of select.options)
+      if (plan.views[o.value])
+        o.text = viewName(plan.meta, o.value, { ...plan.views[o.value], label: o.text });
+    return;
+  }
   select.replaceChildren(
-    ...Object.entries(plan.views).map(([k, v]) => new Option(v.label || k, k)),
+    ...Object.entries(plan.views).map(([k, v]) => new Option(viewName(plan.meta, k, v), k)),
   );
 }
 

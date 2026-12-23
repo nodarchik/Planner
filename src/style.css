@@ -9,8 +9,8 @@
   --accent: #ab3d18;
   --dim: #1f56b5;
   --accent-fg: #fff;
-  --f-display: 'Unbounded', system-ui, sans-serif;
-  --f-mono: 'JetBrains Mono', ui-monospace, Menlo, monospace;
+  --f-display: 'Unbounded', 'Noto Sans Georgian', system-ui, sans-serif;
+  --f-mono: 'JetBrains Mono', 'Noto Sans Georgian', ui-monospace, Menlo, monospace;
   accent-color: var(--accent);
 }
 @media (prefers-color-scheme: dark) {
@@ -130,7 +130,7 @@ canvas {
   .bar-tools > #view {
     max-width: 170px;
   }
-  .bar-group[aria-label='Mode controls'] .seg button {
+  .bar-group.bar-modes .seg button {
     padding-inline: 7px;
   }
 }
@@ -145,14 +145,14 @@ canvas {
   letter-spacing: 0.1em;
   color: var(--muted);
 }
-.bar-group[aria-label='Mode controls'] .seg {
+.bar-group.bar-modes .seg {
   border: 2px solid var(--fg);
 }
-.bar-group[aria-label='Mode controls'] .seg button {
+.bar-group.bar-modes .seg button {
   color: var(--fg);
   font-weight: 700;
 }
-.bar-group[aria-label='Mode controls'] .seg button[aria-pressed='true'] {
+.bar-group.bar-modes .seg button[aria-pressed='true'] {
   background: var(--accent);
   color: var(--accent-fg);
 }
@@ -1298,7 +1298,7 @@ summary:focus-visible,
   .bar-lbl {
     flex: 0 0 100%;
   }
-  .bar-group[aria-label='Mode controls'] .seg {
+  .bar-group.bar-modes .seg {
     border: 0;
   }
   .bar-menu .seg {
@@ -3214,6 +3214,6 @@ g.wr-hooks {
   max-height: 96vh;
   object-fit: contain;
 }
-.bar-group[aria-label='Overlay controls'] .seg button {
+.bar-group.bar-overlays .seg button {
   padding-inline: 9px;
 }
