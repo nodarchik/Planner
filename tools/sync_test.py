@@ -408,6 +408,36 @@ async def main():
         await m2.evaluate("localStorage.removeItem('palace1-chat-password')"); await m2.evaluate(setw(4.5)); await until(lambda: m2.evaluate("!!document.getElementById('localbadge') && !document.getElementById('localbadge').hidden"))
         check('cancelled password prompt: badge, edit stays local', await m2.evaluate("!document.getElementById('localbadge').hidden") and store['rev'] == 51)
         await m2.context.close(); pwreq['v'] = False
+        # 401 on the first pull: the device's unsent edits stay, nothing is marked synced; the password continues the merge
+        mine = {"items": {"set": {"wardrobe-b2": {"to": 4.2}}, "unset": {}, "add": [], "remove": []}}
+        theirs = {"items": {"set": {"wardrobe-b2": {"depth": 0.55}}, "unset": {}, "add": [], "remove": []}}
+        store.update(rev=55, patch=theirs, base=None); puts.clear(); gets = []
+        async def authmock(route):
+            r = route.request
+            if r.method == 'GET':
+                gets.append(r.headers.get('x-chat-password'))
+                if gets[-1] != 'pw': await route.fulfill(status=401, json={'error': 'password required'}); return
+                await route.fulfill(json=store); return
+            if r.headers.get('x-chat-password') != 'pw': await route.fulfill(status=401, json={'error': 'password required'}); return
+            await mock(route)
+        seed = "if (!sessionStorage.getItem('s')) { sessionStorage.setItem('s', '1'); localStorage.setItem('%s', %s); localStorage.setItem('palace1-plan-unsent', '1'); localStorage.setItem('palace1-plan-rev', '50'); localStorage.setItem('palace1-plan-synced', 'null'); }" % (PK, json.dumps(json.dumps(mine)))
+        n4 = await page(route=authmock, init=seed, q='?syncretry=500')
+        state = "[localStorage.getItem('%s'), localStorage.getItem('palace1-plan-unsent'), localStorage.getItem('palace1-plan-rev'), localStorage.getItem('palace1-plan-synced'), localStorage.getItem('%s-backup')]" % (PK, PK)
+        await n4.wait_for_timeout(3500)
+        check('401 first pull: device edits shown and untouched, nothing sent, no retry loop', await n4.evaluate(wd) == 4.2 and await n4.evaluate(state) == [json.dumps(mine), '1', '50', 'null', None] and not puts and len(gets) == 1, (await n4.evaluate(state), len(gets)))
+        check('401 first pull: the badge asks for the password', 'password needed' in await n4.evaluate(btxt) and await n4.evaluate("document.querySelector('#localbadge button').textContent") == 'Enter password')
+        n4.once('dialog', lambda d: asyncio.ensure_future(d.dismiss()))
+        await n4.evaluate("document.querySelector('#localbadge button').click()"); await n4.wait_for_timeout(500)
+        check('401 first pull, prompt cancelled: still waiting, nothing changed', not puts and await n4.evaluate(state) == [json.dumps(mine), '1', '50', 'null', None])
+        await n4.evaluate(focus); await n4.wait_for_timeout(1000)
+        check('401 first pull, tab focus: no PUT', not puts and await n4.evaluate(state) == [json.dumps(mine), '1', '50', 'null', None])
+        n4.once('dialog', lambda d: asyncio.ensure_future(d.accept('pw')))
+        await n4.evaluate("document.querySelector('#localbadge button').click()"); await until(lambda: store['rev'] == 56)
+        sp = json.dumps(store['patch'])
+        check('password entered: the unsent edit and the server change are merged and saved', store['rev'] == 56 and '"to": 4.2' in sp and '"depth": 0.55' in sp and await n4.evaluate(wd) == 4.2, sp)
+        await until(lambda: n4.evaluate(bhid))
+        check('password entered: the badge is gone', await n4.evaluate(bhid))
+        await n4.context.close()
         # assistant edits (mocked /api/chat) reach the server through the same persist path
         store.update(rev=60, patch=None, base=None); puts.clear(); queue = []; tn = [0]
         async def chatmock(route):

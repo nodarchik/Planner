@@ -1,4 +1,4 @@
-// Vercel function: the shared assistant chats. One private Blob per chat, "chat/<id>.json" = {rev, data} (?id=, id "main" or none = "chat/palace1.json"), plus "chat/index.json" (?index=1) = the chat list; another apartment (?p=<id>) keeps its own under "chat/<id>/"; same rev and storage rules as api/plan.js; with CHAT_PASSWORD set, GET needs it too (the history is private).
+// Vercel function: the shared assistant chats. One private Blob per chat, "chat/<id>.json" = {rev, data} (?id=, id "main" or none = "chat/palace1.json"), plus "chat/index.json" (?index=1) = the chat list; another apartment (?p=<id>) keeps its own under "chat/<id>/"; same rev, storage and password rules as api/plan.js.
 import * as blob from '@vercel/blob';
 import { createHandler, projectOf, query } from './plan.js';
 import { DEFAULT_ID } from '../src/plan/project.js';
@@ -23,7 +23,6 @@ export const HISTORY = {
   keys: ['data'],
   what: 'history',
   off: 'Saved chats are',
-  protectGet: true,
   shape: '{rev, data}',
   valid: (b) => b.data === null || (typeof b.data === 'object' && !Array.isArray(b.data)),
 };

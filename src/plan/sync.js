@@ -103,11 +103,17 @@ export function keepCopy(raw) {
 // before Start over: take the current server rev, so the reset replaces the server copy instead of merging with it
 export async function catchUp() {
   if (OFF) return;
-  const { status, j } = await call('GET', null, 5000);
+  let { status, j } = await call('GET', null, 5000);
+  if (status === 401 && askPassword()) ({ status, j } = await call('GET', null, 5000));
   if (status !== 200 || !j) return;
   setRev(j.rev);
   setSynced(j.patch);
 }
+const askPassword = () => {
+  const pw = prompt('Plan password (the same as the assistant):');
+  if (pw) ls.set(PWKEY, pw);
+  return !!pw;
+};
 
 const note = (text, sticky) => {
   if (!OFF) showToast(text, { ms: sticky ? 0 : 4000 });
@@ -135,12 +141,14 @@ const show = (s) => {
       ? 'Not saved to shared plan yet · '
       : s === 'locked'
         ? 'Not saved to shared plan: password needed · '
-        : MSG[s];
-  if (s === 'retry' || s === 'locked') {
+        : s === 'needpw'
+          ? 'Shared plan not loaded: password needed · '
+          : MSG[s];
+  if (s === 'retry' || s === 'locked' || s === 'needpw') {
     const b = document.createElement('button');
     b.type = 'button';
-    b.textContent = 'Retry';
-    b.onclick = retryNow;
+    b.textContent = s === 'needpw' ? 'Enter password' : 'Retry';
+    b.onclick = s === 'needpw' ? () => askPassword() && pullRetry() : retryNow;
     badge.append(b);
   }
   collapsible(badge, s === 'local');
@@ -199,6 +207,11 @@ async function call(method, body, ms = 8000, keepalive = false) {
 export async function pullServer() {
   if (OFF) return;
   const { status, j } = await call('GET', null, 3000);
+  if (status === 401) {
+    pulling = true; // no timer: the pull waits for the password, the device copy is not touched
+    show('needpw');
+    return;
+  }
   if (status !== 200 || !j) {
     if (transient(status)) {
       pulling = true;
@@ -262,7 +275,8 @@ async function pullRetry() {
     if ((await resolvePull(j, true)) === 'push') push();
     return;
   }
-  if (transient(status)) {
+  if (status === 401) show('needpw');
+  else if (transient(status)) {
     show('retry');
     retryTimer = setTimeout(pullRetry, delay());
   } else {
@@ -301,11 +315,7 @@ async function push(quiet) {
     send = () => call('PUT', { rev, patch, base: BASE }, 8000, quiet === true);
   let { status, j } = await send();
   if (status === 401 && quiet !== true && !noPrompt) {
-    const pw = prompt('Plan password (the same as the assistant):');
-    if (pw) {
-      ls.set(PWKEY, pw);
-      ({ status, j } = await send());
-    }
+    if (askPassword()) ({ status, j } = await send());
     if (status === 401) {
       ls.del(PWKEY);
       noPrompt = true;
@@ -413,7 +423,7 @@ async function push(quiet) {
   }
   rounds = 0; // not a conflict round (network error, 5xx, 413 ...)
   if (status === 413) return show('big'); // too large: no retry
-  if (status === 401) return show('locked'); // declined password: Retry asks again
+  if (status === 401) return show(pulling ? 'needpw' : 'locked'); // declined password: the button asks again
   if (!transient(status)) return show('local'); // 404 ...: no shared storage, no retry
   show('retry');
   retryTimer = setTimeout(push, delay()); // network error, timeout, 429, 5xx: keep the unsent flag and retry with backoff
@@ -460,6 +470,7 @@ if (!OFF) {
   document.addEventListener('visibilitychange', async () => {
     if (document.hidden) return flush();
     if (!ready || busy || held) return;
+    if (pulling) return pullRetry(); // never send or adopt before the first pull got through
     if (dirty) {
       clearTimeout(timer);
       return push();
