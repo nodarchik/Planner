@@ -41,7 +41,7 @@ import {
   save as syncSave,
   setApplier,
 } from '../plan/sync.js';
-import { PROJECT, storageKey } from '../plan/project.js';
+import { PROJECT, sameApartment, storageKey } from '../plan/project.js';
 
 const PKEY = storageKey('plan-patch-v1'),
   BKEY = storageKey('plan-base-v1'),
@@ -1122,6 +1122,8 @@ $('importFile').onchange = async (ev) => {
   try {
     const next = JSON.parse(await f.text());
     if (!next.items || !next.walls || !next.rooms) throw new Error('not a plan file');
+    if (!sameApartment(next, [plan, PUBLISHED]))
+      throw new Error('this file is of another apartment (its name or rooms differ)');
     if (next.items.some((i) => i.type === 'product')) await ensureProducts();
     const before = snapshot();
     try {

@@ -1,5 +1,8 @@
 // Which apartment is open (?p=<id>) and what belongs to it. Pure: the server functions import it too.
 export const DEFAULT_ID = 'palace1';
+// is this plan file of one of these apartments: same name and same room ids
+const identity = (p) => JSON.stringify([p.meta?.name, (p.rooms || []).map((r) => r.id).sort()]);
+export const sameApartment = (file, plans) => plans.some((p) => identity(p) === identity(file));
 export const validId = (id) => typeof id === 'string' && /^[a-z0-9][a-z0-9-]{0,39}$/.test(id);
 export let PROJECT = DEFAULT_ID; // live binding, set by boot.js before the app is imported
 export const setProject = (id) => {
