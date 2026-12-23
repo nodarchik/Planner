@@ -2,6 +2,7 @@ import { CUT, camera, clampables, markShadows, renderer, scene, state, world } f
 import { SKY, setSun, syncLights, sun, useHDRI } from '../lighting.js';
 import { loadSkyHDR } from '../assets.js';
 import { plan } from '../plan/plan.js';
+import { storageKey } from '../plan/project.js';
 import { emissives } from '../materials.js';
 import { bloom, composer } from '../post.js';
 import { dimGroup } from './dims.js';
@@ -125,7 +126,7 @@ resize();
 }
 
 /* ================= sun: month + time of day ================= */
-const SUNKEY = 'palace1-sun-v1',
+const SUNKEY = storageKey('sun-v1'),
   MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const sunTime = document.getElementById('sunTime'),
   sunMonth = document.getElementById('sunMonth'),

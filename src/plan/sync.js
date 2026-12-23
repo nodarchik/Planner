@@ -1,16 +1,17 @@
 // Shared plan edits: the patch is also kept on the server (api/plan.js, one rev-checked copy) so every device sees the same apartment. localStorage stays the fallback.
 import { PUBLISHED } from './plan.js';
 import { mergePatch, isEmpty } from './patch.js';
+import { storageKey } from './project.js';
 import { ensureProducts } from './products.js';
 import { collapsible, showToast, toggleBadge } from '../ui/toast.js';
 
-const PKEY = 'palace1-plan-patch-v1',
-  PWKEY = 'palace1-chat-password',
-  UNSENT = 'palace1-plan-unsent',
-  REVKEY = 'palace1-plan-rev',
-  SYNCKEY = 'palace1-plan-synced',
+const PKEY = storageKey('plan-patch-v1'),
+  PWKEY = 'palace1-chat-password', // the password belongs to the device, not to one apartment
+  UNSENT = storageKey('plan-unsent'),
+  REVKEY = storageKey('plan-rev'),
+  SYNCKEY = storageKey('plan-synced'),
   GOOD = PKEY + '-good', // the last non-empty patch that built here; never removed
-  UNBUILT = 'palace1-plan-unbuilt', // PKEY holds a server copy that has not been built yet
+  UNBUILT = storageKey('plan-unbuilt'), // PKEY holds a server copy that has not been built yet
   URL = '/api/plan',
   DEBOUNCE = 2000,
   OFF = !!import.meta.env.VITE_NO_ASSETS; // PKEY: same key as ui/editor.js
@@ -59,7 +60,7 @@ let rev = +ls.get(REVKEY) || 0,
   rounds = 0,
   synced = (() => {
     try {
-      const raw = localStorage.getItem('palace1-plan-synced');
+      const raw = localStorage.getItem(SYNCKEY);
       return raw === null ? undefined : JSON.parse(raw);
     } catch (e) {
       return undefined;
@@ -238,7 +239,7 @@ async function resolvePull(j, live) {
   }
   setRev(j.rev);
   setSynced(j.patch);
-  if (differs) ls.del('palace1-plan-base-v1');
+  if (differs) ls.del(storageKey('plan-base-v1'));
   if (j.patch) ls.set(PKEY, JSON.stringify(j.patch));
   else ls.del(PKEY); // a replaced local patch loses its base: the server patch loads like a legacy one
   if (!live && differs && j.patch) ls.set(UNBUILT, '1');

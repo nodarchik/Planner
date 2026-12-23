@@ -5,3 +5,6 @@ export let PROJECT = DEFAULT_ID; // live binding, set by boot.js before the app 
 export const setProject = (id) => {
   PROJECT = id;
 };
+// browser storage keys of one apartment; palace1 keeps the names it has always had
+export const storageKey = (name, id = PROJECT) =>
+  id === DEFAULT_ID ? `palace1-${name}` : `planner:${id}:${name}`;

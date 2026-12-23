@@ -41,10 +41,11 @@ import {
   save as syncSave,
   setApplier,
 } from '../plan/sync.js';
+import { storageKey } from '../plan/project.js';
 
-const PKEY = 'palace1-plan-patch-v1',
-  BKEY = 'palace1-plan-base-v1',
-  VKEY = 'palace1-plan-variants-v1',
+const PKEY = storageKey('plan-patch-v1'),
+  BKEY = storageKey('plan-base-v1'),
+  VKEY = storageKey('plan-variants-v1'),
   GRID = 0.05,
   SNAP = 0.08;
 try {
@@ -122,7 +123,7 @@ const LOAD_FAILED =
 // every distinct patch kept in this browser, by name; null when there is none
 function savedCopies() {
   const keys = [
-    [localStorage.getItem('palace1-plan-unsent') ? 'unsent' : 'current', PKEY],
+    [localStorage.getItem(storageKey('plan-unsent')) ? 'unsent' : 'current', PKEY],
     ['backup', PKEY + '-backup'],
     ['lastWorking', PKEY + '-good'],
   ];

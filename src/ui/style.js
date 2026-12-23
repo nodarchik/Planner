@@ -4,12 +4,13 @@ import { M, P, T, textured } from '../materials.js';
 import { fastOne } from '../fast.js';
 import { disposeMaterial } from '../dispose.js';
 import { plan } from '../plan/plan.js';
+import { storageKey } from '../plan/project.js';
 import { rebuildPT } from '../pathtracer.js';
 import { itemGroups } from '../items/index.js';
 import { edit, tryEdit } from './editor.js';
 
 /* ================= colours, finishes and style presets ================= */
-const SKEY = 'palace1-style-v3',
+const SKEY = storageKey('style-v3'),
   DS = THREE.DoubleSide;
 const CAT = {};
 [
