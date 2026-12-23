@@ -1,6 +1,7 @@
 // Assistant chats: kept in localStorage and, where the server has storage, in api/history.js (one rev-checked copy per chat plus a chat list, shared by all devices).
 import { collapsible, showToast, toggleBadge } from './toast.js';
 import { storageKey, withProject } from '../plan/project.js';
+import { msg, t } from '../i18n.js';
 const KEY = storageKey('chat-history-v1'),
   REVKEY = storageKey('chat-rev'),
   PWKEY = 'palace1-chat-password',
@@ -10,7 +11,7 @@ const KEY = storageKey('chat-history-v1'),
   MAX_PUT = 1.9e6,
   URL = '/api/history',
   OFF = !!import.meta.env.VITE_NO_ASSETS;
-export const STOP_TEXT = '(Stopped after 30 steps. Say "continue" to go on.)';
+export const STOP_TEXT = msg('(Stopped after 30 steps. Say "continue" to go on.)');
 export const MAX_MSGS = 120,
   MAX_BYTES = 1e6,
   KEEP_MSGS = 80,
@@ -343,7 +344,13 @@ const note = (text) => {
 const setLocalOnly = (on) => {
   if (OFF) return;
   const shown = badge && !badge.hidden;
-  badge = toggleBadge(badge, 'chatlocalbadge', 'Chat saved on this device only', on, 'chat-local');
+  badge = toggleBadge(
+    badge,
+    'chatlocalbadge',
+    t('Chat saved on this device only'),
+    on,
+    'chat-local',
+  );
   if (!shown || !on) collapsible(badge, on);
 };
 
@@ -474,7 +481,7 @@ export async function save(data, id = cur) {
       for (let n = 0; n < 3 && !removed.has(id); n++) {
         let { status, j } = await call('PUT', { rev: s.rev, data: sent }, 8000, id);
         if (status === 401 && !noPrompt) {
-          const pw = prompt('Chat password (the same as the assistant):');
+          const pw = prompt(t('Chat password (the same as the assistant):'));
           if (pw) {
             ls.set(PWKEY, pw);
             ({ status, j } = await call('PUT', { rev: s.rev, data: sent }, 8000, id));

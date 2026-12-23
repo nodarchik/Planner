@@ -1027,4 +1027,53 @@ export default {
   'This run': 'ეს მონაკვეთი',
   'Whole wardrobe': 'მთელი კარადა',
   'Copy list': 'სიის კოპირება',
+  // Assistant
+  'attached photo': 'მიმაგრებული ფოტო',
+  'View: {0}': 'ხედი: {0}',
+  'No change.': 'ცვლილება არ არის.',
+  'Rejected: {0}': 'უარყოფილია: {0}',
+  'Nothing to undo.': 'გასაუქმებელი არაფერია.',
+  'Nothing to redo.': 'გასამეორებელი არაფერია.',
+  'Nothing to reset: the plan equals the published one.':
+    'დასაბრუნებელი არაფერია: გეგმა გამოქვეყნებულის იდენტურია.',
+  'Undone steps: {0}': 'გაუქმებული ნაბიჯები: {0}',
+  'Redone steps: {0}': 'გამეორებული ნაბიჯები: {0}',
+  'Reset steps: {0}': 'დაბრუნებული ნაბიჯები: {0}',
+  'no net change': 'საბოლოო ცვლილება არ არის',
+  'Shop products found: {0}': 'ნაპოვნია პროდუქტები: {0}',
+  'The photos are too large to send together: attach fewer or smaller photos.':
+    'ფოტოები ერთად გასაგზავნად ძალიან დიდია: მიამაგრეთ ნაკლები ან პატარა ფოტო.',
+  'Could not reach the assistant.': 'ასისტენტთან დაკავშირება ვერ მოხერხდა.',
+  'The assistant runs only on the deployed site (Vercel), not in this build.':
+    'ასისტენტი მუშაობს მხოლოდ გამოქვეყნებულ საიტზე (Vercel), ამ ვერსიაში არა.',
+  'Enter the chat password below, then send again.':
+    'შეიყვანეთ ჩატის პაროლი ქვემოთ და ხელახლა გააგზავნეთ.',
+  'No saved chats yet.': 'შენახული ჩატები ჯერ არ არის.',
+  '{0} request': '{0} მოთხოვნა',
+  '{0} requests': '{0} მოთხოვნა',
+  current: 'მიმდინარე',
+  'Delete chat: {0}': 'ჩატის წაშლა: {0}',
+  'Delete this chat': 'ამ ჩატის წაშლა',
+  'Could not open that chat (no connection). Staying on the current chat.':
+    'ეს ჩატი ვერ გაიხსნა (კავშირი არ არის). რჩებით მიმდინარე ჩატში.',
+  'Delete the chat "{0}"? This cannot be undone.':
+    'წავშალოთ ჩატი „{0}“? ამის გაუქმება შეუძლებელია.',
+  'Remove photo {0}': 'ფოტოს მოშორება: {0}',
+  'At most {0} photos per message.': 'ერთ შეტყობინებაში მაქსიმუმ {0} ფოტო.',
+  'Could not read the photo {0}; skipped.': 'ფოტო {0} ვერ წაიკითხა და გამოტოვდა.',
+  'Thinking…': 'ვფიქრობ…',
+  'Chat updated from another device.': 'ჩატი განახლდა სხვა მოწყობილობიდან.',
+  'Thinking · step {0}…': 'ვფიქრობ · ნაბიჯი {0}…',
+  'The request was declined.': 'მოთხოვნა უარყოფილია.',
+  'The answer was cut off; say "continue" to get the rest.':
+    'პასუხი გაწყდა; გასაგრძელებლად დაწერეთ „გააგრძელე“.',
+  'Applying {0}…': 'სრულდება: {0}…',
+  'This request was left out of the conversation; the plan keeps the edits already applied.':
+    'ეს მოთხოვნა საუბარში არ შევიდა; უკვე შეტანილი ცვლილებები გეგმაში რჩება.',
+  'Only photos can be attached.': 'მხოლოდ ფოტოების მიმაგრებაა შესაძლებელი.',
+  'Hide password': 'პაროლის დამალვა',
+  '(Stopped after 30 steps. Say "continue" to go on.)':
+    '(30 ნაბიჯის შემდეგ გაჩერდა. გასაგრძელებლად დაწერეთ „გააგრძელე“.)',
+  'Chat saved on this device only': 'ჩატი ინახება მხოლოდ ამ მოწყობილობაზე',
+  'Chat password (the same as the assistant):': 'ჩატის პაროლი (იგივე, რაც ასისტენტის):',
 };
