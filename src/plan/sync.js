@@ -5,6 +5,7 @@ import { storageKey, withProject } from './project.js';
 import { PWKEY, VIEWER, askPassword } from './access.js';
 import { ensureProducts } from './products.js';
 import { collapsible, showToast, toggleBadge } from '../ui/toast.js';
+import { msg, t } from '../i18n.js';
 
 const PKEY = storageKey('plan-patch-v1'),
   UNSENT = storageKey('plan-unsent'),
@@ -114,9 +115,9 @@ const note = (text, sticky) => {
   if (!OFF) showToast(text, { ms: sticky ? 0 : 4000 });
 };
 const MSG = {
-  saving: 'Saving to shared plan…',
-  local: 'No shared storage here: changes are kept on this device only',
-  big: 'Plan changes too large for the shared plan (limit 256 KB) · not saved to shared plan',
+  saving: msg('Saving to shared plan…'),
+  local: msg('No shared storage here: changes are kept on this device only'),
+  big: msg('Plan changes too large for the shared plan (limit 256 KB) · not saved to shared plan'),
 };
 const retryNow = () => {
   clearTimeout(retryTimer);
@@ -133,16 +134,16 @@ const show = (s) => {
   if (!s) return;
   badge.textContent =
     s === 'retry'
-      ? 'Not saved to shared plan yet · '
+      ? `${t('Not saved to shared plan yet')} · `
       : s === 'locked'
-        ? 'Not saved to shared plan: password needed · '
+        ? `${t('Not saved to shared plan: password needed')} · `
         : s === 'needpw'
-          ? 'Shared plan not loaded: password needed · '
-          : MSG[s];
+          ? `${t('Shared plan not loaded: password needed')} · `
+          : t(MSG[s]);
   if (s === 'retry' || s === 'locked' || s === 'needpw') {
     const b = document.createElement('button');
     b.type = 'button';
-    b.textContent = s === 'needpw' ? 'Enter password' : 'Retry';
+    b.textContent = s === 'needpw' ? t('Enter password') : t('Retry');
     b.onclick = s === 'needpw' ? () => askPassword() && pullRetry() : retryNow;
     badge.append(b);
   }
@@ -357,7 +358,7 @@ async function push(quiet) {
       busy = true;
       const ok = await adopt(
         j.patch,
-        'Updated from another session; your last edit was replaced',
+        t('Updated from another session; your last edit was replaced'),
         undefined,
         mark,
       );
@@ -398,7 +399,15 @@ async function push(quiet) {
       const ok = await adopt(
         merged,
         conflicts
-          ? `Merged with changes from another device (${conflicts} overlapping value${conflicts > 1 ? 's' : ''} kept yours)`
+          ? conflicts > 1
+            ? t(
+                'Merged with changes from another device ({0} overlapping values kept yours)',
+                conflicts,
+              )
+            : t(
+                'Merged with changes from another device ({0} overlapping value kept yours)',
+                conflicts,
+              )
           : undefined,
         Object.fromEntries(r.renamed.filter((x) => x.list === 'items').map((x) => [x.from, x.to])),
       );
@@ -424,7 +433,7 @@ async function push(quiet) {
   retryTimer = setTimeout(push, delay()); // network error, timeout, 429, 5xx: keep the unsent flag and retry with backoff
 }
 
-async function adopt(patch, text = 'Updated from another session', renames, mark) {
+async function adopt(patch, text = t('Updated from another session'), renames, mark) {
   if (held) return false;
   if (!apply) return true;
   let ok = false;

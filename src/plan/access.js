@@ -1,4 +1,5 @@
 // How this browser proves itself to the server: the client link token (#s=...), else the password.
+import { t } from '../i18n.js';
 export const PWKEY = 'palace1-chat-password'; // the password belongs to the device, not to one apartment
 const share =
   !import.meta.env?.VITE_NO_ASSETS && typeof location !== 'undefined'
@@ -17,7 +18,7 @@ export function authHeaders() {
 }
 // ask for the password and keep it; false = cancelled
 export function askPassword() {
-  const pw = prompt('Plan password (the same as the assistant):');
+  const pw = prompt(t('Plan password (the same as the assistant):'));
   if (!pw) return false;
   try {
     localStorage.setItem(PWKEY, pw);

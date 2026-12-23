@@ -1,4 +1,5 @@
 // Which apartment is open (?p=<id>) and what belongs to it. Pure: the server functions import it too.
+import { t } from '../i18n.js';
 export const DEFAULT_ID = 'palace1';
 export const BUILTIN = ['palace1', 'demo']; // plans in the code; api/project.js does not store the ones the deployment ships
 // is this plan file of one of these apartments: same name and same room ids
@@ -8,7 +9,11 @@ export const sameApartment = (file, plans) => plans.some((p) => identity(p) === 
 export const importQuestion = (file, plans) =>
   sameApartment(file, plans)
     ? null
-    : `The file is "${file.meta?.name || 'unnamed'}", the open apartment is "${plans[0].meta?.name}", and their name or rooms differ. Replace the contents of "${plans[0].meta?.name}" with the file?`;
+    : t(
+        'The file is "{0}", the open apartment is "{1}", and their name or rooms differ. Replace the contents of "{1}" with the file?',
+        file.meta?.name || t('unnamed'),
+        plans[0].meta?.name,
+      );
 export const validId = (id) => typeof id === 'string' && /^[a-z0-9][a-z0-9-]{0,39}$/.test(id);
 export let PROJECT = DEFAULT_ID; // live binding, set by boot.js before the app is imported
 export const setProject = (id) => {

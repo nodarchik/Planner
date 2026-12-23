@@ -588,4 +588,59 @@ export default {
   'New link, shown only now: {0}': 'ახალი ბმული, მხოლოდ ახლა ჩანს: {0}',
   // Client link language
   "Language of the client's page": 'კლიენტის გვერდის ენა',
+  // Shared plan, password, import, notes, shop picker
+  'Plan password (the same as the assistant):': 'გეგმის პაროლი (იგივე, რაც ასისტენტის):',
+  'The file is "{0}", the open apartment is "{1}", and their name or rooms differ. Replace the contents of "{1}" with the file?':
+    'ფაილი არის „{0}“, გახსნილი ბინა კი „{1}“, და მათი სახელი ან ოთახები განსხვავდება. ჩავანაცვლოთ „{1}“-ის შიგთავსი ამ ფაილით? („{1}“ შეიცვლება.)',
+  unnamed: 'უსახელო',
+  'Saving to shared plan…': 'ინახება საერთო გეგმაში…',
+  'No shared storage here: changes are kept on this device only':
+    'საერთო საცავი არ არის: ცვლილებები ინახება მხოლოდ ამ მოწყობილობაზე',
+  'Plan changes too large for the shared plan (limit 256 KB) · not saved to shared plan':
+    'ცვლილებები ზედმეტად დიდია საერთო გეგმისთვის (ლიმიტი 256 KB) · საერთო გეგმაში არ შეინახა',
+  'Not saved to shared plan yet': 'საერთო გეგმაში ჯერ არ შენახულა',
+  'Not saved to shared plan: password needed': 'საერთო გეგმაში არ შეინახა: საჭიროა პაროლი',
+  'Shared plan not loaded: password needed': 'საერთო გეგმა არ ჩაიტვირთა: საჭიროა პაროლი',
+  'Enter password': 'პაროლის შეყვანა',
+  Retry: 'ხელახლა ცდა',
+  'Updated from another session; your last edit was replaced':
+    'განახლდა სხვა სესიიდან; თქვენი ბოლო ცვლილება ჩანაცვლდა',
+  'Merged with changes from another device ({0} overlapping values kept yours)':
+    'გაერთიანდა სხვა მოწყობილობის ცვლილებებთან (გადაფარული მნიშვნელობები: {0}, დარჩა თქვენი)',
+  'Merged with changes from another device ({0} overlapping value kept yours)':
+    'გაერთიანდა სხვა მოწყობილობის ცვლილებებთან (გადაფარული მნიშვნელობა: {0}, დარჩა თქვენი)',
+  'Updated from another session': 'განახლდა სხვა სესიიდან',
+  'Click a point in the 3D view to place the note · Esc cancels':
+    'შენიშვნის დასასმელად დააჭირეთ წერტილს 3D ხედში · Esc აუქმებს',
+  'Photos need the shared storage': 'ფოტოებს საერთო საცავი სჭირდება',
+  'Photo password (the same as the assistant):': 'ფოტოების პაროლი (იგივე, რაც ასისტენტის):',
+  'Photo not added: {0}': 'ფოტო არ დაემატა: {0}',
+  'Photo of the note': 'შენიშვნის ფოტო',
+  'Could not load the photo.': 'ფოტო ვერ ჩაიტვირთა.',
+  'Note {0} done': 'შენიშვნა {0} შესრულებულია',
+  Place: 'ადგილის არჩევა',
+  'Note for me or the builder': 'შენიშვნა ჩემთვის ან ხელოსნისთვის',
+  'Note {0} text': 'შენიშვნა {0}: ტექსტი',
+  'Open photo {0} of note {1}': 'შენიშვნა {1}: ფოტო {0} გახსნა',
+  'Photo {0}': 'ფოტო {0}',
+  'Remove photo {0} of note {1}': 'შენიშვნა {1}: ფოტო {0} წაშლა',
+  'Add photo': 'ფოტოს დამატება',
+  'Add note': 'შენიშვნის დამატება',
+  'Open only': 'მხოლოდ ღია',
+  '{0} open · {1} done': '{0} ღია · {1} შესრულებული',
+  'No open notes.': 'ღია შენიშვნები არ არის.',
+  'No notes yet. Add one, then click a point in the 3D view.':
+    'შენიშვნები ჯერ არ არის. დაამატეთ და დააჭირეთ წერტილს 3D ხედში.',
+  'Photo not available': 'ფოტო მიუწვდომელია',
+  'All kinds ({0})': 'ყველა კატეგორია ({0})',
+  'est.': 'დაახლ.',
+  'sale, was {0}': 'ფასდაკლება, იყო {0}',
+  'Show more ({0} left)': 'მეტის ჩვენება (დარჩა {0})',
+  'No products match.': 'პროდუქტი ვერ მოიძებნა.',
+  '{0} products': '{0} პროდუქტი',
+  'Shop products': 'მაღაზიის პროდუქტები',
+  'Search shop products…': 'მაღაზიის პროდუქტების ძებნა…',
+  'Search shop products': 'მაღაზიის პროდუქტების ძებნა',
+  'All kinds': 'ყველა კატეგორია',
+  'Loading products…': 'პროდუქტები იტვირთება…',
 };

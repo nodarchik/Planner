@@ -12,9 +12,10 @@ import { resetHint, setHint } from './hint.js';
 import { selectNote, setShowNotes } from './notes3d.js';
 import { shrink } from './shrink.js';
 import { showToast } from './toast.js';
+import { t } from '../i18n.js';
 
 const CAP = 1.4 * 1024 * 1024,
-  PLACE_HINT = 'Click a point in the 3D view to place the note · Esc cancels';
+  PLACE_HINT = t('Click a point in the 3D view to place the note · Esc cancels');
 const esc = (s) =>
   String(s).replace(
     /[&<>"]/g,
@@ -36,7 +37,7 @@ async function api(url, init = {}) {
   let r = await go();
   if (r.status === 401 && !asked && !VIEWER) {
     asked = true;
-    const pw = prompt('Photo password (the same as the assistant):');
+    const pw = prompt(t('Photo password (the same as the assistant):'));
     if (pw) {
       try {
         localStorage.setItem(PWKEY, pw);
@@ -73,7 +74,7 @@ async function upload(file, id) {
       body: bytes,
     }),
     j = await r.json().catch(() => null);
-  if (r.status === 503) off = j?.error || 'Photos need the shared storage';
+  if (r.status === 503) off = j?.error || t('Photos need the shared storage');
   if (!r.ok || !j || typeof j.key !== 'string') throw new Error(j?.error || `HTTP ${r.status}`);
   urls.set(j.key, Promise.resolve(URL.createObjectURL(new Blob([bytes], { type: 'image/jpeg' }))));
   return { key: j.key, w: s.w, h: s.h };
@@ -91,7 +92,7 @@ async function addPhotos(id, files) {
         q.photos.push(ph);
       }, true);
     } catch (e) {
-      showToast(`Photo not added: ${e.message || e}`, { id: 'notephoto', ms: 6000 });
+      showToast(t('Photo not added: {0}', e.message || e), { id: 'notephoto', ms: 6000 });
       if (off && box) draw();
     }
   }
@@ -101,7 +102,7 @@ function view(key) {
     viewer = document.createElement('div');
     viewer.id = 'ntView';
     viewer.hidden = true;
-    viewer.innerHTML = '<img alt="Photo of the note">';
+    viewer.innerHTML = `<img alt="${t('Photo of the note')}">`;
     viewer.onclick = closeView;
     document.body.append(viewer);
   }
@@ -110,7 +111,7 @@ function view(key) {
       viewer.firstChild.src = u;
       viewer.hidden = false;
     })
-    .catch(() => showToast('Could not load the photo.', { id: 'notephoto', ms: 4000 }));
+    .catch(() => showToast(t('Could not load the photo.'), { id: 'notephoto', ms: 4000 }));
 }
 const closeView = () => viewer && (viewer.hidden = true);
 
@@ -211,14 +212,14 @@ const photoOk = () => active() && !off;
 function card(r) {
   const full = r.photoCount >= MAX_PHOTOS,
     ok = photoOk();
-  return `<article class="nt${r.done ? ' done' : ''}${state.noteSel === r.id ? ' picked' : ''}" data-id="${esc(r.id)}"><header><b class="nt-n">${r.n}</b><label><input type="checkbox" data-f="done" aria-label="Note ${r.n} done"${r.done ? ' checked' : ''}> Done</label><span class="nt-pos">x ${r.x.toFixed(2)} · y ${r.y.toFixed(2)}</span><span class="ls-sp"></span><button type="button" data-act="place">Place</button><button type="button" data-act="del">Delete</button></header><textarea data-f="text" rows="2" maxlength="${MAX_TEXT}" placeholder="Note for me or the builder" aria-label="Note ${r.n} text">${esc(r.text)}</textarea><div class="nt-photos">${r.photos
+  return `<article class="nt${r.done ? ' done' : ''}${state.noteSel === r.id ? ' picked' : ''}" data-id="${esc(r.id)}"><header><b class="nt-n">${r.n}</b><label><input type="checkbox" data-f="done" aria-label="${t('Note {0} done', r.n)}"${r.done ? ' checked' : ''}> ${t('Done')}</label><span class="nt-pos">x ${r.x.toFixed(2)} · y ${r.y.toFixed(2)}</span><span class="ls-sp"></span><button type="button" data-act="place">${t('Place')}</button><button type="button" data-act="del">${t('Delete')}</button></header><textarea data-f="text" rows="2" maxlength="${MAX_TEXT}" placeholder="${t('Note for me or the builder')}" aria-label="${t('Note {0} text', r.n)}">${esc(r.text)}</textarea><div class="nt-photos">${r.photos
     .map(
       (p, i) =>
-        `<span class="nt-thumb"><button type="button" data-act="view" data-key="${esc(p.key)}" aria-label="Open photo ${i + 1} of note ${r.n}"><img data-key="${esc(p.key)}" alt="Photo ${i + 1}"></button><button type="button" data-act="rmphoto" data-i="${i}" aria-label="Remove photo ${i + 1} of note ${r.n}">✕</button></span>`,
+        `<span class="nt-thumb"><button type="button" data-act="view" data-key="${esc(p.key)}" aria-label="${t('Open photo {0} of note {1}', i + 1, r.n)}"><img data-key="${esc(p.key)}" alt="${t('Photo {0}', i + 1)}"></button><button type="button" data-act="rmphoto" data-i="${i}" aria-label="${t('Remove photo {0} of note {1}', i + 1, r.n)}">✕</button></span>`,
     )
     .join(
       '',
-    )}<button type="button" data-act="photo"${ok && !full ? '' : ' disabled'}>Add photo</button><input type="file" accept="image/*" multiple hidden data-f="file"><span class="nt-count">${r.photoCount} / ${MAX_PHOTOS}</span>${ok ? '' : `<span class="nt-why">${esc(off || 'Photos need the shared storage')}</span>`}</div></article>`;
+    )}<button type="button" data-act="photo"${ok && !full ? '' : ' disabled'}>${t('Add photo')}</button><input type="file" accept="image/*" multiple hidden data-f="file"><span class="nt-count">${r.photoCount} / ${MAX_PHOTOS}</span>${ok ? '' : `<span class="nt-why">${esc(off || t('Photos need the shared storage'))}</span>`}</div></article>`;
 }
 function draw() {
   const rows = notesRows(plan, { openOnly }),
@@ -228,7 +229,7 @@ function draw() {
     if (groups.at(-1)?.room !== r.room) groups.push({ room: r.room, name: r.roomName, rows: [] });
     groups.at(-1).rows.push(r);
   }
-  box.innerHTML = `<div class="ls-miss"><button type="button" data-act="add"${placing ? ' disabled' : ''}>Add note</button><button type="button" data-act="undo">Undo</button><button type="button" data-act="redo">Redo</button><label><input type="checkbox" id="ntOpen"${openOnly ? ' checked' : ''}> Open only</label><span id="ntCount">${all.filter((r) => !r.done).length} open · ${all.filter((r) => r.done).length} done</span></div>${placing ? `<p class="ls-note" role="status">${PLACE_HINT}</p>` : ''}${
+  box.innerHTML = `<div class="ls-miss"><button type="button" data-act="add"${placing ? ' disabled' : ''}>${t('Add note')}</button><button type="button" data-act="undo">${t('Undo')}</button><button type="button" data-act="redo">${t('Redo')}</button><label><input type="checkbox" id="ntOpen"${openOnly ? ' checked' : ''}> ${t('Open only')}</label><span id="ntCount">${t('{0} open · {1} done', all.filter((r) => !r.done).length, all.filter((r) => r.done).length)}</span></div>${placing ? `<p class="ls-note" role="status">${PLACE_HINT}</p>` : ''}${
     groups.length
       ? groups
           .map(
@@ -236,7 +237,7 @@ function draw() {
               `<section class="nt-room"><h3>${esc(g.name)}</h3>${g.rows.map(card).join('')}</section>`,
           )
           .join('')
-      : `<p class="ls-note">${all.length ? 'No open notes.' : 'No notes yet. Add one, then click a point in the 3D view.'}</p>`
+      : `<p class="ls-note">${all.length ? t('No open notes.') : t('No notes yet. Add one, then click a point in the 3D view.')}</p>`
   }`;
   if (VIEWER) readOnly();
   for (const im of box.querySelectorAll('img[data-key]'))
@@ -246,7 +247,7 @@ function draw() {
         im.replaceWith(
           Object.assign(document.createElement('span'), {
             textContent: '?',
-            title: 'Photo not available',
+            title: t('Photo not available'),
           }),
         ),
       );
@@ -322,6 +323,10 @@ function refreshCount() {
   const all = notesRows(plan),
     n = box.querySelector('#ntCount');
   if (n)
-    n.textContent = `${all.filter((r) => !r.done).length} open · ${all.filter((r) => r.done).length} done`;
+    n.textContent = t(
+      '{0} open · {1} done',
+      all.filter((r) => !r.done).length,
+      all.filter((r) => r.done).length,
+    );
   if (openOnly) draw();
 }
