@@ -25,7 +25,7 @@ async def main():
         check('demo: title and heading from the plan', await pg.title() == 'Demo flat' and await pg.inner_text('h1') == 'Demo flat', (await pg.title(), await pg.inner_text('h1')))
         check('demo: only its own plan is downloaded', any(n.startswith('demo-') for n in loaded) and not any(n.startswith('palace1-') for n in loaded), [n for n in loaded if n.endswith('.js')])
         opts = await ev("[...document.querySelectorAll('#view option')].map(o => o.textContent)")
-        check('demo: camera list from the plan', opts == ['Overview', 'Entrance', 'Bedroom', 'Bathroom'], opts)
+        check('demo: camera list from the plan', opts == ['Overview', 'Living room', 'Kitchen', 'Bedroom', 'Bathroom'], opts)
         check('demo: no palace1 dimensions table', await ev("document.querySelectorAll('[data-palace1]').length") == 0)
         check('demo: plan is asked for by id', api and all(u.endswith('/api/plan?p=demo') for u in api), api)
         if shots: await pg.wait_for_timeout(1500); await pg.screenshot(path=f'{shots}/demo_overview.png')

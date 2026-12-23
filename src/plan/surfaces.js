@@ -8,12 +8,18 @@ export const WALL = 'wall',
   CEILING = 'ceiling',
   NO_FLOOR = 'uncovered';
 // tile size in m (w, h) of the tile materials; boxes are not computed (pack size unknown)
-export const TILE = { marfil: [0.6, 1.2], oregonCream: [0.6, 1.2], oregonGroove: [0.6, 1.2] };
+export const TILE = {
+  tile: [0.6, 1.2],
+  marfil: [0.6, 1.2],
+  oregonCream: [0.6, 1.2],
+  oregonGroove: [0.6, 1.2],
+};
 const NAMES = {
   [WALL]: msg('Wall paint'),
   [CEILING]: msg('Ceiling paint'),
   [NO_FLOOR]: msg('No floor rect'),
   skirting: msg('col:skirting'),
+  tile: msg('Cream ceramic tile'),
   oakFloor: msg('Oak planks'),
   chevron: msg('Oak chevron'),
   oregonCream: msg('Cream tile'),

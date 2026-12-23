@@ -52,6 +52,8 @@ export default {
   '3D view': '3D ხედი',
   Controls: 'მართავს',
   // notes (lower case)
+  'note:check the water pipe position before ordering the kitchen.':
+    'სამზარეულოს შეკვეთამდე გადაამოწმეთ წყლის მილის ადგილი.',
   'note:fridge': 'მაცივარი',
   'note:dishwasher': 'ჭურჭლის სარეცხი მანქანა',
   'note:coffee machine': 'ყავის აპარატი',
@@ -1081,6 +1083,7 @@ export default {
   'most capable': 'ყველაზე ძლიერი',
   divider: 'ტიხარი',
   top: 'ზედა ფიცარი',
+  'Cream ceramic tile': 'კრემისფერი კერამიკული ფილა',
   'Oak planks': 'მუხის იატაკი',
   'Oak chevron': 'ფრანგული ნაძვი',
   'Cream tile': 'Oregon-ის კრემისფერი ფილა',
