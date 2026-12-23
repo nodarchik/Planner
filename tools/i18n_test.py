@@ -82,7 +82,7 @@ async def main():
         await ev("document.querySelectorAll('details').forEach(d => d.open = false)")
         await pg.click('#tdim'); await pg.click('#tfur'); await scan(pg, 'labels and tables', 'labels'); await pg.click('#tdim'); await pg.click('#tfur')
         await pg.click('#walk'); await pg.wait_for_function("document.body.classList.contains('walking')"); await scan(pg, 'walk', 'walk'); await pg.click('#walk')
-        await pg.click('#photo'); await pg.wait_for_selector('#photobar:not([hidden])'); await scan(pg, 'photo', 'photo'); await pg.click('#photoClose')
+        await pg.click('#photo'); await pg.wait_for_selector('#photobar:not([hidden])'); await scan(pg, 'photo', 'photo'); await ev("document.getElementById('photoClose').click()")
         await pg.click('#electrical'); await pg.wait_for_function('window.__elec && __elec.on'); await scan(pg, 'electrical', 'electrical'); await ev("document.getElementById('electrical').click()")
         await pg.click('#wardrobe'); await pg.wait_for_function('window.__wardrobe && __wardrobe.isOpen()'); await scan(pg, 'wardrobe', 'wardrobe'); await pg.click('#wrClose')
         await pg.click('#lists'); await pg.wait_for_selector('#lsui:not([hidden])')
