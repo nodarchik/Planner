@@ -6,6 +6,13 @@ import Ajv from 'ajv';
 import standalone from 'ajv/dist/standalone/index.js';
 
 const root = fileURLToPath(new URL('.', import.meta.url)).replace(/\/$/, '');
+// preview sends the deployed headers, so the browser tests run under the same CSP
+const deployedHeaders = Object.fromEntries(
+  JSON.parse(readFileSync(root + '/vercel.json', 'utf8'))
+    .headers.find((h) => h.source === '/(.*)')
+    .headers.map((h) => [h.key, h.value]),
+);
+
 // PLANS=demo (comma list) picks the built-in plans a build ships; default all. The first of them opens without ?p=, palace1 if it is there.
 const BUILT_IN = ['palace1', 'demo'],
   ship = (process.env.PLANS || BUILT_IN.join()).split(',').map((s) => s.trim()),
@@ -80,6 +87,7 @@ export default defineConfig(({ mode }) =>
     : {
         plugins: [stripPalace1, planSchema, preloadApp],
         define: plansDefine,
+        preview: { headers: deployedHeaders },
         build: {
           chunkSizeWarningLimit: 1200,
           rolldownOptions: {
