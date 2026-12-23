@@ -29,6 +29,7 @@ async def main():
         async def press(label): await pg.click(f"#sharenote button:text-is('{label}')"); await pg.wait_for_timeout(600)
         await pg.click('#shareBtn')
         check('the button opens the panel, nothing is sent yet', 'view this apartment' in await ev(note) and not calls)
+        check('the panel says what the client sees', all(w in await ev(note) for w in ['plan', 'budget prices', 'shop names', 'notes and note photos']), await ev(note))
         await press('New link')
         check('cancelled password: nothing made', 'Wrong or missing password' in await ev(note) and len(calls) == 1 and calls[0][2] is None, await ev(note))
         answer['v'] = 'pw'; await press('New link')

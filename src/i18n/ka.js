@@ -569,4 +569,21 @@ export default {
   'Plan errors and warnings': 'გეგმის შეცდომები და გაფრთხილებები',
   'Take photo (P)': 'ფოტოს გადაღება (P)',
   'Photo render from here (P)': 'ფოტორენდერი აქედან (P)',
+  // Client link
+  'Client link: whoever has it can view this apartment, not change it. They see the plan, the budget prices, shop names, notes and note photos. A new link stops the old one.':
+    'კლიენტის ბმული: ვისაც ის აქვს, ნახავს ამ ბინას, მაგრამ ვერ შეცვლის. ხედავს გეგმას, ბიუჯეტის ფასებს, მაღაზიების სახელებს, შენიშვნებსა და მათ ფოტოებს. ახალი ბმული აუქმებს ძველს.',
+  Close: 'დახურვა',
+  'New link': 'ახალი ბმული',
+  'Revoke link': 'ბმულის გაუქმება',
+  'Copy link': 'ბმულის კოპირება',
+  'Could not reach the server. Nothing changed.':
+    'სერვერთან დაკავშირება ვერ მოხერხდა. არაფერი შეცვლილა.',
+  'Wrong or missing password. Nothing changed.': 'პაროლი არასწორია ან არ არის. არაფერი შეცვლილა.',
+  'The link is revoked. It does not open any more.': 'ბმული გაუქმებულია. ის აღარ იხსნება.',
+  'Client links need the shared storage, and there is none here.':
+    'კლიენტის ბმულს საერთო საცავი სჭირდება, აქ კი ის არ არის.',
+  'Link copied. It is shown only now: {0}': 'ბმული კოპირებულია. ის მხოლოდ ახლა ჩანს: {0}',
+  'Copy this link now, it is shown only once: {0}':
+    'დააკოპირეთ ბმული ახლავე, ის მხოლოდ ერთხელ ჩანს: {0}',
+  'New link, shown only now: {0}': 'ახალი ბმული, მხოლოდ ახლა ჩანს: {0}',
 };
