@@ -562,7 +562,7 @@ export function printSheet() {
       paper,
       split,
       caption: `${planName(plan.meta)} · ${t('1:50 (A3 landscape)')} · ${t(DISCLAIMER_SHORT)}`,
-      svg: build(es),
+      svg: build(es).replace(/<title>[^<]*<\/title>/g, ''), // ids stay off paper
       legend: legend(es),
       schedule: scheduleHtml(inv, true),
       title: titleHtml(inv, half, paper),
@@ -1074,6 +1074,9 @@ function mount() {
   };
   $('efit').onclick = fit;
   $('eclose').onclick = () => close();
+  // ids stay off paper: the hover titles go before printing and come back after
+  addEventListener('beforeprint', () => svg.querySelectorAll('title').forEach((n) => n.remove()));
+  addEventListener('afterprint', draw);
   $('eprint').onclick = () => {
     sel = null;
     linking = false;
