@@ -1,6 +1,6 @@
 // Which apartment is open (?p=<id>) and what belongs to it. Pure: the server functions import it too.
 export const DEFAULT_ID = 'palace1';
-export const BUILTIN = ['palace1', 'demo']; // plans in the code; api/project.js never stores these
+export const BUILTIN = ['palace1', 'demo']; // plans in the code; api/project.js does not store the ones the deployment ships
 // is this plan file of one of these apartments: same name and same room ids
 const identity = (p) => JSON.stringify([p.meta?.name, (p.rooms || []).map((r) => r.id).sort()]);
 export const sameApartment = (file, plans) => plans.some((p) => identity(p) === identity(file));

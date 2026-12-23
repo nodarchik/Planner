@@ -7,7 +7,7 @@ import { DEFAULT_ID, PROJECT } from '../plan/project.js';
 
 // the options in index.html are palace1's own list; another apartment lists the views of its plan
 function fillViews(select) {
-  if (PROJECT === DEFAULT_ID) return;
+  if (PROJECT === DEFAULT_ID && import.meta.env.VITE_SHIP_PALACE1) return;
   select.replaceChildren(
     ...Object.entries(plan.views).map(([k, v]) => new Option(v.label || k, k)),
   );

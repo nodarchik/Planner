@@ -95,7 +95,8 @@ async function boot() {
   }
   setProject(id);
   initPlan(data);
-  if (id !== DEFAULT_ID) dressPage(plan.meta.name);
+  // index.html is stripped of palace1 in a build without it
+  if (id !== DEFAULT_ID || !PLANS[DEFAULT_ID]) dressPage(plan.meta.name);
   await import('./main.js');
 }
 boot().catch((err) => {

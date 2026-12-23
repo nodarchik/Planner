@@ -188,6 +188,19 @@ check(
   'project: only one plan was stored',
   [...blobs.keys()].filter((k) => k.startsWith('projects/')).length === 1,
 );
+// a deployment that ships only demo: palace1 is stored privately under its own id
+process.env.PLANS = 'demo';
+r = await call(project, 'PUT', { query: { p: 'palace1' }, headers: pw, body: { rev: 0, data } });
+check(
+  'project: PLANS=demo stores palace1 under its own id',
+  r.code === 200 && blobs.has('projects/palace1.json'),
+);
+r = await call(project, 'GET', { query: { p: 'palace1' }, headers: pw });
+check('project: PLANS=demo reads palace1 back', r.code === 200 && r.json.data !== null);
+r = await call(project, 'PUT', { query: { p: 'demo' }, headers: pw, body: { rev: 0, data } });
+check('project: PLANS=demo still refuses demo', r.code === 400);
+delete process.env.PLANS;
+blobs.delete('projects/palace1.json');
 r = await call(project, 'PUT', {
   query: { p: 'flat-7' },
   headers: pw,
