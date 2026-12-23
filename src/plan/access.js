@@ -15,6 +15,15 @@ export function authHeaders() {
   } catch (e) {}
   return pw ? { 'x-chat-password': pw } : {};
 }
+// ask for the password and keep it; false = cancelled
+export function askPassword() {
+  const pw = prompt('Plan password (the same as the assistant):');
+  if (!pw) return false;
+  try {
+    localStorage.setItem(PWKEY, pw);
+  } catch (e) {}
+  return true;
+}
 // another link in the same tab only changes the fragment: start again
 if (typeof addEventListener === 'function' && !import.meta.env?.VITE_NO_ASSETS)
   addEventListener('hashchange', () => {

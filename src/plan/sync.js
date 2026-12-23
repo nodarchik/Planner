@@ -2,7 +2,7 @@
 import { PUBLISHED } from './plan.js';
 import { mergePatch, isEmpty } from './patch.js';
 import { storageKey, withProject } from './project.js';
-import { PWKEY, VIEWER } from './access.js';
+import { PWKEY, VIEWER, askPassword } from './access.js';
 import { ensureProducts } from './products.js';
 import { collapsible, showToast, toggleBadge } from '../ui/toast.js';
 
@@ -109,11 +109,6 @@ export async function catchUp() {
   setRev(j.rev);
   setSynced(j.patch);
 }
-const askPassword = () => {
-  const pw = prompt('Plan password (the same as the assistant):');
-  if (pw) ls.set(PWKEY, pw);
-  return !!pw;
-};
 
 const note = (text, sticky) => {
   if (!OFF) showToast(text, { ms: sticky ? 0 : 4000 });

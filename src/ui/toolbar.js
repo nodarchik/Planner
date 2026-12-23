@@ -232,7 +232,8 @@ if (!('focusGroup' in HTMLElement.prototype)) {
     },
     syncH = () => document.documentElement.style.setProperty('--bar-h', `${bar.offsetHeight}px`);
   btn.onclick = () => setOpen(!bar.classList.contains('menu-open'));
-  for (const m of modes) m.addEventListener('click', () => setOpen(false));
+  for (const m of [...modes, document.getElementById('shareBtn')])
+    m.addEventListener('click', () => setOpen(false));
   document.addEventListener('pointerdown', (ev) => {
     if (bar.classList.contains('menu-open') && !bar.contains(ev.target)) setOpen(false);
   });

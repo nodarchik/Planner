@@ -1099,6 +1099,10 @@ progress.photo-prog::-moz-progress-bar {
   width: 100%;
   margin: 0;
 }
+#sharenote p {
+  overflow-wrap: anywhere;
+  user-select: text;
+}
 .toast-panel .toast-btn {
   border: 1px solid currentColor;
 }

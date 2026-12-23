@@ -27,6 +27,7 @@ import { applySun, loadSky } from './ui/toolbar.js';
 import { setView } from './ui/views.js';
 import { step as walkStep } from './ui/walk.js';
 import './ui/lazy.js';
+import './ui/share.js';
 import { nudge } from './ui/electrical3d.js';
 import { orbitKeyStep } from './ui/bindings.js';
 import { hasEdits, holdEdits, loadEdits, reselect } from './ui/editor.js';
