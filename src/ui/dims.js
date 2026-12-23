@@ -172,13 +172,19 @@ function ownSize(groups, yaw) {
   const s = all.getSize(new V3());
   return [s.x, s.z, s.y];
 }
+// a free `parts` thing with no rotation, or a slender one (strip, track), has no front: its longer side is the width
+function sizeOf(it, groups) {
+  const [w, d, h] = ownSize(groups, yawOf(it)),
+    noFront = it.type === 'parts' && !it.wall && (!it.rot || Math.min(w, d) <= 0.12);
+  return noFront && d > w ? [d, w, h] : [w, d, h];
+}
 // id -> [w, d, h] in metres measured from the built groups (the Lists mode and the Furniture table use the same numbers)
 export function builtSizes() {
   const m = new Map();
   for (const it of plan.items) {
     const b = builtBox(it.id);
     if (!b) continue;
-    m.set(it.id, ownSize(b.groups, yawOf(it)));
+    m.set(it.id, sizeOf(it, b.groups));
   }
   return m;
 }
@@ -193,7 +199,7 @@ export function furnitureLabels() {
     if (!b) continue;
     const { bb, groups } = b;
     const c = bb.getCenter(new V3()),
-      size = ownSize(groups, yawOf(it)).map(fmt).join(' × ');
+      size = sizeOf(it, groups).map(fmt).join(' × ');
     const L = addLabel(c.x, c.z, bb.max.y + 0.05, [label, elTag('i', size)], 'furn', 'furn');
     L.top = bb.max.y + 0.05;
     L.grp = groups[0];
