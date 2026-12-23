@@ -3217,3 +3217,20 @@ g.wr-hooks {
 .bar-group.bar-overlays .seg button {
   padding-inline: 9px;
 }
+
+/* Georgian text is longer: let labels wrap and controls grow */
+html:lang(ka) .fld span:first-child,
+html:lang(ka) .bar-menu #sunInfo {
+  white-space: normal;
+}
+html:lang(ka) .editbar .sel {
+  max-width: 230px;
+}
+html:lang(ka) .wr-head .sel {
+  min-width: 20em;
+}
+@media (min-width: 701px) {
+  html:lang(ka) .selpanel {
+    max-height: calc(100dvh - var(--bar-h, 98px) - 60px);
+  }
+}
