@@ -3226,6 +3226,16 @@ html:lang(ka) .bar-menu #sunInfo {
 html:lang(ka) .editbar .sel {
   max-width: 230px;
 }
+html:lang(ka) .ls-head .seg {
+  flex-wrap: wrap;
+  overflow: visible;
+  gap: 4px;
+  border: 0;
+}
+html:lang(ka) .ls-head .seg button {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+}
 html:lang(ka) .wr-head .sel {
   min-width: 20em;
 }
