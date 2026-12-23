@@ -68,6 +68,17 @@ async def main():
         errs.clear()
         await pg.goto(url); await ready(pg)
         check('default page is palace1, untouched', await pg.title() == 'Palace 1 Apartment' and await ev("document.querySelectorAll('#view option').length") == 26, await pg.title())
+        # saved edits under the names palace1 has always had: loaded, and written back there
+        await pg.click('#move'); n0 = await ev('__editor.plan.items.length')
+        await ev("document.getElementById('addBtn').click()"); await pg.wait_for_timeout(500)
+        saved = await ev("localStorage.getItem('palace1-plan-patch-v1')")
+        check('palace1: an edit is saved under palace1- keys', bool(saved) and await ev('__editor.plan.items.length') == n0 + 1, saved and saved[:80])
+        await pg.reload(); await ready(pg)
+        await pg.click('#move')
+        check('palace1: the saved edit is loaded again', await ev('__editor.plan.items.length') == n0 + 1)
+        await ev("document.getElementById('addBtn').click()"); await pg.wait_for_timeout(500)
+        keys = await ev('Object.keys(localStorage)')
+        check('palace1: written back to the same key, no planner:palace1 keys', await ev("localStorage.getItem('palace1-plan-patch-v1')") != saved and not [k for k in keys if k.startswith('planner:palace1')], keys)
         stored = {'v': None}; asked = []; answer = {'v': None}
         async def project_mock(route):
             r = route.request; asked.append((r.url, r.headers.get('x-chat-password')))
