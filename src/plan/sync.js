@@ -2,11 +2,11 @@
 import { PUBLISHED } from './plan.js';
 import { mergePatch, isEmpty } from './patch.js';
 import { storageKey, withProject } from './project.js';
+import { PWKEY, VIEWER } from './access.js';
 import { ensureProducts } from './products.js';
 import { collapsible, showToast, toggleBadge } from '../ui/toast.js';
 
 const PKEY = storageKey('plan-patch-v1'),
-  PWKEY = 'palace1-chat-password', // the password belongs to the device, not to one apartment
   UNSENT = storageKey('plan-unsent'),
   REVKEY = storageKey('plan-rev'),
   SYNCKEY = storageKey('plan-synced'),
@@ -14,7 +14,7 @@ const PKEY = storageKey('plan-patch-v1'),
   UNBUILT = storageKey('plan-unbuilt'), // PKEY holds a server copy that has not been built yet
   URL = withProject('/api/plan'),
   DEBOUNCE = 2000,
-  OFF = !!import.meta.env.VITE_NO_ASSETS; // PKEY: same key as ui/editor.js
+  OFF = !!import.meta.env.VITE_NO_ASSETS || VIEWER; // a client link never reads or writes the edits here // PKEY: same key as ui/editor.js
 const hash = (s) => {
   let h = 2166136261;
   for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);

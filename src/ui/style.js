@@ -3,6 +3,7 @@ import { state } from '../scene.js';
 import { M, P, T, textured } from '../materials.js';
 import { fastOne } from '../fast.js';
 import { disposeMaterial } from '../dispose.js';
+import { VIEWER } from '../plan/access.js';
 import { plan } from '../plan/plan.js';
 import { storageKey } from '../plan/project.js';
 import { rebuildPT } from '../pathtracer.js';
@@ -374,6 +375,7 @@ function resetLook(g) {
     );
 }
 function saveStyle() {
+  if (VIEWER) return;
   try {
     localStorage.setItem(SKEY, JSON.stringify({ preset: curPreset }));
   } catch (e) {}
@@ -381,7 +383,7 @@ function saveStyle() {
 export function loadStyle() {
   let d = null;
   try {
-    d = JSON.parse(localStorage.getItem(SKEY) || 'null');
+    if (!VIEWER) d = JSON.parse(localStorage.getItem(SKEY) || 'null');
   } catch (e) {}
   applyPreset((d && d.preset) || plan.meta.style.preset);
   metaSeen = plan.meta.style.preset;

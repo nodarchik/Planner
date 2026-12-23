@@ -32,6 +32,7 @@
     "history:test": "python3 tools/history_test.py http://localhost:4173/",
     "photo-api:test": "node tools/photo_api_test.mjs",
     "share-api:test": "node tools/share_api_test.mjs",
+    "viewer:test": "python3 tools/viewer_test.py http://localhost:4173/",
     "chat-api:test": "node tools/chat_api_test.mjs && node tools/chat_unit_test.mjs",
     "editor:test": "python3 tools/editor_test.py http://localhost:4173/",
     "build:single": "vite build --mode single",

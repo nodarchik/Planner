@@ -41,6 +41,7 @@ import {
   save as syncSave,
   setApplier,
 } from '../plan/sync.js';
+import { VIEWER } from '../plan/access.js';
 import { PROJECT, sameApartment, storageKey } from '../plan/project.js';
 
 const PKEY = storageKey('plan-patch-v1'),
@@ -49,9 +50,10 @@ const PKEY = storageKey('plan-patch-v1'),
   GRID = 0.05,
   SNAP = 0.08;
 try {
-  Object.keys(localStorage)
-    .filter((k) => /^palace1-(pos|style-v2|types|layout)/.test(k))
-    .forEach((k) => localStorage.removeItem(k));
+  if (!VIEWER)
+    Object.keys(localStorage)
+      .filter((k) => /^palace1-(pos|style-v2|types|layout)/.test(k))
+      .forEach((k) => localStorage.removeItem(k));
 } catch (e) {}
 const $ = (id) => document.getElementById(id),
   selPanel = $('selpanel'),
@@ -69,6 +71,7 @@ const r2 = (v) => Math.round(v * 100) / 100;
 
 /* ---------- persistence, undo, redo ---------- */
 export function hasEdits() {
+  if (VIEWER) return false; // a client link: no edits are loaded, made or stored (also edit, restore, setMove)
   try {
     return localStorage.getItem(PKEY) !== null;
   } catch (e) {
@@ -77,6 +80,7 @@ export function hasEdits() {
 }
 // applies the saved edits; returns what may be written and shown only once the plan has been built
 export function loadEdits() {
+  if (VIEWER) return;
   const raw = localStorage.getItem(PKEY);
   if (!raw) return;
   let patch = JSON.parse(raw),
@@ -239,6 +243,7 @@ const badProducts = () =>
     .map((i) => `${i.id}: ${i.product}`)
     .join(', ');
 export function edit(fn, opts = {}) {
+  if (VIEWER) return;
   pushUndo(snapshot());
   redoStack.length = 0;
   const nb = JSON.stringify(plan.meta.bindings),
@@ -272,6 +277,7 @@ export function tryEdit(fn) {
   }
 }
 function restore(json) {
+  if (VIEWER) return;
   setPlan(JSON.parse(json));
   persist();
   buildAll();
@@ -1162,6 +1168,7 @@ function refreshSlotOptions() {
     if (o.value) o.textContent = `Variant ${o.value.toUpperCase()}${v[o.value] ? ' (saved)' : ''}`;
 }
 function storeSlot(slot) {
+  if (VIEWER) return;
   const v = loadVariants();
   v[slot] = { patch: diffPlan(PUBLISHED, plan), savedAt: Date.now() };
   saveVariants(v);
@@ -1323,6 +1330,7 @@ function pickPoint(ev) {
 
 /* ---------- edit mode, dragging with snapping, keyboard ---------- */
 export function setMove(on) {
+  if (on && VIEWER) return;
   if (on) {
     state.leaveWalk?.();
     state.leaveElec?.();
@@ -1345,6 +1353,7 @@ export function setMove(on) {
 }
 state.leaveMove = () => setMove(false);
 $('move').onclick = () => setMove(!state.moveMode);
+$('move').hidden = VIEWER;
 function snapAxis(lo, hi, d, faces, free) {
   if (free) return { d: r2(d), snap: null };
   let best = null,

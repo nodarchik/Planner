@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { scene, state } from '../scene.js';
 import { plan } from '../plan/plan.js';
 import { DEFAULT_ID, PROJECT } from '../plan/project.js';
+import { VIEWER } from '../plan/access.js';
 import { runChecks, summary } from '../plan/checks.js';
 import { itemGroups } from '../items/index.js';
 import { rebuildPT } from '../pathtracer.js';
@@ -143,6 +144,7 @@ export function renderPlanNotes() {
   if (
     import.meta.env?.VITE_SHIP_PALACE1 !== false &&
     PROJECT === DEFAULT_ID &&
+    !VIEWER &&
     activeChecks.some((c) => FIXABLE_ITEMS.has(c.item))
   ) {
     fixBtn = el('button', 'fix-btn', 'Resolve warnings');

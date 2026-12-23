@@ -4,6 +4,7 @@ import { camera, renderer, state, world } from '../scene.js';
 import { M } from '../materials.js';
 import { plan } from '../plan/plan.js';
 import { withProject } from '../plan/project.js';
+import { PWKEY, VIEWER, authHeaders } from '../plan/access.js';
 import { active } from '../plan/sync.js';
 import { MAX_PHOTOS, MAX_TEXT, nextPinId, notesRows, photosOf } from '../plan/notes.js';
 import { edit, redo, undo } from './editor.js';
@@ -12,8 +13,7 @@ import { selectNote, setShowNotes } from './notes3d.js';
 import { shrink } from './shrink.js';
 import { showToast } from './toast.js';
 
-const PWKEY = 'palace1-chat-password',
-  CAP = 1.4 * 1024 * 1024,
+const CAP = 1.4 * 1024 * 1024,
   PLACE_HINT = 'Click a point in the 3D view to place the note · Esc cancels';
 const esc = (s) =>
   String(s).replace(
@@ -32,17 +32,9 @@ let box = null,
 /* ---------- photos ---------- */
 const urls = new Map(); // key -> Promise<object URL>
 async function api(url, init = {}) {
-  const go = () => {
-    const headers = { ...init.headers };
-    let pw = null;
-    try {
-      pw = localStorage.getItem(PWKEY);
-    } catch (e) {}
-    if (pw) headers['x-chat-password'] = pw;
-    return fetch(url, { ...init, headers });
-  };
+  const go = () => fetch(url, { ...init, headers: { ...init.headers, ...authHeaders() } });
   let r = await go();
-  if (r.status === 401 && !asked) {
+  if (r.status === 401 && !asked && !VIEWER) {
     asked = true;
     const pw = prompt('Photo password (the same as the assistant):');
     if (pw) {
@@ -159,6 +151,7 @@ const onDown = (ev) => (down = [ev.clientX, ev.clientY]),
     cb(...s);
   };
 function startPlace(cb) {
+  if (VIEWER) return;
   placing = cb;
   const c = renderer.domElement;
   c.addEventListener('pointerdown', onDown, true);
@@ -190,6 +183,7 @@ addEventListener('keydown', (ev) => {
 /* ---------- edits ---------- */
 // every change goes through the editor's edit() (undo, summary, sync); no 3D rebuild, only the badges
 function commit(fn, redraw) {
+  if (VIEWER) return;
   edit(fn, { none: true });
   state.rebuildNotes3d?.();
   if (redraw && box) draw();
@@ -244,6 +238,7 @@ function draw() {
           .join('')
       : `<p class="ls-note">${all.length ? 'No open notes.' : 'No notes yet. Add one, then click a point in the 3D view.'}</p>`
   }`;
+  if (VIEWER) readOnly();
   for (const im of box.querySelectorAll('img[data-key]'))
     photoUrl(im.dataset.key)
       .then((u) => (im.src = u))
@@ -255,6 +250,15 @@ function draw() {
           }),
         ),
       );
+}
+// a client link reads notes and photos: every control that changes them goes, "Open only" stays
+function readOnly() {
+  for (const n of box.querySelectorAll(
+    '[data-act]:not([data-act="view"]), .nt input[type=file], .nt-why, .nt-count',
+  ))
+    n.remove();
+  for (const n of box.querySelectorAll('[data-f="done"]')) n.disabled = true;
+  for (const n of box.querySelectorAll('textarea')) n.readOnly = true;
 }
 export const notesDraw = () => box && draw();
 export function mountNotes(el) {

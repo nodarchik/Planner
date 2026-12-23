@@ -1,7 +1,8 @@
 // Entry: picks the apartment from ?p=, loads its plan, then starts the app. Switching apartment is a page load.
-import { initPlan, plan } from './plan/plan.js';
 import { DEFAULT_ID, setProject, validId } from './plan/project.js';
-import { PWKEY, authHeaders } from './plan/access.js';
+import { PWKEY, VIEWER, authHeaders } from './plan/access.js';
+import { applyPatch } from './plan/patch.js';
+import { initPlan, plan, withDefaults } from './plan/plan.js';
 
 // only the plans this build ships (PLANS in vite.config.js); the rest are not in the output
 const PLANS = {};
@@ -51,32 +52,47 @@ function askPassword() {
   );
 }
 
-// the plan of a private apartment (api/project.js); null = a screen says why there is none
-async function fetchPlan(id) {
-  if (import.meta.env.VITE_NO_ASSETS) return (notFound(id), null); // the single-file build never calls the API
+// one GET with this browser's password or client link; null = a screen says why there is no answer
+async function read(path, id) {
   let r, j;
   try {
-    r = await fetch(`/api/project?p=${id}`, { headers: authHeaders(), cache: 'no-store' });
+    r = await fetch(path, { headers: authHeaders(), cache: 'no-store' });
     j = await r.json().catch(() => null);
   } catch (e) {
     screen('Could not reach the server. ', link('Try again', location.href));
     return null;
   }
-  if (r.status === 401) askPassword();
-  else if (r.status === 400 || (r.ok && j && !j.data)) notFound(id);
-  else if (r.ok && j) return j.data;
-  else if (r.status === 503 && j?.error !== 'storage not configured' && j?.error) screen(j.error);
+  if (r.ok && j) return j;
+  if (r.status === 401 && VIEWER)
+    screen('This link is not valid any more. Ask the person who sent it for a new one.');
+  else if (r.status === 401) askPassword();
+  else if (r.status === 400) notFound(id);
+  else if (r.status === 503 && j?.error && j.error !== 'storage not configured') screen(j.error);
   else if (r.status === 503 || r.status === 404 || r.ok)
-    screen('Private apartments cannot be opened here: there is no storage for them.');
+    screen('Apartments cannot be opened from the server here: there is no storage for them.');
   else screen('Could not load the apartment. ', link('Try again', location.href));
   return null;
+}
+
+// the plan of a private apartment (api/project.js)
+async function fetchPlan(id) {
+  if (import.meta.env.VITE_NO_ASSETS) return (notFound(id), null); // the single-file build never calls the API
+  const j = await read(`/api/project?p=${id}`, id);
+  if (j && !j.data) notFound(id);
+  return j?.data || null;
 }
 
 async function boot() {
   const id = new URLSearchParams(location.search).get('p') || import.meta.env.VITE_OPEN_ID;
   if (!validId(id)) return notFound(id);
-  const data = Object.hasOwn(PLANS, id) ? (await PLANS[id]()).default : await fetchPlan(id);
+  let data = Object.hasOwn(PLANS, id) ? (await PLANS[id]()).default : await fetchPlan(id);
   if (!data) return;
+  // a client link shows the shared edits; they never go through this device's storage
+  if (VIEWER) {
+    const shared = await read(`/api/plan?p=${id}`, id);
+    if (!shared) return;
+    data = applyPatch(withDefaults(data), shared.patch || {});
+  }
   setProject(id);
   initPlan(data);
   if (id !== DEFAULT_ID) dressPage(plan.meta.name);

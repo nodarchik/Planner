@@ -191,6 +191,10 @@ canvas {
 .seg button:only-child {
   border-radius: 999px;
 }
+/* a client link hides the last mode buttons */
+.seg button:has(+ button[hidden]):not([hidden]):not(:first-child) {
+  border-radius: 0 999px 999px 0;
+}
 .pcam {
   display: flex;
   gap: 6px;

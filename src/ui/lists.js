@@ -2,6 +2,7 @@
 import { state } from '../scene.js';
 import { plan } from '../plan/plan.js';
 import { PROJECT } from '../plan/project.js';
+import { VIEWER } from '../plan/access.js';
 import { setPhoto } from '../pathtracer.js';
 import { applyCut } from './toolbar.js';
 import { edit, setMove } from './editor.js';
@@ -164,6 +165,7 @@ function budgetDraw() {
             .join('')}</tbody>`,
       )
       .join('')}`;
+  if (VIEWER) for (const i of $('lsTable').querySelectorAll('input')) i.disabled = true; // read only
   refresh();
 }
 // totals, subtotals, "no price" marks and the filter, without rebuilding the rows (keeps focus while tabbing)
@@ -194,6 +196,7 @@ function refresh() {
 }
 // one field of a Budget row -> the item key, through the editor's edit() (undo, summary, sync, persistence)
 function budgetEdit(el) {
+  if (VIEWER) return;
   const id = el.closest('tr[data-id]')?.dataset.id,
     it = plan.items.find((i) => i.id === id),
     f = el.dataset.f;
@@ -245,6 +248,7 @@ const m2 = (v) => (typeof v === 'number' ? v.toFixed(2) : '');
 function surfacesDraw() {
   $('lsSum').innerHTML =
     `<label class="ls-waste">Waste <input type="number" id="lsWaste" min="0" max="100" step="any" inputmode="decimal" value="${wasteOf(plan)}"> %</label><table id="lsTotals"></table>${SURF_NOTES.map((n) => `<p class="ls-note">${esc(n)}</p>`).join('')}`;
+  $('lsWaste').disabled = VIEWER;
   surfaceTotals();
   const groups = [];
   for (const r of rows('surfaces')) {
@@ -279,6 +283,7 @@ function surfaceTotals() {
 }
 // waste % -> meta.surfaces.waste through the editor's edit(); invalid input keeps the old value
 function wasteEdit(el) {
+  if (VIEWER) return;
   const old = plan.meta.surfaces?.waste,
     n = parseFloat(el.value);
   let v;
