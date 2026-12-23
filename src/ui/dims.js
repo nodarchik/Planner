@@ -172,11 +172,11 @@ function ownSize(groups, yaw) {
   const s = all.getSize(new V3());
   return [s.x, s.z, s.y];
 }
-// a free `parts` thing with no rotation, or a slender one (strip, track), has no front: its longer side is the width
+// a free strip or track (slender `parts`) has no front: its longer side is the width; other parts keep local x and y
 function sizeOf(it, groups) {
   const [w, d, h] = ownSize(groups, yawOf(it)),
-    noFront = it.type === 'parts' && !it.wall && (!it.rot || Math.min(w, d) <= 0.12);
-  return noFront && d > w ? [d, w, h] : [w, d, h];
+    strip = it.type === 'parts' && !it.wall && Math.min(w, d) <= 0.12;
+  return strip && d > w ? [d, w, h] : [w, d, h];
 }
 // id -> [w, d, h] in metres measured from the built groups (the Lists mode and the Furniture table use the same numbers)
 export function builtSizes() {
