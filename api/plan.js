@@ -1,7 +1,7 @@
 // Vercel function: the shared plan edits. One private Blob per apartment "plan/<id>.json" (?p=<id>, none = palace1) = {rev, patch, base}; GET reads it, PUT replaces it if the client's rev is current.
-// Needs a Blob store on the project (BLOB_READ_WRITE_TOKEN, or BLOB_STORE_ID + OIDC). If CHAT_PASSWORD is set, GET and PUT must send it as x-chat-password; a deployed environment without it refuses everything.
+// Needs a Blob store on the project (BLOB_READ_WRITE_TOKEN, or BLOB_STORE_ID + OIDC). If CHAT_PASSWORD is set, GET and PUT must send it as x-chat-password; a deployed environment without it refuses everything. GET also takes the share token of the apartment (api/share.js).
 import * as blob from '@vercel/blob';
-import { locked, offMessage, passwordOk } from './_auth.js';
+import { allowed, locked, offMessage } from './_auth.js';
 import { DEFAULT_ID, validId } from '../src/plan/project.js';
 
 export const query = (req) =>
@@ -22,6 +22,7 @@ const PLAN = {
   keys: ['patch', 'base'],
   what: 'plan',
   off: 'The shared plan is',
+  shared: true, // GET also takes a share token
   shape: '{rev, patch, base}',
   valid: (b) =>
     (b.patch === null || (typeof b.patch === 'object' && !Array.isArray(b.patch))) &&
@@ -53,7 +54,8 @@ export function createHandler(b, cfg = PLAN) {
     const PATH = pathOf(req);
     if (!PATH) return bad(res, 400, projectOf(req) ? 'invalid chat id' : 'invalid apartment id');
     try {
-      if (!passwordOk(req)) return bad(res, 401, 'password required');
+      if (!(await allowed(req, cfg.shared ? { b, p: projectOf(req) } : {})))
+        return bad(res, 401, 'password required');
       if (req.method === 'GET') return res.status(200).json(pub(await read(PATH)));
       let body;
       try {

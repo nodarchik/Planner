@@ -2,7 +2,7 @@
 // this endpoint only adds the system prompt and the tool definition and forwards the turn to Claude.
 // Needs ANTHROPIC_API_KEY in the Vercel project. If CHAT_PASSWORD is set, requests must send it as x-chat-password; a deployed environment without it refuses.
 import Anthropic from '@anthropic-ai/sdk';
-import { locked, offMessage, passwordOk } from './_auth.js';
+import { allowed, locked, offMessage } from './_auth.js';
 import { CHAT_MODELS, DEFAULT_MODEL } from '../src/chat-models.js';
 
 const SYSTEM = `You edit the plan of one real apartment (its name is meta.name in the plan) inside its 3D web app. The owner types plain requests ("make the closet 1.30 m", "rotate the bed to face the balcony", "move the dining table 20 cm east"). You answer by calling apply_changes; the app rebuilds the model and returns the result of its automatic checks.
@@ -279,7 +279,7 @@ export const createHandler = (newClient) =>
     setHeaders(res);
     if (locked()) return bad(res, 503, offMessage('The assistant is'));
     if (req.method !== 'POST') return bad(res, 405, 'POST only');
-    if (!passwordOk(req)) return bad(res, 401, 'password required');
+    if (!(await allowed(req))) return bad(res, 401, 'password required');
     if (!process.env.ANTHROPIC_API_KEY)
       return bad(
         res,

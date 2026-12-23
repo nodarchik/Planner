@@ -1,7 +1,7 @@
-// Vercel function: photos of pinned notes. Private Blob "photos/<pin id>/<16 hex>.jpg" (another apartment, ?p=<id>: "photos/<id>/<pin id>/..."): PUT ?id=<pin id> (JPEG body) returns {key}, GET / DELETE ?key=. Same store and password rules as api/history.js: with CHAT_PASSWORD set every method needs x-chat-password; a deployed environment without it refuses everything.
+// Vercel function: photos of pinned notes. Private Blob "photos/<pin id>/<16 hex>.jpg" (another apartment, ?p=<id>: "photos/<id>/<pin id>/..."): PUT ?id=<pin id> (JPEG body) returns {key}, GET / DELETE ?key=. Same store and password rules as api/history.js: with CHAT_PASSWORD set every method needs x-chat-password; a deployed environment without it refuses everything. GET also takes the share token of the apartment.
 import * as blob from '@vercel/blob';
 import { randomBytes } from 'node:crypto';
-import { locked, offMessage, passwordOk } from './_auth.js';
+import { allowed, locked, offMessage } from './_auth.js';
 import { projectOf, query } from './plan.js';
 import { DEFAULT_ID } from '../src/plan/project.js';
 
@@ -38,9 +38,9 @@ export function createHandler(b) {
     if (!process.env.BLOB_READ_WRITE_TOKEN && !process.env.BLOB_STORE_ID)
       return bad(res, 503, NOT_CONFIGURED);
     try {
-      if (!passwordOk(req)) return bad(res, 401, 'password required');
       const q = query(req),
         p = projectOf(req);
+      if (!(await allowed(req, { b, p }))) return bad(res, 401, 'password required');
       if (!p) return bad(res, 400, 'invalid apartment id');
       const dir = p === DEFAULT_ID ? 'photos/' : `photos/${p}/`;
       if (req.method === 'PUT') {

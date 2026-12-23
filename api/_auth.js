@@ -11,7 +11,23 @@ export const deployed = () => !!process.env.VERCEL_ENV && process.env.VERCEL_ENV
 export const locked = () => deployed() && !process.env.CHAT_PASSWORD;
 export const offMessage = (what) =>
   `${what} off until CHAT_PASSWORD is set in the Vercel project; set it and redeploy.`;
+export const sharePath = (p) => `share/${p}.json`;
+// is this the share token of that apartment (only its hash is stored)
+async function shareOk(b, token, p) {
+  if (typeof token !== 'string' || !token || !p) return false;
+  const r = await b.get(sharePath(p), { access: 'private', useCache: false });
+  if (!r || r.statusCode !== 200) return false;
+  const { hash } = JSON.parse(await new Response(r.stream).text());
+  return /^[a-f0-9]{64}$/.test(hash) && timingSafeEqual(sha(token), Buffer.from(hash, 'hex'));
+}
+// who may do this: the password, or for a read the share token of apartment p (given with the blob module b). A request that brings only a token is never treated as open.
+export async function allowed(req, { b, p } = {}) {
+  const token = req.headers?.['x-share-token'];
+  if (token !== undefined && req.headers['x-chat-password'] === undefined)
+    return req.method === 'GET' && !!b && (await shareOk(b, token, p));
+  return passwordOk(req);
+}
 // no password set (local only, see locked) = open
-export const passwordOk = (req) =>
+const passwordOk = (req) =>
   !process.env.CHAT_PASSWORD ||
   timingSafeEqual(sha(req.headers?.['x-chat-password']), sha(process.env.CHAT_PASSWORD));
