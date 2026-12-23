@@ -4,6 +4,7 @@ import { createHandler as planHandler } from '../api/plan.js';
 import { createHandler as photoHandler } from '../api/photo.js';
 import { createHandler as chatHandler } from '../api/chat.js';
 import { HISTORY } from '../api/history.js';
+import { PROJECTS } from '../api/project.js';
 
 let fails = 0;
 const check = (name, ok, extra = '') => {
@@ -148,6 +149,63 @@ r = await call(photo, 'PUT', {
   body: Buffer.from([0xff, 0xd8, 0xff]),
 });
 check('photo PUT with only a token gives 401', r.code === 401);
+
+const project = planHandler(b, PROJECTS),
+  data = { meta: { name: 'Flat' }, rooms: [], walls: [], items: [] };
+r = await call(project, 'PUT', { query: { p: 'flat-7' }, headers: pw, body: { rev: 0, data } });
+check(
+  'project: PUT with the password stores it',
+  r.code === 200 && blobs.has('projects/flat-7.json'),
+);
+r = await call(project, 'PUT', { query: { p: 'flat-7' }, headers: pw, body: { rev: 0, data } });
+check('project: a stale rev gives 409', r.code === 409 && r.json.rev === 1);
+r = await call(project, 'GET', { query: { p: 'flat-7' } });
+check('project: GET without a password gives 401', r.code === 401);
+r = await call(project, 'GET', { query: { p: 'flat-7' }, headers: { 'x-chat-password': 'no' } });
+check('project: a wrong password gives 401', r.code === 401);
+r = await call(project, 'GET', { query: { p: 'flat-7' }, headers: tok(token) });
+check('project: a token of another apartment gives 401', r.code === 401);
+r = await call(share, 'POST', { query: { p: 'flat-7' }, headers: pw });
+const own = r.json.token;
+r = await call(project, 'GET', { query: { p: 'flat-7' }, headers: tok(own) });
+check('project: its own token reads it', r.code === 200 && r.json.data.meta.name === 'Flat');
+r = await call(project, 'PUT', {
+  query: { p: 'flat-7' },
+  headers: tok(own),
+  body: { rev: 1, data },
+});
+check('project: PUT with only a token gives 401', r.code === 401);
+await call(share, 'DELETE', { query: { p: 'flat-7' }, headers: pw });
+r = await call(project, 'GET', { query: { p: 'flat-7' }, headers: tok(own) });
+check('project: a revoked token gives 401', r.code === 401);
+r = await call(project, 'GET', { query: { p: 'none' }, headers: pw });
+check('project: unknown id is empty', r.code === 200 && r.json.data === null);
+for (const query of [{}, { p: 'palace1' }, { p: 'demo' }, { p: '../x' }]) {
+  r = await call(project, 'PUT', { query, headers: pw, body: { rev: 0, data } });
+  check(`project: ${JSON.stringify(query)} is refused`, r.code === 400);
+}
+check(
+  'project: only one plan was stored',
+  [...blobs.keys()].filter((k) => k.startsWith('projects/')).length === 1,
+);
+r = await call(project, 'PUT', {
+  query: { p: 'flat-7' },
+  headers: pw,
+  body: { rev: 1, data: { meta: {} } },
+});
+check('project: data that is not a plan gives 400', r.code === 400);
+process.env.VERCEL_ENV = 'preview';
+delete process.env.CHAT_PASSWORD;
+for (const method of ['GET', 'PUT']) {
+  r = await call(project, method, {
+    query: { p: 'flat-7' },
+    headers: tok(own),
+    body: { rev: 1, data },
+  });
+  check(`project: deployed without CHAT_PASSWORD, ${method} gives 503`, r.code === 503);
+}
+delete process.env.VERCEL_ENV;
+process.env.CHAT_PASSWORD = 'pw';
 
 // no password (local dev): a token is still checked, and still cannot write
 delete process.env.CHAT_PASSWORD;

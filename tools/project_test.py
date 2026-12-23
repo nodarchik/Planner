@@ -61,6 +61,29 @@ async def main():
         errs.clear()
         await pg.goto(url); await ready(pg)
         check('default page is palace1, untouched', await pg.title() == 'Palace 1 Apartment' and await ev("document.querySelectorAll('#view option').length") == 26, await pg.title())
+        stored = {'v': None}; asked = []; answer = {'v': None}
+        async def project_mock(route):
+            r = route.request; asked.append((r.url, r.headers.get('x-chat-password')))
+            if answer['v']: await route.fulfill(status=answer['v'][0], json=answer['v'][1]); return
+            if r.headers.get('x-chat-password') != 'pw': await route.fulfill(status=401, json={'error': 'password required'}); return
+            await route.fulfill(json={'rev': 1 if stored['v'] else 0, 'data': stored['v']})
+        await ctx.route('**/api/project**', project_mock)
+        stored['v'] = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src/plan/demo.json'))); stored['v']['meta']['name'] = 'Private flat'
+        errs.clear(); await ev("localStorage.clear()")
+        await pg.goto(url + '?p=flat-7'); await pg.wait_for_selector('#loader form', timeout=30000)
+        text = await pg.inner_text('#loader'); check('private: asks for the password', 'private' in text.lower(), text)
+        if shots: await pg.screenshot(path=f'{shots}/private_password.png')
+        await pg.fill('#loader input', 'no'); await pg.click('#loader button'); await pg.wait_for_function("document.getElementById('loader').textContent.includes('Wrong password')", timeout=30000)
+        check('private: a wrong password says so', True)
+        await pg.fill('#loader input', 'pw'); await pg.click('#loader button'); await ready(pg)
+        check('private: opens with the password, under its own id', await pg.title() == 'Private flat' and asked[-1][0].endswith('/api/project?p=flat-7') and api[-1].endswith('/api/plan?p=flat-7'), (await pg.title(), asked[-1], api[-1]))
+        stored['v'] = None; errs.clear()
+        for name, ans, want in (('not found', None, 'there is no apartment "flat-7"'), ('no storage', (503, {'error': 'storage not configured'}), 'no storage'), ('switched off', (503, {'error': 'Private apartments are off until CHAT_PASSWORD is set'}), 'chat_password'), ('server error', (500, {'error': 'x'}), 'could not load')):
+            answer['v'] = ans
+            await pg.goto(url + '?p=flat-7'); await pg.wait_for_selector('#loader .gate', timeout=30000)
+            text = await pg.inner_text('#loader'); check(f'private: {name} screen', want in text.lower(), text)
+            if shots: await pg.screenshot(path=f'{shots}/private_{name.replace(" ", "_")}.png')
+        answer['v'] = None; errs.clear()
         for bad in ('nope', '../x', 'constructor'):
             await pg.goto(url + '?p=' + bad); await pg.wait_for_selector('#loader a', timeout=30000)
             text = await pg.inner_text('#loader'); check(f'unknown id {bad}: message with a link', f'there is no apartment "{bad}"' in text.lower(), text)

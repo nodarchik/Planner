@@ -366,6 +366,30 @@ canvas {
   padding: 2px 8px;
   border-radius: 999px;
 }
+.gate {
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+  padding: 0 24px;
+  text-align: center;
+}
+.gate p {
+  margin: 0;
+}
+.gate form {
+  display: flex;
+  gap: 8px;
+}
+.gate input,
+.gate button {
+  font: inherit;
+  color: var(--fg);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  min-height: 44px;
+  padding: 0 12px;
+}
 #loader {
   position: fixed;
   inset: 0;

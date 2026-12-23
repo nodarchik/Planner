@@ -52,7 +52,12 @@ export function createHandler(b, cfg = PLAN) {
     if (!process.env.BLOB_READ_WRITE_TOKEN && !process.env.BLOB_STORE_ID)
       return bad(res, 503, NOT_CONFIGURED);
     const PATH = pathOf(req);
-    if (!PATH) return bad(res, 400, projectOf(req) ? 'invalid chat id' : 'invalid apartment id');
+    if (!PATH)
+      return bad(
+        res,
+        400,
+        cfg.badPath || (projectOf(req) ? 'invalid chat id' : 'invalid apartment id'),
+      );
     try {
       if (!(await allowed(req, cfg.shared ? { b, p: projectOf(req) } : {})))
         return bad(res, 401, 'password required');

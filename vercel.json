@@ -72,6 +72,9 @@
     },
     "api/share.js": {
       "maxDuration": 10
+    },
+    "api/project.js": {
+      "maxDuration": 10
     }
   }
 }

@@ -1,6 +1,7 @@
 // Entry: picks the apartment from ?p=, loads its plan, then starts the app. Switching apartment is a page load.
 import { initPlan, plan } from './plan/plan.js';
-import { DEFAULT_ID, setProject } from './plan/project.js';
+import { DEFAULT_ID, setProject, validId } from './plan/project.js';
+import { PWKEY, authHeaders } from './plan/access.js';
 
 const PLANS = {
   palace1: () => import('./plan/palace1.json'),
@@ -15,16 +16,67 @@ function dressPage(name) {
   document.querySelectorAll('[data-palace1]').forEach((e) => e.remove());
 }
 
+const el = (tag, props, ...kids) => {
+  const e = Object.assign(document.createElement(tag), props);
+  e.append(...kids);
+  return e;
+};
+// a full-page message in place of the app
+const screen = (text, ...more) =>
+  loader.replaceChildren(el('div', { className: 'gate' }, el('p', {}, text), ...more));
+const link = (text, href) => el('a', { href, textContent: text });
+const notFound = (id) =>
+  screen(`There is no apartment "${id}". `, link('Open the default apartment', location.pathname));
+
+function askPassword() {
+  const input = el('input', {
+      type: 'password',
+      required: true,
+      autocomplete: 'current-password',
+      ariaLabel: 'Password',
+    }),
+    form = el('form', {}, input, el('button', { type: 'submit' }, 'Open'));
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    try {
+      localStorage.setItem(PWKEY, input.value);
+    } catch (err) {}
+    location.reload();
+  };
+  screen(
+    authHeaders()['x-chat-password']
+      ? 'Wrong password. Try again.'
+      : 'This apartment is private. Enter the password.',
+    form,
+  );
+}
+
+// the plan of a private apartment (api/project.js); null = a screen says why there is none
+async function fetchPlan(id) {
+  if (import.meta.env.VITE_NO_ASSETS) return (notFound(id), null); // the single-file build never calls the API
+  let r, j;
+  try {
+    r = await fetch(`/api/project?p=${id}`, { headers: authHeaders(), cache: 'no-store' });
+    j = await r.json().catch(() => null);
+  } catch (e) {
+    screen('Could not reach the server. ', link('Try again', location.href));
+    return null;
+  }
+  if (r.status === 401) askPassword();
+  else if (r.status === 400 || (r.ok && j && !j.data)) notFound(id);
+  else if (r.ok && j) return j.data;
+  else if (r.status === 503 && j?.error !== 'storage not configured' && j?.error) screen(j.error);
+  else if (r.status === 503 || r.status === 404 || r.ok)
+    screen('Private apartments cannot be opened here: there is no storage for them.');
+  else screen('Could not load the apartment. ', link('Try again', location.href));
+  return null;
+}
+
 async function boot() {
   const id = new URLSearchParams(location.search).get('p') || DEFAULT_ID;
-  if (!Object.hasOwn(PLANS, id)) {
-    const a = document.createElement('a');
-    a.href = location.pathname;
-    a.textContent = 'Open the default apartment';
-    loader.replaceChildren(`There is no apartment "${id}". `, a);
-    return;
-  }
-  const { default: data } = await PLANS[id]();
+  if (!validId(id)) return notFound(id);
+  const data = Object.hasOwn(PLANS, id) ? (await PLANS[id]()).default : await fetchPlan(id);
+  if (!data) return;
   setProject(id);
   initPlan(data);
   if (id !== DEFAULT_ID) dressPage(plan.meta.name);
