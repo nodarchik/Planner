@@ -65,6 +65,9 @@ for (const it of plan.items) {
     )
       errors.push(`item ${it.id}: glb.size must be 3 positive numbers`);
   }
+  // the bed builder reads all three
+  if (it.type === 'bed' && !['accent', 'duvet', 'throw'].every((k) => it.materials?.[k]))
+    errors.push(`item ${it.id}: bed needs "materials" with accent, duvet and throw`);
   for (const ref of [
     it.wall,
     it.anchor && it.anchor.wall,
