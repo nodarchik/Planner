@@ -360,8 +360,8 @@ export default {
     'მარცხენა ჯოისტიკი მოძრაობა · გადათრევა მიმოხედვა · ✕ გასვლა',
   'W A S D / arrows move · Shift runs · P photo · click the view, then move the mouse to look · Esc leaves':
     'W A S D / ისრები მოძრაობა · Shift სირბილი · P ფოტო · დააჭირეთ ხედს და მიმოიხედეთ მაუსით · Esc გასვლა',
-  'Click an item or wall to edit its values · drag to move (snaps to walls, items, 5 cm; Shift = free) · drag empty space to orbit · the Edit plan button leaves':
-    'დააჭირეთ ნივთს ან კედელს შესაცვლელად · გადაათრიეთ გადასაადგილებლად (ეკვრის კედლებს, ნივთებს, 5 სმ; Shift = თავისუფლად) · ცარიელ ადგილზე გადათრევა აბრუნებს ხედს · გასასვლელად ღილაკი „რედაქტირება“',
+  'Click an item or wall to edit its values · drag to move, a wall only after a click on it (snaps to walls, items, 5 cm; Shift = free) · drag empty space to orbit · the Edit plan button leaves':
+    'დააჭირეთ ნივთს ან კედელს შესაცვლელად · გადაათრიეთ გადასაადგილებლად, კედელი — მხოლოდ მასზე დაჭერის შემდეგ (ეკვრის კედლებს, ნივთებს, 5 სმ; Shift = თავისუფლად) · ცარიელ ადგილზე გადათრევა აბრუნებს ხედს · გასასვლელად ღილაკი „რედაქტირება“',
   'Esc closes the Wardrobe planner': 'Esc ხურავს გარდერობის დამგეგმავს',
   'Electrical plan: Esc closes it': 'ელექტრო გეგმა: Esc ხურავს',
   'Lists: Esc closes it': 'სიები: Esc ხურავს',

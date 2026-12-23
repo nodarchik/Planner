@@ -1612,6 +1612,7 @@ stage.addEventListener(
     const h = pick(ev);
     if (!h) return;
     ev.stopPropagation();
+    const selected = sel?.kind === h.kind && sel.id === h.id;
     select({ kind: h.kind, id: h.id });
     if (h.kind === 'wall') {
       const w = wallOf(h.id),
@@ -1634,6 +1635,8 @@ stage.addEventListener(
         renderer.domElement.style.cursor = 'grabbing';
         return;
       }
+      // a measured wall moves only after an earlier click selected it
+      if (!selected) return;
     }
     const objs = objectsOf(sel),
       bb = new THREE.Box3();

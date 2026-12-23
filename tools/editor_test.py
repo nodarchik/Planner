@@ -18,6 +18,16 @@ async def main():
         await load(); await pg.click('#move')
         check('edit bar shown', await ev("!document.getElementById('editbar').hidden"))
         n0 = await ev("__editor.plan.items.length")
+        # a wall moves by dragging only after an earlier click selected it
+        await pg.select_option('#view', 'top'); await pg.wait_for_timeout(2500)
+        wx = "__editor.plan.walls.find(w => w.id === 'w-b2-east').from[0]"; x0 = await ev(wx)
+        px, py = await ev("__editor.screen(5.6, 6.3, 2.8)"); qx, qy = await ev("__editor.screen(6.0, 6.3, 2.8)")
+        async def drag():
+            await pg.mouse.move(px, py); await pg.mouse.down(); await pg.mouse.move(qx, qy, steps=6); await pg.mouse.up(); await pg.wait_for_timeout(600)
+        await drag(); check('first press on a wall selects it and does not move it', await ev(wx) == x0 and await ev("document.getElementById('selname').textContent.includes('w-b2-east') || !document.getElementById('selpanel').hidden"), [x0, await ev(wx)])
+        await drag(); check('a selected wall moves by dragging', await ev(wx) > x0 + 0.2, [x0, await ev(wx)])
+        await ev("__editor.undo()"); check('undo puts the dragged wall back', await ev(wx) == x0)
+        await ev("__editor.select(null)")
         # field edit through the panel
         await ev("__editor.select({kind:'item', id:'wardrobe-b2'})")
         check('panel lists fields', await ev("document.querySelectorAll('#selfields .fld').length") >= 6)

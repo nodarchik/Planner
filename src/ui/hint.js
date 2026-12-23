@@ -8,7 +8,7 @@ export const WALK_HINT = MOBILE
       'W A S D / arrows move · Shift runs · P photo · click the view, then move the mouse to look · Esc leaves',
     );
 export const EDIT_HINT = t(
-  'Click an item or wall to edit its values · drag to move (snaps to walls, items, 5 cm; Shift = free) · drag empty space to orbit · the Edit plan button leaves',
+  'Click an item or wall to edit its values · drag to move, a wall only after a click on it (snaps to walls, items, 5 cm; Shift = free) · drag empty space to orbit · the Edit plan button leaves',
 );
 export const WARDROBE_HINT = t('Esc closes the Wardrobe planner');
 export const ELEC_HINT = t('Electrical plan: Esc closes it');
