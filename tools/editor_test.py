@@ -25,6 +25,11 @@ async def main():
         async def drag():
             await pg.mouse.move(px, py); await pg.mouse.down(); await pg.mouse.move(qx, qy, steps=6); await pg.mouse.up(); await pg.wait_for_timeout(600)
         await drag(); check('first press on a wall selects it and does not move it', await ev(wx) == x0 and await ev("document.getElementById('selname').textContent.includes('w-b2-east') || !document.getElementById('selpanel').hidden"), [x0, await ev(wx)])
+        await ev("__editor.select(null)"); cam0 = await ev('__bindings.cam')
+        await pg.mouse.move(px, py); await pg.mouse.down(); await pg.mouse.move(px, py - 120, steps=6); await pg.mouse.up(); await pg.wait_for_timeout(1500)
+        cam1 = await ev('__bindings.cam'); check('a drag on a wall that was not selected orbits', sum(abs(a - b) for a, b in zip(cam0, cam1)) > 0.5 and await ev(wx) == x0, [cam0, cam1])
+        await pg.select_option('#view', 'bed1'); await pg.select_option('#view', 'top'); await pg.wait_for_timeout(2500)
+        await ev("__editor.select({kind:'wall', id:'w-b2-east'})")
         await drag(); check('a selected wall moves by dragging', await ev(wx) > x0 + 0.2, [x0, await ev(wx)])
         await ev("__editor.undo()"); check('undo puts the dragged wall back', await ev(wx) == x0)
         await ev("__editor.select(null)")

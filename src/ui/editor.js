@@ -1630,7 +1630,6 @@ stage.addEventListener(
     }
     const h = pick(ev);
     if (!h) return;
-    ev.stopPropagation();
     const selected = sel?.kind === h.kind && sel.id === h.id;
     select({ kind: h.kind, id: h.id });
     if (h.kind === 'wall') {
@@ -1638,6 +1637,7 @@ stage.addEventListener(
         ax = wallAxis(w),
         oi = openingAt(w, ax === 'x' ? h.point.x : h.point.z);
       if (oi >= 0) {
+        ev.stopPropagation();
         dragPlane.set(new V3(0, 1, 0), -h.point.y);
         ray.ray.intersectPlane(dragPlane, hitP); // an opening slides, the wall stays
         drag = {
@@ -1654,9 +1654,10 @@ stage.addEventListener(
         renderer.domElement.style.cursor = 'grabbing';
         return;
       }
-      // a measured wall moves only after an earlier click selected it
+      // a measured wall moves only after an earlier click selected it; until then the drag orbits
       if (!selected) return;
     }
+    ev.stopPropagation();
     const objs = objectsOf(sel),
       bb = new THREE.Box3();
     objs.forEach((o) => {
