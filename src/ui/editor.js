@@ -16,7 +16,16 @@ import {
 } from '../scene.js';
 import { M } from '../materials.js';
 import { DESIGNS } from '../catalog.js';
-import { PUBLISHED, plan, setPlan, wallAxis, wallRect, frameSpec, KIND } from '../plan/plan.js';
+import {
+  PUBLISHED,
+  plan,
+  setPlan,
+  wallAxis,
+  wallRect,
+  frameSpec,
+  KIND,
+  withDefaults,
+} from '../plan/plan.js';
 import { wallSpec, footprints, ROT_WALL } from '../plan/footprints.js';
 import { planGeom } from '../plan/geom.js';
 import { applyPatch, baseOf, describe, diffPlan, dropStale, isEmpty } from '../plan/patch.js';
@@ -90,7 +99,7 @@ export function loadEdits() {
   } catch (e) {}
   let dropped = 0;
   if (base) ({ patch, dropped } = dropStale(PUBLISHED, patch, base));
-  setPlan(applyPatch(PUBLISHED, patch)); // throws when the saved patch cannot be applied; main.js recovers
+  setPlan(withDefaults(applyPatch(PUBLISHED, patch))); // throws when the saved patch cannot be applied; main.js recovers
   return () => loaded(patch, dropped, base);
 }
 function loaded(patch, dropped, base) {
@@ -204,7 +213,7 @@ function persist() {
 function applyRemote(patch, ren) {
   const before = snapshot();
   try {
-    setPlan(applyPatch(PUBLISHED, patch || {}));
+    setPlan(withDefaults(applyPatch(PUBLISHED, patch || {})));
     buildAll();
     undoStack.length = redoStack.length = 0;
     if (ren && sel?.kind === 'item' && ren[sel.id]) sel = { ...sel, id: ren[sel.id] };
@@ -1137,7 +1146,7 @@ $('importFile').onchange = async (ev) => {
     const before = snapshot();
     try {
       pushUndo(before);
-      restore(JSON.stringify(next));
+      restore(JSON.stringify(withDefaults(next)));
     } catch (e) {
       undoStack.pop();
       restore(before);
@@ -1197,7 +1206,7 @@ if ($('planSlot'))
     }
     const before = snapshot();
     try {
-      const next = applyPatch(PUBLISHED, v[slot].patch);
+      const next = withDefaults(applyPatch(PUBLISHED, v[slot].patch));
       if (next.items.some((i) => i.type === 'product')) await ensureProducts();
       pushUndo(before);
       redoStack.length = 0;

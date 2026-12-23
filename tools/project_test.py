@@ -108,6 +108,36 @@ async def main():
         await pg.click('#loader a'); await ready(pg)
         check('the link opens the default apartment', await pg.title() == 'Palace 1 Apartment' and '?' not in pg.url, pg.url)
         check('no console errors on the default and unknown pages', not errs, errs[:5])
+        # a file without meta.site, sun, sunTarget and north over palace1: the stored patch must still load
+        shared = {'rev': 0, 'patch': None, 'base': None}
+        async def store_mock(route):
+            r = route.request
+            if r.method == 'PUT': shared.update(rev=shared['rev'] + 1, patch=r.post_data_json['patch'])
+            await route.fulfill(json=shared)
+        demo = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src/plan/demo.json')))
+        async def imported(pg, name):
+            got = await pg.evaluate('[__editor.plan.meta.name, typeof __editor.plan.meta.site?.lat, !!document.getElementById("holdnote")]')
+            check(name, got == ['Demo flat', 'number', False], got)
+        for device in ('first', 'clean'):
+            c = await b.new_context(viewport={'width': 1400, 'height': 850}); q = await c.new_page(); await c.route('**/api/plan**', store_mock)
+            q.on('pageerror', lambda e: errs.append('PAGE: ' + str(e)))
+            await q.goto(url); await ready(q)
+            if device == 'first':
+                q.on('dialog', lambda d: asyncio.ensure_future(d.accept()))
+                await q.click('#move'); await q.set_input_files('#importFile', files=[{'name': 'plan.json', 'mimeType': 'application/json', 'buffer': json.dumps(demo).encode()}])
+                for _ in range(60):
+                    if shared['patch']: break
+                    await q.wait_for_timeout(250)
+                check('import over palace1 is saved to the shared plan', bool(shared['patch']))
+                await q.reload(); await ready(q)
+            await imported(q, f'{device} device: the imported plan loads after a reload, no hold')
+            if device == 'first':  # the patch an earlier version stored: those meta keys unset
+                keys = ['site', 'sun', 'sunTarget', 'north']
+                shared['patch']['metaUnset'] = shared['patch'].get('metaUnset', []) + keys
+                for k in keys: shared['patch']['meta'].pop(k, None)
+                shared['rev'] += 1
+            await c.close()
+        check('no page errors after the import', not errs, errs[:5])
         await b.close()
     print(f'{len(fails)} failed'); sys.exit(1 if fails else 0)
 asyncio.run(main())

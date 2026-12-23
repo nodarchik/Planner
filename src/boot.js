@@ -91,7 +91,7 @@ async function boot() {
   if (VIEWER) {
     const shared = await read(`/api/plan?p=${id}`, id);
     if (!shared) return;
-    data = applyPatch(withDefaults(data), shared.patch || {});
+    data = withDefaults(applyPatch(withDefaults(data), shared.patch || {}));
   }
   setProject(id);
   initPlan(data);
