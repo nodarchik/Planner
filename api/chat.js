@@ -274,6 +274,33 @@ const setHeaders = (res) => {
   res.setHeader?.('referrer-policy', 'strict-origin-when-cross-origin');
 };
 
+// only what the app sends: its own blocks from the user, the model's blocks echoed back from the assistant
+const ANSWER_BLOCKS = ['text', 'thinking', 'redacted_thinking', 'tool_use', 'fallback'];
+const photo = (s) =>
+  s?.type === 'base64' &&
+  IMAGE_TYPES.includes(s.media_type) &&
+  typeof s.data === 'string' &&
+  /^[A-Za-z0-9+/]+={0,2}$/.test(s.data);
+const userBlock = (b) =>
+  (b?.type === 'text' && typeof b.text === 'string') ||
+  (b?.type === 'image' && photo(b.source)) ||
+  (b?.type === 'tool_result' && typeof b.tool_use_id === 'string' && typeof b.content === 'string');
+function badMessages(messages) {
+  for (const m of messages) {
+    if (m?.role !== 'user' && m?.role !== 'assistant')
+      return 'every message needs the role user or assistant';
+    if (typeof m.content === 'string') continue;
+    if (!Array.isArray(m.content)) return 'message content must be a text or a list of blocks';
+    const ok = m.role === 'user' ? userBlock : (b) => ANSWER_BLOCKS.includes(b?.type);
+    const b = m.content.find((b) => !ok(b));
+    if (b === undefined) continue;
+    return m.role === 'user' && b?.type === 'image'
+      ? 'photos must be base64 JPEG, PNG, GIF or WebP'
+      : 'unsupported content block in the conversation';
+  }
+  return null;
+}
+
 export const createHandler = (newClient) =>
   async function handler(req, res) {
     setHeaders(res);
@@ -296,22 +323,8 @@ export const createHandler = (newClient) =>
       return bad(res, 400, 'messages must be a non-empty conversation starting with the user');
     if (JSON.stringify(messages).length > 3_500_000)
       return bad(res, 413, 'conversation too long; start a new chat');
-    const badPhoto = (b) =>
-      b &&
-      b.type === 'image' &&
-      !(
-        b.source &&
-        b.source.type === 'base64' &&
-        IMAGE_TYPES.includes(b.source.media_type) &&
-        typeof b.source.data === 'string' &&
-        /^[A-Za-z0-9+/]+={0,2}$/.test(b.source.data)
-      );
-    if (
-      messages.some(
-        (m) => m && m.role === 'user' && Array.isArray(m.content) && m.content.some(badPhoto),
-      )
-    )
-      return bad(res, 400, 'photos must be base64 JPEG, PNG, GIF or WebP');
+    const refused = badMessages(messages);
+    if (refused) return bad(res, 400, refused);
     const chosen = CHAT_MODELS.find((m) => m.id === (req.body.model ?? DEFAULT_MODEL));
     if (!chosen)
       return bad(res, 400, 'model must be one of: ' + CHAT_MODELS.map((m) => m.id).join(', '));
