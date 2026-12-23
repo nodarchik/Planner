@@ -1,7 +1,7 @@
 // Shared plan edits: the patch is also kept on the server (api/plan.js, one rev-checked copy) so every device sees the same apartment. localStorage stays the fallback.
 import { PUBLISHED } from './plan.js';
 import { mergePatch, isEmpty } from './patch.js';
-import { storageKey } from './project.js';
+import { storageKey, withProject } from './project.js';
 import { ensureProducts } from './products.js';
 import { collapsible, showToast, toggleBadge } from '../ui/toast.js';
 
@@ -12,7 +12,7 @@ const PKEY = storageKey('plan-patch-v1'),
   SYNCKEY = storageKey('plan-synced'),
   GOOD = PKEY + '-good', // the last non-empty patch that built here; never removed
   UNBUILT = storageKey('plan-unbuilt'), // PKEY holds a server copy that has not been built yet
-  URL = '/api/plan',
+  URL = withProject('/api/plan'),
   DEBOUNCE = 2000,
   OFF = !!import.meta.env.VITE_NO_ASSETS; // PKEY: same key as ui/editor.js
 const hash = (s) => {

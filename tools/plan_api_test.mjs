@@ -307,4 +307,57 @@ check(
   );
   delete process.env.BLOB_READ_WRITE_TOKEN;
 }
+// per apartment: ?p=<id> picks the blob paths, palace1 and no id keep the old ones, bad ids 400
+{
+  process.env.BLOB_READ_WRITE_TOKEN = 'test';
+  const seen = [],
+    bl = {
+      ...stub,
+      async get(p) {
+        seen.push(p);
+        return null;
+      },
+    },
+    paths = async (cfg, query) => {
+      const out = {};
+      seen.length = 0;
+      await createHandler(bl, cfg)(
+        { method: 'GET', query, headers: {} },
+        {
+          setHeader() {},
+          status(c) {
+            out.code = c;
+            return this;
+          },
+          json(j) {
+            out.json = j;
+            return this;
+          },
+        },
+      );
+      return { ...out, path: seen.join() };
+    };
+  for (const [cfg, query, want] of [
+    [undefined, {}, 'plan/palace1.json'],
+    [undefined, { p: 'palace1' }, 'plan/palace1.json'],
+    [undefined, { p: 'demo' }, 'plan/demo.json'],
+    [HISTORY, { p: 'palace1' }, 'chat/palace1.json'],
+    [HISTORY, { p: 'palace1', index: '1' }, 'chat/index.json'],
+    [HISTORY, { p: 'demo' }, 'chat/demo/main.json'],
+    [HISTORY, { p: 'demo', id: 'abcdefgh1' }, 'chat/demo/abcdefgh1.json'],
+    [HISTORY, { p: 'demo', index: '1' }, 'chat/demo/index.json'],
+  ]) {
+    const x = await paths(cfg, query);
+    check(`apartment ${JSON.stringify(query)} reads ${want}`, x.code === 200 && x.path === want);
+  }
+  for (const p of ['', '../x', 'Demo', '-a', 'a/b', 'a'.repeat(41), ['demo', 'x']]) {
+    const x = await paths(undefined, { p }),
+      y = await paths(HISTORY, { p });
+    check(
+      'invalid apartment id ' + JSON.stringify(p).slice(0, 24) + ' gives 400 and reads nothing',
+      x.code === 400 && y.code === 400 && !x.path && !y.path,
+    );
+  }
+  delete process.env.BLOB_READ_WRITE_TOKEN;
+}
 process.exitCode = fails ? 1 : 0;

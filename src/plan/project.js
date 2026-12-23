@@ -8,3 +8,6 @@ export const setProject = (id) => {
 // browser storage keys of one apartment; palace1 keeps the names it has always had
 export const storageKey = (name, id = PROJECT) =>
   id === DEFAULT_ID ? `palace1-${name}` : `planner:${id}:${name}`;
+// an api URL for the open apartment; palace1 sends no id, as before
+export const withProject = (url) =>
+  PROJECT === DEFAULT_ID ? url : `${url}${url.includes('?') ? '&' : '?'}p=${PROJECT}`;

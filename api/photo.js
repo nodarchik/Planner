@@ -1,10 +1,12 @@
-// Vercel function: photos of pinned notes. Private Blob "photos/<pin id>/<16 hex>.jpg": PUT ?id=<pin id> (JPEG body) returns {key}, GET / DELETE ?key=. Same store and password rules as api/history.js: with CHAT_PASSWORD set every method needs x-chat-password; in production without it the photos are off.
+// Vercel function: photos of pinned notes. Private Blob "photos/<pin id>/<16 hex>.jpg" (another apartment, ?p=<id>: "photos/<id>/<pin id>/..."): PUT ?id=<pin id> (JPEG body) returns {key}, GET / DELETE ?key=. Same store and password rules as api/history.js: with CHAT_PASSWORD set every method needs x-chat-password; in production without it the photos are off.
 import * as blob from '@vercel/blob';
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import { projectOf, query } from './plan.js';
+import { DEFAULT_ID } from '../src/plan/project.js';
 
 const MAX = 1.5 * 1024 * 1024,
   ID = /^pin-[a-z0-9-]{1,40}$/,
-  KEY = /^photos\/pin-[a-z0-9-]{1,40}\/[a-f0-9]{16}\.jpg$/,
+  KEY = /^pin-[a-z0-9-]{1,40}\/[a-f0-9]{16}\.jpg$/,
   NOT_CONFIGURED = 'storage not configured';
 const bad = (res, code, error) => res.status(code).json({ error });
 const sha = (v) =>
@@ -12,9 +14,6 @@ const sha = (v) =>
       .update(String(v ?? ''))
       .digest(),
   pwOk = (h) => timingSafeEqual(sha(h), sha(process.env.CHAT_PASSWORD));
-const query = (req) =>
-  req.query ||
-  (req.url ? Object.fromEntries(new URL(req.url, 'http://localhost').searchParams) : {});
 // the raw body, stopped at MAX + 1 bytes (no body parser: the type is image/jpeg)
 async function readBody(req) {
   if (typeof req[Symbol.asyncIterator] !== 'function') {
@@ -57,7 +56,10 @@ export function createHandler(b) {
     try {
       if (process.env.CHAT_PASSWORD && !pwOk(req.headers['x-chat-password']))
         return bad(res, 401, 'password required');
-      const q = query(req);
+      const q = query(req),
+        p = projectOf(req);
+      if (!p) return bad(res, 400, 'invalid apartment id');
+      const dir = p === DEFAULT_ID ? 'photos/' : `photos/${p}/`;
       if (req.method === 'PUT') {
         if (typeof q.id !== 'string' || !ID.test(q.id)) return bad(res, 400, 'invalid pin id');
         if (Number(req.headers['content-length']) > MAX) return bad(res, 413, 'photo too large');
@@ -65,7 +67,7 @@ export function createHandler(b) {
         if (!body) return bad(res, 413, 'photo too large');
         if (body.length < 3 || body[0] !== 0xff || body[1] !== 0xd8 || body[2] !== 0xff)
           return bad(res, 415, 'JPEG only');
-        const key = `photos/${q.id}/${randomBytes(8).toString('hex')}.jpg`;
+        const key = `${dir}${q.id}/${randomBytes(8).toString('hex')}.jpg`;
         await b.put(key, body, {
           access: 'private',
           contentType: 'image/jpeg',
@@ -74,7 +76,8 @@ export function createHandler(b) {
         });
         return res.status(200).json({ key });
       }
-      if (typeof q.key !== 'string' || !KEY.test(q.key)) return bad(res, 400, 'invalid key');
+      if (typeof q.key !== 'string' || !q.key.startsWith(dir) || !KEY.test(q.key.slice(dir.length)))
+        return bad(res, 400, 'invalid key');
       if (req.method === 'DELETE') {
         await b.del(q.key);
         return res.status(200).json({ ok: true });

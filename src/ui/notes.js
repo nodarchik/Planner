@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { camera, renderer, state, world } from '../scene.js';
 import { M } from '../materials.js';
 import { plan } from '../plan/plan.js';
+import { withProject } from '../plan/project.js';
 import { active } from '../plan/sync.js';
 import { MAX_PHOTOS, MAX_TEXT, nextPinId, notesRows, photosOf } from '../plan/notes.js';
 import { edit, redo, undo } from './editor.js';
@@ -57,7 +58,7 @@ const photoUrl = (key) => {
   if (!urls.has(key))
     urls.set(
       key,
-      api('/api/photo?key=' + encodeURIComponent(key))
+      api(withProject('/api/photo?key=' + encodeURIComponent(key)))
         .then((r) => {
           if (!r.ok) throw new Error('HTTP ' + r.status);
           return r.blob();
@@ -74,7 +75,7 @@ async function upload(file, id) {
   const s = await shrink(file, { qualities: [0.8, 0.7, 0.6, 0.5, 0.4], cap: CAP }),
     bin = atob(s.data),
     bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
-  const r = await api('/api/photo?id=' + encodeURIComponent(id), {
+  const r = await api(withProject('/api/photo?id=' + encodeURIComponent(id)), {
       method: 'PUT',
       headers: { 'content-type': 'image/jpeg' },
       body: bytes,

@@ -31,6 +31,7 @@ const stub = {
   },
 };
 const handler = createHandler(stub);
+const k2Of = (all) => all.find((p) => /^photos\/pin-/.test(p) && store.has(p));
 const jpeg = (n = 1000) =>
   Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(n, 7)]);
 const call = async (method, query = {}, body = null, headers = {}) => {
@@ -239,4 +240,24 @@ check(
   'no token or store id gives 503',
   r.code === 503 && r.json.error === 'storage not configured',
 );
+delete process.env.CHAT_PASSWORD;
+delete process.env.VERCEL_ENV;
+process.env.BLOB_READ_WRITE_TOKEN = 'test';
+// per apartment: its own folder, and no reading another apartment's photos
+r = await call('PUT', { id: 'pin-3', p: 'demo' }, jpeg());
+const dk = r.json.key;
+check(
+  'PUT for another apartment uses its folder',
+  /^photos\/demo\/pin-3\/[a-f0-9]{16}\.jpg$/.test(dk),
+);
+r = await call('GET', { key: dk, p: 'demo' });
+check('GET with the same apartment returns it', r.code === 200);
+r = await call('GET', { key: dk });
+check('palace1 cannot read it', r.code === 400);
+r = await call('GET', { key: k2Of(puts), p: 'demo' });
+check('another apartment cannot read a palace1 photo', r.code === 400);
+r = await call('PUT', { id: 'pin-3', p: '../x' }, jpeg());
+check('invalid apartment id gives 400', r.code === 400);
+r = await call('DELETE', { key: dk, p: 'demo' });
+check('DELETE for that apartment removes it', r.code === 200 && !store.has(dk));
 process.exitCode = fails ? 1 : 0;

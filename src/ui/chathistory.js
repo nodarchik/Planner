@@ -1,6 +1,6 @@
 // Assistant chats: kept in localStorage and, where the server has storage, in api/history.js (one rev-checked copy per chat plus a chat list, shared by all devices).
 import { collapsible, showToast, toggleBadge } from './toast.js';
-import { storageKey } from '../plan/project.js';
+import { storageKey, withProject } from '../plan/project.js';
 const KEY = storageKey('chat-history-v1'),
   REVKEY = storageKey('chat-rev'),
   PWKEY = 'palace1-chat-password',
@@ -49,7 +49,8 @@ const keysOf = (id) =>
     : id === IDX
       ? { data: IDXKEY, rev: IDXKEY + '-rev', unsent: IDXKEY + '-unsent' }
       : { data: `${KEY}-${id}`, rev: `${REVKEY}-${id}`, unsent: `${UNSENT}-${id}` };
-const urlOf = (id) => (id === MAIN ? URL : id === IDX ? URL + '?index=1' : URL + '?id=' + id);
+const urlOf = (id) =>
+  withProject(id === MAIN ? URL : id === IDX ? URL + '?index=1' : URL + '?id=' + id);
 let cur = ls.get(CURKEY);
 if (!validId(cur)) cur = MAIN;
 const st = {},

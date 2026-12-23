@@ -1,10 +1,23 @@
-// Vercel function: the shared plan edits. One private Blob "plan/palace1.json" = {rev, patch, base}; GET reads it, PUT replaces it if the client's rev is current.
+// Vercel function: the shared plan edits. One private Blob per apartment "plan/<id>.json" (?p=<id>, none = palace1) = {rev, patch, base}; GET reads it, PUT replaces it if the client's rev is current.
 // Needs a Blob store on the project (BLOB_READ_WRITE_TOKEN, or BLOB_STORE_ID + OIDC). Optional CHAT_PASSWORD: if set, PUT must send it as x-chat-password.
 import * as blob from '@vercel/blob';
 import { createHash, timingSafeEqual } from 'node:crypto';
+import { DEFAULT_ID, validId } from '../src/plan/project.js';
+
+export const query = (req) =>
+  req.query ||
+  (req.url ? Object.fromEntries(new URL(req.url, 'http://localhost').searchParams) : {});
+// the apartment of a request: palace1 without ?p=, null for an id that is not allowed
+export const projectOf = (req) => {
+  const { p } = query(req);
+  return p === undefined ? DEFAULT_ID : validId(p) ? p : null;
+};
 
 const PLAN = {
-  path: 'plan/palace1.json',
+  pathFor: (req) => {
+    const p = projectOf(req);
+    return p && `plan/${p}.json`;
+  },
   max: 256 * 1024,
   keys: ['patch', 'base'],
   what: 'plan',
@@ -24,7 +37,7 @@ const sha = (v) =>
 
 export function createHandler(b, cfg = PLAN) {
   const { max: MAX, keys } = cfg,
-    pathOf = cfg.pathFor || (() => cfg.path),
+    pathOf = cfg.pathFor,
     fields = (o) => Object.fromEntries(keys.map((k) => [k, o[k] ?? null]));
   async function read(PATH) {
     const r = await b.get(PATH, { access: 'private', useCache: false });
@@ -42,7 +55,7 @@ export function createHandler(b, cfg = PLAN) {
     if (!process.env.BLOB_READ_WRITE_TOKEN && !process.env.BLOB_STORE_ID)
       return bad(res, 503, NOT_CONFIGURED);
     const PATH = pathOf(req);
-    if (!PATH) return bad(res, 400, 'invalid chat id');
+    if (!PATH) return bad(res, 400, projectOf(req) ? 'invalid chat id' : 'invalid apartment id');
     try {
       if (
         process.env.CHAT_PASSWORD &&
