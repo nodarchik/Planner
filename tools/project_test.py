@@ -1,0 +1,72 @@
+"""Smoke test of apartments by id (?p=). Usage: python3 tools/project_test.py <url> [screenshot-dir]  (exit 1 on failure)"""
+import asyncio, sys, os, json
+from playwright.async_api import async_playwright
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from launch import launch
+
+async def main():
+    fails = []; url = sys.argv[1]; shots = sys.argv[2] if len(sys.argv) > 2 else None
+    if shots: os.makedirs(shots, exist_ok=True)
+    def check(name, ok, extra=''):
+        print(('ok   ' if ok else 'FAIL ') + name + (' — ' + str(extra) if extra != '' else ''), flush=True)
+        if not ok: fails.append(name)
+    async def ready(pg):
+        await pg.wait_for_selector('#loader[hidden]', state='attached', timeout=240000); await pg.wait_for_function('window.__assetsReady !== false', timeout=240000)
+    async with async_playwright() as p:
+        b = await launch(p); errs = []; loaded = []; api = []
+        ctx = await b.new_context(viewport={'width': 1400, 'height': 850}, accept_downloads=True); pg = await ctx.new_page(); ev = pg.evaluate
+        async def plan_mock(route):
+            api.append(route.request.url)
+            await route.fulfill(json={'rev': 0, 'patch': None, 'base': None})
+        await ctx.route('**/api/plan**', plan_mock)
+        pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' and '404' not in m.text else None); pg.on('pageerror', lambda e: errs.append('PAGE: ' + str(e)))
+        pg.on('request', lambda r: loaded.append(r.url.rsplit('/', 1)[-1]))
+        await pg.goto(url + '?p=demo'); await ready(pg)
+        check('demo: title and heading from the plan', await pg.title() == 'Demo flat' and await pg.inner_text('h1') == 'Demo flat', (await pg.title(), await pg.inner_text('h1')))
+        check('demo: only its own plan is downloaded', any(n.startswith('demo-') for n in loaded) and not any(n.startswith('palace1-') for n in loaded), [n for n in loaded if n.endswith('.js')])
+        opts = await ev("[...document.querySelectorAll('#view option')].map(o => o.textContent)")
+        check('demo: camera list from the plan', opts == ['Overview', 'Entrance', 'Bedroom', 'Bathroom'], opts)
+        check('demo: no palace1 dimensions table', await ev("document.querySelectorAll('[data-palace1]').length") == 0)
+        check('demo: plan is asked for by id', api and all(u.endswith('/api/plan?p=demo') for u in api), api)
+        if shots: await pg.wait_for_timeout(1500); await pg.screenshot(path=f'{shots}/demo_overview.png')
+        for v in ('entrance', 'bedroom', 'bathroom'):
+            await pg.select_option('#view', v); await pg.wait_for_timeout(1500)
+            if shots: await pg.screenshot(path=f'{shots}/demo_{v}.png')
+        await pg.select_option('#view', 'entrance'); await pg.click('#walk')
+        await pg.wait_for_function("document.body.classList.contains('walking')", timeout=30000)
+        pos = await ev('__walk.pos'); check('demo: Walk starts inside the flat', 0 < pos[0] < 8 and 0 < pos[1] < 5, pos)
+        await pg.keyboard.down('KeyW'); await pg.wait_for_timeout(800); await pg.keyboard.up('KeyW')
+        check('demo: Walk moves', await ev('__walk.pos') != pos)
+        if shots: await pg.screenshot(path=f'{shots}/demo_walk.png')
+        await pg.click('#walk')
+        await pg.click('#lists'); await pg.wait_for_selector('#lsui:not([hidden])', timeout=30000)
+        n = await ev("__lists.rows('furniture').length"); check('demo: Lists has furniture rows', n > 0, n)
+        async with pg.expect_download() as d: await pg.click('#lsCsv')
+        name = (await d.value).suggested_filename; check('demo: export name from the id', name == 'demo-furniture.csv', name)
+        await ev("__lists.tab('plan2d')"); await pg.wait_for_selector('#lsPlan svg', timeout=30000)
+        check('demo: 2D plan draws', await ev("document.querySelectorAll('#lsPlan svg line, #lsPlan svg path, #lsPlan svg polygon').length") > 10)
+        if shots: await pg.screenshot(path=f'{shots}/demo_plan2d.png')
+        await pg.keyboard.press('Escape'); await pg.click('#move')
+        other = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src/plan/palace1.json')))
+        msgs = []
+        async def dialog(dg): msgs.append(dg.message); await dg.accept()
+        pg.on('dialog', dialog)
+        await pg.set_input_files('#importFile', files=[{'name': 'palace1.json', 'mimeType': 'application/json', 'buffer': json.dumps(other).encode()}])
+        await pg.wait_for_timeout(1000)
+        check('import of another apartment is refused', len(msgs) == 1 and 'another apartment' in msgs[0] and await ev('__editor.plan.meta.name') == 'Demo flat', msgs)
+        await ev("document.getElementById('addBtn').click()"); await pg.wait_for_timeout(500)
+        keys = await ev('Object.keys(localStorage)')
+        check('demo: edits are stored under its own keys', 'planner:demo:plan-patch-v1' in keys and 'palace1-plan-patch-v1' not in keys, keys)
+        check('demo: no console errors', not errs, errs[:5])
+        errs.clear()
+        await pg.goto(url); await ready(pg)
+        check('default page is palace1, untouched', await pg.title() == 'Palace 1 Apartment' and await ev("document.querySelectorAll('#view option').length") == 26, await pg.title())
+        for bad in ('nope', '../x', 'constructor'):
+            await pg.goto(url + '?p=' + bad); await pg.wait_for_selector('#loader a', timeout=30000)
+            text = await pg.inner_text('#loader'); check(f'unknown id {bad}: message with a link', f'there is no apartment "{bad}"' in text.lower(), text)
+        await pg.click('#loader a'); await ready(pg)
+        check('the link opens the default apartment', await pg.title() == 'Palace 1 Apartment' and '?' not in pg.url, pg.url)
+        check('no console errors on the default and unknown pages', not errs, errs[:5])
+        await b.close()
+    print(f'{len(fails)} failed'); sys.exit(1 if fails else 0)
+asyncio.run(main())
