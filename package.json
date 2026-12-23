@@ -20,6 +20,7 @@
     "walk:test": "python3 tools/walk_test.py http://localhost:4173/",
     "electrical:test": "python3 tools/electrical_test.py http://localhost:4173/",
     "notes:test": "python3 tools/notes_test.py http://localhost:4173/",
+    "i18n:test": "python3 tools/i18n_test.py http://localhost:4173/",
     "lists:test": "python3 tools/lists_test.py http://localhost:4173/",
     "project:test": "python3 tools/project_test.py http://localhost:4173/",
     "wardrobe:test": "python3 tools/wardrobe_test.py http://localhost:4173/",

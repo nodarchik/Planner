@@ -907,13 +907,21 @@ function setChatOpen(open) {
   }
 }
 
+export const MODEL_WORDS = [msg('fast'), msg('most capable')];
 if ($('chatBtn')) {
   const off = !!import.meta.env.VITE_NO_ASSETS;
   $('chatBtn').hidden = off;
   $('chatBtn').setAttribute('aria-controls', 'chatpanel');
   $('chatBtn').setAttribute('aria-expanded', String(!panel.hidden));
   const pick = $('chatmodel');
-  CHAT_MODELS.forEach((m) => pick.add(new Option(m.label, m.id)));
+  CHAT_MODELS.forEach((m) =>
+    pick.add(
+      new Option(
+        m.label.replace(/\((fast|most capable)\)/, (_, w) => `(${t(w)})`),
+        m.id,
+      ),
+    ),
+  );
   pick.value = model;
   pick.onchange = () => {
     model = pick.value;

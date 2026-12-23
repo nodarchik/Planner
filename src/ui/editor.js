@@ -825,7 +825,10 @@ function renderPanel() {
     };
     if (catalog && f.p.join() === 'variant') {
       const s = document.createElement('select');
-      catalog.items.forEach((d, i) => s.add(new Option(`${t(d.name)} · ${t(d.info)}`, i)));
+      catalog.items.forEach((d, i) => {
+        const name = d.base ? t('{0} (3D model)', t(d.base)) : t(d.name);
+        s.add(new Option(`${name} · ${t(d.info)}`, i));
+      });
       s.value = f.v;
       s.onchange = () => apply(f.p, +s.value);
       row.appendChild(s);

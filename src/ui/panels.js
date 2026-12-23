@@ -119,7 +119,7 @@ function buildChecksTable(items, sevLabel) {
     const td2 = document.createElement('td');
     td2.appendChild(document.createTextNode(said(String(c.value ?? ''))));
     td2.appendChild(document.createElement('br'));
-    td2.appendChild(el('span', '', String(c.required ?? '')));
+    td2.appendChild(el('span', '', said(String(c.required ?? ''))));
     if (c.accepted) td2.appendChild(el('span', '', ` ${t('accepted: {0}', c.accepted)}`));
     tr.append(td1, td2);
     tr.onclick = (ev) => {

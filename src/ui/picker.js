@@ -1,7 +1,68 @@
 // Shop product picker: search + kind filter over src/plan/comforter.json; openPicker(onPick) calls onPick(productId).
 import { PRODUCTS, ensureProducts } from '../plan/products.js';
-import { t } from '../i18n.js';
+import { msg, t } from '../i18n.js';
 
+export const KIND_LABELS = [
+  msg('kind:table'),
+  msg('kind:sofa'),
+  msg('kind:cornerSofa'),
+  msg('kind:tvStand'),
+  msg('kind:coffeeTable'),
+  msg('kind:armchair'),
+  msg('kind:bed'),
+  msg('kind:mattress'),
+  msg('kind:wardrobe'),
+  msg('kind:lounger'),
+  msg('kind:barStool'),
+  msg('kind:chair'),
+  msg('kind:console'),
+  msg('kind:showcase'),
+  msg('kind:cabinet'),
+  msg('kind:chest'),
+  msg('kind:bookcase'),
+  msg('kind:outdoorChair'),
+  msg('kind:nightstand'),
+  msg('kind:shelf'),
+  msg('kind:shoeStand'),
+  msg('kind:desk'),
+  msg('kind:storageChest'),
+  msg('kind:pouf'),
+  msg('kind:kidsBed'),
+];
+// the shop's colour words; unknown ones show as the shop wrote them
+export const COLOUR_LABELS = [
+  msg('Grey'),
+  msg('Beige'),
+  msg('Walnut'),
+  msg('Anthracite'),
+  msg('Yellow'),
+  msg('Light Beige'),
+  msg('Pink'),
+  msg('Green'),
+  msg('Dark Beige'),
+  msg('Light Grey'),
+  msg('Brown'),
+  msg('Dark Grey'),
+  msg('Golden'),
+  msg('Silver'),
+  msg('Black'),
+  msg('Terracota'),
+  msg('White'),
+  msg('Travertine'),
+  msg('Red'),
+  msg('Cashmere'),
+  msg('Orange'),
+  msg('Dark Green'),
+  msg('Burgundy'),
+  msg('Blue'),
+  msg('Navy'),
+  msg('Light Green'),
+];
+const colourName = (c) =>
+  c
+    .split(', ')
+    .map((x) => t(x))
+    .join(', ');
 const PAGE = 60,
   fmt = (n) => n.toFixed(2);
 export const sizeText = (p) => `${fmt(p.w)} × ${fmt(p.d)} × ${p.h != null ? fmt(p.h) : '—'}`;
@@ -30,7 +91,7 @@ function syncData() {
     LIST.reduce((a, p) => ((a[p.kind] = (a[p.kind] || 0) + 1), a), {}),
   ).sort((a, b) => b[1] - a[1]);
   kind.replaceChildren(new Option(t('All kinds ({0})', LIST.length), ''));
-  kinds.forEach(([k, n]) => kind.add(new Option(`${k} (${n})`, k)));
+  kinds.forEach(([k, n]) => kind.add(new Option(`${t(`kind:${k}`)} (${n})`, k)));
   return true;
 }
 
@@ -56,7 +117,7 @@ function row(p) {
     el(
       'i',
       '',
-      `${sizeText(p)} m · ${p.kind}${p.color ? ' · ' + p.color : ''}${p.est ? ` · ${t('est.')}` : ''}`,
+      `${sizeText(p)} m · ${t(`kind:${p.kind}`)}${p.color ? ' · ' + colourName(p.color) : ''}${p.est ? ` · ${t('est.')}` : ''}`,
     ),
   );
   const price = el('span', 'pick-p');

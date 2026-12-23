@@ -1098,6 +1098,13 @@ export const DESIGNS = {
   },
 };
 // model designs: a procedural design of the same type stands in until the GLB has loaded
+export const MODEL_NAMES = [
+  msg('Modern coffee table'),
+  msg('Modern armchair'),
+  msg('Side table'),
+  msg('Dining chair'),
+  msg('Bar chair'),
+];
 const MODEL_DESIGNS = {
   coffee: [['modern_coffee_table_01', 6]],
   armchair: [['modern_arm_chair_01', 3]],
@@ -1110,6 +1117,7 @@ for (const [type, list] of Object.entries(MODEL_DESIGNS))
     const m = MODELS[id];
     DESIGNS[type].items.push({
       name: m.name + ' (3D model)',
+      base: m.name,
       info: `${m.size[0].toFixed(2)} × ${m.size[1].toFixed(2)} × ${m.size[2].toFixed(2)}`,
       model: id,
       build: DESIGNS[type].items[standIn].build,

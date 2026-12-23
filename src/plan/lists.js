@@ -127,6 +127,7 @@ export function furnitureRows(plan, sizes) {
 }
 
 // summed parts of every wardrobe run (closet and wardrobe items), one block per item
+export const BORDER_TYPES = [msg('divider'), msg('top')];
 export function wardrobeRows(plan) {
   const rooms = itemRooms(plan),
     rows = [];
