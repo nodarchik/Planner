@@ -138,14 +138,14 @@ export function enter() {
   photoBtn.textContent = t('Take photo (P)');
   photoBtn.title = t('Photo render from here (P)');
   setHint(WALK_HINT);
-  const t = controls.target;
+  const tgt = controls.target;
   pitch = 0;
   keys.clear();
   joy[0] = joy[1] = 0;
   state.anim = null;
   controls.enabled = false;
-  if (free(t.x, t.z)) {
-    pos = [t.x, t.z];
+  if (free(tgt.x, tgt.z)) {
+    pos = [tgt.x, tgt.z];
     face([camera.position.x, camera.position.z], pos);
     if (Math.hypot(pos[0] - camera.position.x, pos[1] - camera.position.z) < 0.3) yaw = 0;
     dirty = true;
