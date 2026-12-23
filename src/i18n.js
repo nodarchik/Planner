@@ -15,7 +15,7 @@ export const useDict = (l, d) => {
 
 // "light:Wall" = the same English word with another meaning; English drops the prefix
 export const t = (text, ...values) =>
-  String(dict[text] ?? String(text).replace(/^(light|col|note|prefix):/, '')).replace(
+  String(dict[text] ?? String(text).replace(/^(light|col|note|prefix|type|opt|add):/, '')).replace(
     /\{(\d)\}/g,
     (m, i) => values[i] ?? m,
   );

@@ -52,6 +52,7 @@ import {
 } from '../plan/sync.js';
 import { VIEWER } from '../plan/access.js';
 import { PROJECT, importQuestion, storageKey } from '../plan/project.js';
+import { itemName, msg, t } from '../i18n.js';
 
 const PKEY = storageKey('plan-patch-v1'),
   BKEY = storageKey('plan-base-v1'),
@@ -111,14 +112,24 @@ function loaded(patch, dropped, base) {
   if (dropped) {
     syncSave(isEmpty(patch) ? null : patch);
     showToast(
-      `Plan file changed: ${dropped} saved edit${dropped > 1 ? 's' : ''} on this device ${dropped > 1 ? 'were' : 'was'} dropped.`,
+      dropped > 1
+        ? t('Plan file changed: {0} saved edits on this device were dropped.', dropped)
+        : t('Plan file changed: {0} saved edit on this device was dropped.', dropped),
       { id: 'stalenote' },
     );
   } else if (!base) {
     const n = describe(PUBLISHED, plan).length;
     if (n)
       showToast(
-        `${n} saved edit${n > 1 ? 's' : ''} on this device override${n > 1 ? '' : 's'} the plan file. Edit plan → Reset to published drops ${n > 1 ? 'them' : 'it'}.`,
+        n > 1
+          ? t(
+              '{0} saved edits on this device override the plan file. Edit plan → Reset to published drops them.',
+              n,
+            )
+          : t(
+              '{0} saved edit on this device overrides the plan file. Edit plan → Reset to published drops it.',
+              n,
+            ),
         { id: 'legacynote' },
       );
   }
@@ -129,10 +140,12 @@ function discardEdits() {
     localStorage.removeItem(BKEY);
   } catch (e) {}
 }
-const LOAD_FAILED =
+const LOAD_FAILED = msg(
     'Your saved edits could not be loaded, so this is the published plan. Changes you make now are not saved.',
-  APPLY_FAILED =
-    'Changes from another device could not be applied. Syncing has stopped, and changes you make now are not saved.';
+  ),
+  APPLY_FAILED = msg(
+    'Changes from another device could not be applied. Syncing has stopped, and changes you make now are not saved.',
+  );
 // every distinct patch kept in this browser, by name; null when there is none
 function savedCopies() {
   const keys = [
@@ -163,20 +176,27 @@ export function holdEdits(text = LOAD_FAILED) {
   const save = () => download(`${PROJECT}-saved-edits.json`, savedCopies()),
     any = !!savedCopies();
   showPanel(
-    any ? `${text} Download saved edits gives you the copies kept in this browser.` : text,
+    any
+      ? `${t(text)} ${t('Download saved edits gives you the copies kept in this browser.')}`
+      : t(text),
     [
-      ['Try again', () => location.reload()],
-      ...(any ? [['Download saved edits', save]] : []),
-      ['Start over', startOver],
+      [t('Try again'), () => location.reload()],
+      ...(any ? [[t('Download saved edits'), save]] : []),
+      [t('Start over'), startOver],
     ],
-    { id: 'holdnote', cls: 'toast-error', chip: 'Not saved · Show' },
+    { id: 'holdnote', cls: 'toast-error', chip: t('Not saved · Show') },
   );
 }
 async function startOver() {
-  const where = syncActive() ? 'on all devices' : 'on this device';
   if (
     !confirm(
-      `Start over? This resets the plan ${where}. A copy of the saved edits stays in this browser.`,
+      syncActive()
+        ? t(
+            'Start over? This resets the plan on all devices. A copy of the saved edits stays in this browser.',
+          )
+        : t(
+            'Start over? This resets the plan on this device. A copy of the saved edits stays in this browser.',
+          ),
     )
   )
     return;
@@ -240,7 +260,11 @@ function applyRemote(patch, ren) {
 setApplier(applyRemote, () => holdEdits(APPLY_FAILED));
 function updateBar() {
   const n = describe(PUBLISHED, plan).length;
-  $('changeCount').textContent = n ? `${n} change${n > 1 ? 's' : ''} vs published` : 'no changes';
+  $('changeCount').textContent = !n
+    ? t('no changes')
+    : n > 1
+      ? t('{0} changes vs published', n)
+      : t('{0} change vs published', n);
   $('undoBtn').disabled = !undoStack.length;
   $('redoBtn').disabled = !redoStack.length;
   if ($('chatundo')) $('chatundo').disabled = !undoStack.length;
@@ -557,6 +581,130 @@ function fields(obj, path = [], out = []) {
   }
   return out;
 }
+// readable names of the plan's keys; the keys in the file stay as they are
+const FIELD_LABELS = {
+  wall: msg('Wall'),
+  side: msg('Wall side'),
+  offset: msg('Offset along wall (m)'),
+  from: msg('Start (m)'),
+  to: msg('End (m)'),
+  name: msg('Name'),
+  label: msg('Label'),
+  room: msg('Room'),
+  anchor: msg('Placement by wall'),
+  size: msg('Size (m)'),
+  materials: msg('Materials'),
+  accent: msg('Accent material'),
+  duvet: msg('Duvet material'),
+  throw: msg('Throw material'),
+  color: msg('Colour'),
+  pos: msg('Position (m)'),
+  h: msg('Height from floor (m)'),
+  image: msg('Picture'),
+  depth: msg('Depth (m)'),
+  rect: msg('Rectangle (m)'),
+  material: msg('Material'),
+  radius: msg('Corner radius (m)'),
+  variant: msg('Design'),
+  rot: msg('Rotation (°)'),
+  pot: msg('Pot'),
+  plant: msg('Plant'),
+  scale: msg('Scale'),
+  model: msg('3D model'),
+  coversWall: msg('Hides mouldings, margin (m)'),
+  height: msg('Height (m)'),
+  solid: msg('Takes floor space'),
+  parts: msg('Part'),
+  shape: msg('Shape'),
+  lm: msg('Brightness (lm)'),
+  k: msg('Light colour (K)'),
+  doors: msg('Doors'),
+  sections: msg('Section'),
+  w: msg('Width (m)'),
+  z: msg('Underside height (m)'),
+  sym: msg('Plan symbol'),
+  glb: msg('3D body file'),
+  path: msg('File'),
+  fit: msg('Fit'),
+  lift: msg('Lift (m)'),
+  metal: msg('Metal'),
+  mirrorLights: msg('Mirror lights'),
+  underLight: msg('Light under cabinet'),
+  basins: msg('Number of basins'),
+  basin: msg('Basin'),
+  tap: msg('Tap'),
+  drawers: msg('Drawers'),
+  topT: msg('Top thickness (m)'),
+  sides: msg('Sides'),
+  east: msg('East'),
+  north: msg('North'),
+  west: msg('West'),
+  gap: msg('Gap (m)'),
+  seats: msg('Seats'),
+  top: msg('Top board'),
+  doorSplit: msg('Door split height (m)'),
+  open: msg('Open'),
+  sideOpen: msg('Open side'),
+  product: msg('Product'),
+  chaise: msg('Chaise side'),
+  width: msg('Width (m)'),
+  ctrl: msg('Controls lights'),
+  plate: msg('Show plate in 3D'),
+  kind: msg('Kind'),
+  note: msg('Note'),
+  gang: msg('Gangs'),
+  way: msg('Way'),
+  t: msg('Thickness (m)'),
+  grow: msg('Thickness direction'),
+  exterior: msg('Outer wall'),
+  openings: msg('Opening'),
+  at: msg('Position along wall (m)'),
+  leaf: msg('Door leaf'),
+  hinge: msg('Hinge side'),
+  swing: msg('Swing side'),
+  handle: msg('Handle'),
+  end: msg('End'),
+  switch: msg('Light switch'),
+  price: msg('Price (GEL)'),
+  qty: msg('Quantity'),
+  shop: msg('Shop'),
+  bought: msg('Bought'),
+  extended: msg('Extended'),
+  lookAt: msg('Faces point'),
+  face: msg('Faces'),
+  along: msg('Along wall'),
+  axis: msg('Axis'),
+  back: msg('Back line (m)'),
+  pull: msg('Handle pull'),
+  plinth: msg('Plinth (m)'),
+  inlay: msg('Inlay (m)'),
+  front: msg('Front'),
+  resize: msg('Resize factors'),
+};
+const fieldLabel = (p) =>
+  p
+    .map((k) => (typeof k === 'number' ? k + 1 : FIELD_LABELS[k] ? t(FIELD_LABELS[k]) : k))
+    .join(' · ');
+const OPTS = new Set(['N', 'S', 'E', 'W', 'start', 'end', 'fig', 'snake', 'olive', 'L', 'R']);
+export const OPT_LABELS = [
+  msg('opt:N'),
+  msg('opt:S'),
+  msg('opt:E'),
+  msg('opt:W'),
+  msg('opt:start'),
+  msg('opt:end'),
+  msg('opt:fig'),
+  msg('opt:snake'),
+  msg('opt:olive'),
+  msg('opt:L'),
+  msg('opt:R'),
+  msg('opt:opening'),
+  msg('opt:door'),
+  msg('opt:window'),
+  msg('opt:balconyDoor'),
+  msg('opt:arch'),
+];
+const typeName = (type) => t(`type:${type}`);
 const getAt = (o, p) => p.reduce((a, k) => a[k], o);
 function setAt(o, p, v) {
   const last = p[p.length - 1],
@@ -576,8 +724,10 @@ function renderPanel() {
     obj = isItem ? itemOf(sel.id) : wallOf(sel.id),
     box = $('selfields');
   if (!obj) return;
-  $('selname').textContent = isItem ? obj.label || obj.name || obj.type : 'Wall';
-  $('selpos').textContent = `${sel.id}${isItem ? ' · ' + obj.type : ''}`;
+  $('selname').textContent = isItem
+    ? itemName(plan.meta, obj.label || obj.name || '') || typeName(obj.type)
+    : t('Wall');
+  $('selpos').textContent = `${sel.id}${isItem ? ' · ' + typeName(obj.type) : ''}`;
   box.textContent = '';
   const prod = isItem && obj.type === 'product' ? PRODUCTS.get(obj.product) : null,
     list = fields(obj)
@@ -610,13 +760,13 @@ function renderPanel() {
     const row = document.createElement('div');
     row.className = 'fld';
     const nm = document.createElement('span');
-    nm.textContent = 'product';
+    nm.textContent = t('product');
     const bx = document.createElement('div'),
-      t = document.createElement('b'),
+      title = document.createElement('b'),
       ch = document.createElement('button');
-    t.textContent = prod ? prod.title : `unknown product ${obj.product}`;
+    title.textContent = prod ? prod.title : t('unknown product {0}', obj.product);
     ch.type = 'button';
-    ch.textContent = 'Change…';
+    ch.textContent = t('Change…');
     ch.id = 'prodChange';
     ch.onclick = () =>
       openPicker((id) =>
@@ -630,7 +780,7 @@ function renderPanel() {
           { item: obj.id },
         ),
       );
-    bx.append(t, ch);
+    bx.append(title, ch);
     row.append(nm, bx);
     box.appendChild(row);
   }
@@ -648,7 +798,7 @@ function renderPanel() {
       row = document.createElement(f.kind === 'nums' ? 'div' : 'label');
     row.className = 'fld';
     const name = document.createElement('span');
-    name.textContent = fname;
+    name.textContent = fieldLabel(f.p);
     row.appendChild(name);
     if (f.kind === 'nums') {
       const lid = 'fld-' + fname.replace(/[^a-zA-Z0-9_-]/g, '-');
@@ -674,7 +824,7 @@ function renderPanel() {
     };
     if (catalog && f.p.join() === 'variant') {
       const s = document.createElement('select');
-      catalog.items.forEach((d, i) => s.add(new Option(`${d.name} · ${d.info}`, i)));
+      catalog.items.forEach((d, i) => s.add(new Option(`${t(d.name)} · ${t(d.info)}`, i)));
       s.value = f.v;
       s.onchange = () => apply(f.p, +s.value);
       row.appendChild(s);
@@ -707,7 +857,7 @@ function renderPanel() {
           },
           w,
         );
-        i.setAttribute('aria-label', `${fname} ${axes[k] || k + 1}`);
+        i.setAttribute('aria-label', `${fieldLabel(f.p)} ${axes[k] || k + 1}`);
       });
     } else if (f.kind === 'bool') {
       const i = document.createElement('input');
@@ -719,7 +869,7 @@ function renderPanel() {
     } else if (f.kind === 'wall' || f.kind === 'enum') {
       const s = document.createElement('select');
       (f.kind === 'wall' ? [...plan.walls, ...plan.blocks].map((w) => w.id) : f.opts).forEach((o) =>
-        s.add(new Option(o, o)),
+        s.add(new Option(f.kind === 'enum' && OPTS.has(o) ? t(`opt:${o}`) : o, o)),
       );
       s.value = f.v;
       s.onchange = () => apply(f.p, s.value);
@@ -742,24 +892,24 @@ function renderPanel() {
           { item: obj.id },
         );
       });
-      i.placeholder = '#rrggbb (catalog colour)';
+      i.placeholder = t('#rrggbb (catalog colour)');
     } else if (f.kind === 'text')
       mk('text', f.v, (i) =>
         isItem && f.p[0] === 'shop' && !i.value ? clearKey('shop') : apply(f.p, i.value),
       );
     else {
-      const t = document.createElement('textarea');
-      t.rows = 2;
-      t.value = JSON.stringify(f.v);
-      t.onkeydown = stopNonEsc;
-      t.onchange = () => {
+      const area = document.createElement('textarea');
+      area.rows = 2;
+      area.value = JSON.stringify(f.v);
+      area.onkeydown = stopNonEsc;
+      area.onchange = () => {
         try {
-          apply(f.p, JSON.parse(t.value));
+          apply(f.p, JSON.parse(area.value));
         } catch (e) {
-          t.value = JSON.stringify(f.v);
+          area.value = JSON.stringify(f.v);
         }
       };
-      row.appendChild(t);
+      row.appendChild(area);
     }
     box.appendChild(row);
   }
@@ -794,7 +944,7 @@ function renderWallControls(w) {
     const grp = document.createElement('div');
     grp.className = 'part';
     const h = document.createElement('h3');
-    h.textContent = `${op.id || `${op.type || 'opening'} #${idx + 1}`}${typeof op.at === 'number' ? ` · ${op.at.toFixed(2)} m` : ''}`;
+    h.textContent = `${op.id || `${t(`opt:${op.type || 'opening'}`)} #${idx + 1}`}${typeof op.at === 'number' ? ` · ${op.at.toFixed(2)} m` : ''}`;
     const chips = document.createElement('div');
     chips.className = 'chips';
     const addBtn = (label, fn) => {
@@ -805,18 +955,18 @@ function renderWallControls(w) {
       chips.appendChild(b);
     };
     if (leaf.hinge)
-      addBtn(`Flip hinge (${leaf.hinge})`, () => {
+      addBtn(t('Flip hinge ({0})', t(`opt:${leaf.hinge}`)), () => {
         leaf.hinge = leaf.hinge === 'start' ? 'end' : 'start';
       });
     if (leaf.swing)
-      addBtn(`Flip swing (${leaf.swing})`, () => {
+      addBtn(t('Flip swing ({0})', t(`opt:${leaf.swing}`)), () => {
         leaf.swing = flipSwing[leaf.swing] || leaf.swing;
       });
     if (typeof op.at === 'number') {
-      addBtn('−5 cm', () => {
+      addBtn(t('−5 cm'), () => {
         op.at = r2(Math.max(0.05, op.at - 0.05));
       });
-      addBtn('+5 cm', () => {
+      addBtn(t('+5 cm'), () => {
         op.at = r2(op.at + 0.05);
       });
     }
@@ -1042,6 +1192,16 @@ function remove() {
     { item: id },
   );
 }
+export const ADD_LABELS = [
+  msg('add:nightstand'),
+  msg('add:planter · fig'),
+  msg('add:planter · snake'),
+  msg('add:planter · olive'),
+  msg('add:rug'),
+  msg('add:vanity stool'),
+  msg('add:table decor + pendants'),
+  msg('add:bed'),
+];
 const ADD = {
   nightstand: { type: 'nightstand' },
   'planter · fig': { type: 'planter', plant: 'fig', scale: 1 },
@@ -1060,9 +1220,9 @@ const ADD = {
 };
 {
   const s = $('addType');
-  Object.entries(DESIGNS).forEach(([k, d]) => s.add(new Option(d.label, 'catalog:' + k)));
-  Object.keys(ADD).forEach((k) => s.add(new Option(k, k)));
-  s.add(new Option('Shop product…', 'shop'));
+  Object.entries(DESIGNS).forEach(([k, d]) => s.add(new Option(t(d.label), 'catalog:' + k)));
+  Object.keys(ADD).forEach((k) => s.add(new Option(t(`add:${k}`), k)));
+  s.add(new Option(t('Shop product…'), 'shop'));
 }
 function addProduct(product) {
   const it = {
@@ -1107,7 +1267,7 @@ async function copyChanges() {
   out.hidden = false;
   out.value = text;
   if (!ok) out.select();
-  const base = ok ? 'copied' : 'select and copy';
+  const base = ok ? t('copied') : t('select and copy');
   $('changeCount').textContent = copyTick++ % 2 ? base + '\u00A0' : base;
 }
 $('rotL').onclick = (ev) => rotate(ev.shiftKey ? -15 : -90);
@@ -1125,7 +1285,10 @@ $('redoBtn').onclick = redo;
 $('resetPlan').onclick = () => {
   if (isHeld()) return startOver();
   if (isEmpty(diffPlan(PUBLISHED, plan))) return;
-  if (syncActive() && !confirm('Reset to the published plan? This resets the plan on all devices.'))
+  if (
+    syncActive() &&
+    !confirm(t('Reset to the published plan? This resets the plan on all devices.'))
+  )
     return;
   resetPlan();
 };
@@ -1136,7 +1299,7 @@ $('importFile').onchange = async (ev) => {
   if (!f) return;
   try {
     const next = JSON.parse(await f.text());
-    if (!next.items || !next.walls || !next.rooms) throw new Error('not a plan file');
+    if (!next.items || !next.walls || !next.rooms) throw new Error(t('not a plan file'));
     const question = importQuestion(next, [plan, PUBLISHED]);
     if (question && !confirm(question)) {
       ev.target.value = '';
@@ -1153,7 +1316,7 @@ $('importFile').onchange = async (ev) => {
       throw e;
     }
   } catch (e) {
-    alert('Import failed: ' + e.message);
+    alert(t('Import failed: {0}', e.message));
   }
   ev.target.value = '';
 };
@@ -1177,7 +1340,10 @@ function refreshSlotOptions() {
   if (!s) return;
   const v = loadVariants();
   for (const o of s.options)
-    if (o.value) o.textContent = `Variant ${o.value.toUpperCase()}${v[o.value] ? ' (saved)' : ''}`;
+    if (o.value)
+      o.textContent = v[o.value]
+        ? t('Variant {0} (saved)', o.value.toUpperCase())
+        : t('Variant {0}', o.value.toUpperCase());
 }
 function storeSlot(slot) {
   if (VIEWER) return;
@@ -1185,7 +1351,7 @@ function storeSlot(slot) {
   v[slot] = { patch: diffPlan(PUBLISHED, plan), savedAt: Date.now() };
   saveVariants(v);
   refreshSlotOptions();
-  $('changeCount').textContent = `saved Variant ${slot.toUpperCase()}`;
+  $('changeCount').textContent = t('saved Variant {0}', slot.toUpperCase());
 }
 refreshSlotOptions();
 if ($('saveSlot'))
@@ -1212,10 +1378,10 @@ if ($('planSlot'))
       redoStack.length = 0;
       sel = null;
       restore(JSON.stringify(next));
-      $('changeCount').textContent = `loaded Variant ${slot.toUpperCase()}`;
+      $('changeCount').textContent = t('loaded Variant {0}', slot.toUpperCase());
     } catch (e) {
       if (undoStack[undoStack.length - 1] === before) undoStack.pop();
-      alert('Could not load variant: ' + e.message);
+      alert(t('Could not load variant: {0}', e.message));
     }
   };
 
@@ -1322,7 +1488,7 @@ function setMeasure(on) {
   if (!measureMode) {
     measureGroup.visible = false;
     updateBar();
-  } else $('changeCount').textContent = 'Measure: click 1st point…';
+  } else $('changeCount').textContent = t('Measure: click 1st point…');
   renderer.domElement.style.cursor = measureMode ? 'crosshair' : '';
   state.dirty = true;
 }
@@ -1402,7 +1568,7 @@ stage.addEventListener(
         m1.visible = false;
         measureLine.visible = false;
         measureGroup.visible = true;
-        $('changeCount').textContent = 'Measure: click 2nd point…';
+        $('changeCount').textContent = t('Measure: click 2nd point…');
       } else {
         m1.position.copy(pt);
         m1.visible = true;
@@ -1419,8 +1585,12 @@ stage.addEventListener(
           dz = Math.abs(pt.z - measureStart.z),
           dist = pt.distanceTo(measureStart);
         measureStart = null;
-        $('changeCount').textContent =
-          `Measured: ${dist.toFixed(2)} m (Δx ${dx.toFixed(2)} · Δz ${dz.toFixed(2)} m)`;
+        $('changeCount').textContent = t(
+          'Measured: {0} m (Δx {1} · Δz {2} m)',
+          dist.toFixed(2),
+          dx.toFixed(2),
+          dz.toFixed(2),
+        );
       }
       state.dirty = true;
       return;
@@ -1555,7 +1725,7 @@ renderer.domElement.addEventListener('pointermove', (ev) => {
         }, 120);
       }
       $('selpos').textContent =
-        `${o.wall} · ${q.id || 'opening'} ${drag.d >= 0 ? '+' : ''}${drag.d.toFixed(2)} m`;
+        `${o.wall} · ${q.id || t('opt:opening')} ${drag.d >= 0 ? '+' : ''}${drag.d.toFixed(2)} m`;
       return;
     }
     let dx = hitP.x - drag.start.x,
@@ -1620,11 +1790,12 @@ renderer.domElement.addEventListener('pointermove', (ev) => {
     }
     markShadows();
     const extra = hit
-      ? ` · overlaps ${hit}`
+      ? ` · ${t('overlaps {0}', hit)}`
       : clearMin < 2.5
-        ? ` · clear ${clearMin.toFixed(2)} m`
+        ? ` · ${t('clear {0} m', clearMin.toFixed(2))}`
         : '';
-    $('selpos').textContent = `${sel.id} · moved ${dx.toFixed(2)}, ${dy.toFixed(2)} m${extra}`;
+    $('selpos').textContent =
+      `${sel.id} · ${t('moved {0}, {1} m', dx.toFixed(2), dy.toFixed(2))}${extra}`;
     return;
   }
   if (state.moveMode && ev.pointerType === 'mouse' && !ev.buttons)
