@@ -29,3 +29,19 @@ if (typeof addEventListener === 'function' && !import.meta.env?.VITE_NO_ASSETS)
   addEventListener('hashchange', () => {
     if (new URLSearchParams(location.hash.slice(1)).get('s') !== share) location.reload();
   });
+// a browser can print the address in the page footer: the token leaves the address while printing
+if (VIEWER && typeof addEventListener === 'function') {
+  let hidden = '';
+  const address = (hash) =>
+    history.replaceState(history.state, '', location.pathname + location.search + hash);
+  addEventListener('beforeprint', () => {
+    if (!location.hash) return;
+    hidden = location.hash;
+    address('');
+  });
+  addEventListener('afterprint', () => {
+    if (!hidden) return;
+    address(hidden);
+    hidden = '';
+  });
+}
