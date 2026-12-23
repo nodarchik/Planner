@@ -12,6 +12,7 @@ const check = (name, ok, extra = '') => {
 // chathistory.js reads import.meta.env and the toast module; load a patched copy
 const src = readFileSync(new URL('../src/ui/chathistory.js', import.meta.url), 'utf8')
   .replace(/^import .*toast.*$/m, 'const showToast = () => {}, toggleBadge = () => {};')
+  .replace('../plan/project.js', new URL('../src/plan/project.js', import.meta.url).href)
   .replaceAll('import.meta.env', '({})');
 const tmp = join(mkdtempSync(join(tmpdir(), 'chh-')), 'chathistory.mjs');
 writeFileSync(tmp, src);
