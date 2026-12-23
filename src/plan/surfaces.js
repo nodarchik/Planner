@@ -1,6 +1,7 @@
 // Floor, wall and ceiling areas per room and finish, openings subtracted, tile counts. Pure data, also used in Node.
 import { area, bbox } from './geom.js';
 import { roomRuns, cut } from './runs.js';
+import { msg, roomName, t } from '../i18n.js';
 
 export const DEFAULT_WASTE = 10;
 export const WALL = 'wall',
@@ -8,11 +9,26 @@ export const WALL = 'wall',
   NO_FLOOR = 'uncovered';
 // tile size in m (w, h) of the tile materials; boxes are not computed (pack size unknown)
 export const TILE = { marfil: [0.6, 1.2], oregonCream: [0.6, 1.2], oregonGroove: [0.6, 1.2] };
-const NAMES = { [WALL]: 'Wall paint', [CEILING]: 'Ceiling paint', [NO_FLOOR]: 'No floor rect' };
+const NAMES = {
+  [WALL]: msg('Wall paint'),
+  [CEILING]: msg('Ceiling paint'),
+  [NO_FLOOR]: msg('No floor rect'),
+  skirting: msg('col:skirting'),
+};
+export const PART_NAMES = {
+  Floor: msg('Floor'),
+  Walls: msg('Walls'),
+  Ceiling: msg('Ceiling'),
+  Skirting: msg('Skirting'),
+};
 // base or accent paint: one finish per colour ("wall:#rrggbb"), plain "wall" without a colour
 export const paint = (c) => (c ? `${WALL}:${c.toLowerCase()}` : WALL);
 export const finishName = (k) =>
-  NAMES[k] || (k.startsWith(`${WALL}:`) ? `Wall paint ${k.slice(WALL.length + 1)}` : k);
+  NAMES[k]
+    ? t(NAMES[k])
+    : k.startsWith(`${WALL}:`)
+      ? t('Wall paint {0}', k.slice(WALL.length + 1))
+      : k;
 export const wasteOf = (plan) => {
   const w = plan.meta?.surfaces?.waste;
   return typeof w === 'number' && Number.isFinite(w) && w >= 0 ? w : DEFAULT_WASTE;
@@ -188,7 +204,7 @@ export function roomSurfaces(plan) {
   const H = plan.meta.ceiling,
     rows = [];
   for (const room of plan.rooms) {
-    const base = { room: room.name || room.id, id: room.id };
+    const base = { room: roomName(plan.meta, room), id: room.id };
     for (const f of floorAreas(plan, room)) rows.push({ ...base, part: 'Floor', ...f });
     if (room.outdoor) continue;
     const edges = wallEdges(plan, room),
@@ -253,24 +269,28 @@ export function finishTotals(rows, wastePct) {
 }
 
 export const SURFACE_COLUMNS = [
-  { key: 'room', title: 'Room' },
-  { key: 'part', title: 'Part' },
-  { key: 'finish', title: 'Finish' },
-  { key: 'm2', title: 'Area (m²)', m: true },
-  { key: 'm', title: 'Length (m)', m: true },
-  { key: 'tiles', title: 'Tiles' },
+  { key: 'room', title: msg('Room') },
+  { key: 'part', title: msg('Part') },
+  { key: 'finish', title: msg('Finish') },
+  { key: 'm2', title: msg('Area (m²)'), m: true },
+  { key: 'm', title: msg('Length (m)'), m: true },
+  { key: 'tiles', title: msg('Tiles') },
 ];
 // CSV rows of the tab: the room rows, then per finish net area, area with waste, tiles
 export function surfaceCsvRows(rows, wastePct) {
-  const out = rows.map((r) => ({ ...r, finish: finishName(r.finish) })),
-    t = finishTotals(rows, wastePct),
-    all = { room: 'All rooms' };
-  for (const f of t.list) {
+  const out = rows.map((r) => ({
+      ...r,
+      part: t(PART_NAMES[r.part]),
+      finish: finishName(r.finish),
+    })),
+    totals = finishTotals(rows, wastePct),
+    all = { room: t('All rooms') };
+  for (const f of totals.list) {
     const finish = finishName(f.finish);
-    out.push({ ...all, part: 'Total net', finish, m2: f.net });
-    out.push({ ...all, part: `Total with ${wastePct}% waste`, finish, m2: f.withWaste });
-    if (f.tiles != null) out.push({ ...all, part: 'Tiles', finish, tiles: f.tiles });
+    out.push({ ...all, part: t('Total net'), finish, m2: f.net });
+    out.push({ ...all, part: t('Total with {0}% waste', wastePct), finish, m2: f.withWaste });
+    if (f.tiles != null) out.push({ ...all, part: t('Tiles'), finish, tiles: f.tiles });
   }
-  out.push({ ...all, part: 'Skirting total', finish: 'skirting', m: t.skirting });
+  out.push({ ...all, part: t('Skirting total'), finish: t('col:skirting'), m: totals.skirting });
   return out;
 }

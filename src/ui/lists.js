@@ -13,6 +13,7 @@ import { ensureProducts } from '../plan/products.js';
 import { COLUMNS, electricalRows, furnitureRows, toCsv, wardrobeRows } from '../plan/lists.js';
 import { BUDGET_COLUMNS, budgetCsvRows, budgetRows, budgetTotals, money } from '../plan/budget.js';
 import {
+  PART_NAMES,
   SURFACE_COLUMNS,
   finishName,
   finishTotals,
@@ -28,30 +29,31 @@ import { download } from './download.js';
 import { showToast } from './toast.js';
 import { COLUMNS as NOTE_COLUMNS, notesRows } from '../plan/notes.js';
 import { cancelPlace, mountNotes, notesDraw, showNote } from './notes.js';
+import { msg, planName, t } from '../i18n.js';
 
 // name, label, file, rows(): add a tab by adding one line
 const TABS = [
   {
     id: 'furniture',
-    label: 'Furniture',
+    label: msg('Furniture'),
     file: `${PROJECT}-furniture.csv`,
     rows: () => furnitureRows(plan, builtSizes()),
   },
   {
     id: 'wardrobe',
-    label: 'Wardrobe parts',
+    label: msg('Wardrobe parts'),
     file: `${PROJECT}-wardrobe-parts.csv`,
     rows: () => wardrobeRows(plan),
   },
   {
     id: 'electrical',
-    label: 'Electrical',
+    label: msg('Electrical'),
     file: `${PROJECT}-electrical.csv`,
     rows: () => electricalRows(plan, fixedLamps()),
   },
   {
     id: 'budget',
-    label: 'Budget',
+    label: msg('Budget'),
     file: `${PROJECT}-budget.csv`,
     rows: () => budgetRows(plan, PRODUCTS),
     cols: BUDGET_COLUMNS,
@@ -59,7 +61,7 @@ const TABS = [
   },
   {
     id: 'surfaces',
-    label: 'Surfaces',
+    label: msg('Surfaces'),
     file: `${PROJECT}-surfaces.csv`,
     rows: () => roomSurfaces(plan),
     cols: SURFACE_COLUMNS,
@@ -67,15 +69,15 @@ const TABS = [
   },
   {
     id: 'notes',
-    label: 'Notes',
+    label: msg('Notes'),
     file: `${PROJECT}-notes.csv`,
     rows: () => notesRows(plan),
     cols: NOTE_COLUMNS,
   },
-  { id: 'plan2d', label: '2D plan', file: `${PROJECT}-plan.svg`, view: true },
+  { id: 'plan2d', label: msg('2D plan'), file: `${PROJECT}-plan.svg`, view: true },
 ];
 const $ = (id) => document.getElementById(id),
-  tabOf = (id) => TABS.find((t) => t.id === id) || TABS[0],
+  tabOf = (id) => TABS.find((x) => x.id === id) || TABS[0],
   cell = (c, v) => (v == null ? '' : c.m && typeof v === 'number' ? v.toFixed(2) : String(v));
 const esc = (s) =>
   String(s).replace(
@@ -94,8 +96,8 @@ function mount() {
   root = document.createElement('aside');
   root.id = 'lsui';
   root.hidden = true;
-  root.setAttribute('aria-label', 'Lists');
-  root.innerHTML = `<div class="ls-head"><b>Lists</b><span class="ls-sp"></span><button type="button" id="lsPrint" hidden>Print shopping list</button><button type="button" id="lsCsv">Download CSV</button><button type="button" id="lsDxf" hidden>Download DXF</button><button type="button" id="lsClose" aria-label="Close Lists" title="Close (Esc)">✕</button><div class="seg" id="lsTabs" role="group" aria-label="List">${TABS.map((t) => `<button type="button" data-tab="${t.id}" aria-pressed="false">${t.label}</button>`).join('')}</div></div><div class="ls-scroll"><div id="lsSum" hidden></div><table id="lsTable"></table><div id="lsPlan" hidden></div><div id="lsNotes" hidden></div></div>`;
+  root.setAttribute('aria-label', t('Lists'));
+  root.innerHTML = `<div class="ls-head"><b>${t('Lists')}</b><span class="ls-sp"></span><button type="button" id="lsPrint" hidden>${t('Print shopping list')}</button><button type="button" id="lsCsv">${t('Download CSV')}</button><button type="button" id="lsDxf" hidden>${t('Download DXF')}</button><button type="button" id="lsClose" aria-label="${t('Close Lists')}" title="${t('Close (Esc)')}">✕</button><div class="seg" id="lsTabs" role="group" aria-label="${t('List')}">${TABS.map((x) => `<button type="button" data-tab="${x.id}" aria-pressed="false">${t(x.label)}</button>`).join('')}</div></div><div class="ls-scroll"><div id="lsSum" hidden></div><table id="lsTable"></table><div id="lsPlan" hidden></div><div id="lsNotes" hidden></div></div>`;
   document.body.append(root);
   $('lsTabs').onclick = (ev) => {
     const b = ev.target.closest('button');
@@ -135,9 +137,9 @@ function mount() {
 }
 const rows = (id) => tabOf(id).rows(),
   csv = (id) => {
-    const t = tabOf(id),
+    const x = tabOf(id),
       r = rows(id);
-    return toCsv(t.cols || COLUMNS[t.id], t.csvRows ? t.csvRows(r) : r);
+    return toCsv(x.cols || COLUMNS[x.id], x.csvRows ? x.csvRows(r) : r);
   };
 
 /* ---------- Budget tab ---------- */
@@ -147,20 +149,20 @@ function budgetDraw() {
   const rs = rows('budget'),
     groups = [];
   $('lsSum').innerHTML =
-    '<div class="ls-tot"><span>Total <b id="lsTotal"></b></span><span>Bought <b id="lsBought"></b></span><span>To buy <b id="lsToBuyAmt"></b></span></div><div class="ls-miss"><span id="lsMissing"></span><label><input type="checkbox" id="lsToBuy"> To buy only</label></div>';
+    `<div class="ls-tot"><span>${t('Total')} <b id="lsTotal"></b></span><span>${t('Bought')} <b id="lsBought"></b></span><span>${t('To buy')} <b id="lsToBuyAmt"></b></span></div><div class="ls-miss"><span id="lsMissing"></span><label><input type="checkbox" id="lsToBuy"> ${t('To buy only')}</label></div>`;
   $('lsToBuy').checked = toBuyOnly;
   for (const r of rs) {
     if (groups.at(-1)?.room !== r.room) groups.push({ room: r.room, rows: [] });
     groups.at(-1).rows.push(r);
   }
   $('lsTable').innerHTML =
-    `<caption class="sr-only">Budget</caption><thead><tr><th scope="col">Item</th><th scope="col">Shop</th><th scope="col">Price, GEL</th><th scope="col">Qty</th><th scope="col">Total, GEL</th><th scope="col">Bought</th></tr></thead>${groups
+    `<caption class="sr-only">${t('Budget')}</caption><thead><tr>${[msg('Item'), msg('Shop'), msg('Price, GEL'), msg('Qty'), msg('Total, GEL'), msg('Bought')].map((c) => `<th scope="col">${t(c)}</th>`).join('')}</tr></thead>${groups
       .map(
         (g) =>
           `<tbody data-room="${esc(g.room)}"><tr class="ls-room"><th colspan="4" scope="colgroup">${esc(g.room)}</th><td class="num" data-sub></td><td></td></tr>${g.rows
             .map(
               (r) =>
-                `<tr data-id="${esc(r.id)}"><td>${esc(r.label)}</td><td class="ls-shop">${esc(r.shop)}</td><td><input type="number" min="0" step="any" inputmode="decimal" data-f="price" aria-label="Price of ${esc(r.label)}" placeholder="${r.source === 'shop' ? esc(r.unit) : ''}" value="${r.source === 'item' ? r.unit : ''}"></td><td><input type="number" min="1" step="1" data-f="qty" aria-label="Quantity of ${esc(r.label)}" value="${r.qty}"></td><td class="num" data-tot></td><td><input type="checkbox" data-f="bought" aria-label="${esc(r.label)} bought"${r.bought ? ' checked' : ''}></td></tr>`,
+                `<tr data-id="${esc(r.id)}"><td>${esc(r.label)}</td><td class="ls-shop">${esc(r.shop)}</td><td><input type="number" min="0" step="any" inputmode="decimal" data-f="price" aria-label="${esc(t('Price of {0}', r.label))}" placeholder="${r.source === 'shop' ? esc(r.unit) : ''}" value="${r.source === 'item' ? r.unit : ''}"></td><td><input type="number" min="1" step="1" data-f="qty" aria-label="${esc(t('Quantity of {0}', r.label))}" value="${r.qty}"></td><td class="num" data-tot></td><td><input type="checkbox" data-f="bought" aria-label="${esc(t('{0} bought', r.label))}"${r.bought ? ' checked' : ''}></td></tr>`,
             )
             .join('')}</tbody>`,
       )
@@ -171,20 +173,22 @@ function budgetDraw() {
 // totals, subtotals, "no price" marks and the filter, without rebuilding the rows (keeps focus while tabbing)
 function refresh() {
   const rs = rows('budget'),
-    t = budgetTotals(rs),
+    sums = budgetTotals(rs),
     by = new Map(rs.map((r) => [r.id, r]));
-  $('lsTotal').textContent = gel(t.total);
-  $('lsBought').textContent = gel(t.bought);
-  $('lsToBuyAmt').textContent = gel(t.toBuy);
-  $('lsMissing').textContent = t.missing
-    ? `${t.missing} item${t.missing > 1 ? 's' : ''} without a price`
-    : 'All items have a price';
+  $('lsTotal').textContent = gel(sums.total);
+  $('lsBought').textContent = gel(sums.bought);
+  $('lsToBuyAmt').textContent = gel(sums.toBuy);
+  $('lsMissing').textContent = !sums.missing
+    ? t('All items have a price')
+    : sums.missing > 1
+      ? t('{0} items without a price', sums.missing)
+      : t('{0} item without a price', sums.missing);
   for (const tr of $('lsTable').querySelectorAll('tr[data-id]')) {
     const r = by.get(tr.dataset.id);
     if (!r) continue;
     tr.hidden = !shown(r);
     tr.classList.toggle('ls-none', r.total == null);
-    tr.querySelector('[data-tot]').textContent = r.total == null ? 'no price' : money(r.total);
+    tr.querySelector('[data-tot]').textContent = r.total == null ? t('no price') : money(r.total);
   }
   for (const g of $('lsTable').querySelectorAll('tbody[data-room]')) {
     const name = g.dataset.room,
@@ -238,16 +242,26 @@ function budgetEdit(el) {
 }
 /* ---------- Surfaces tab ---------- */
 const SURF_NOTES = [
-  'Walls behind furniture, cabinets, mirrors and the bath are counted in full. Openings (doors, windows, arches) come off at their real height; reveals are not counted.',
-  'Decor tile panels count as their own finish and come off the wall finish. Wall edges with no wall (open to the next room) are not counted.',
-  'Floor: where floor areas overlap, the one on top counts; balconies use their stored area. Ceiling = room area (trays ignored).',
-  'Free-standing column faces are not counted (about 2.4 m²). Arches are counted as rectangles.',
-  'Tiles = area with waste ÷ tile area (0.60 × 1.20 m), rounded up. Boxes are not computed: the pack size is unknown.',
+  msg(
+    'Walls behind furniture, cabinets, mirrors and the bath are counted in full. Openings (doors, windows, arches) come off at their real height; reveals are not counted.',
+  ),
+  msg(
+    'Decor tile panels count as their own finish and come off the wall finish. Wall edges with no wall (open to the next room) are not counted.',
+  ),
+  msg(
+    'Floor: where floor areas overlap, the one on top counts; balconies use their stored area. Ceiling = room area (trays ignored).',
+  ),
+  msg(
+    'Free-standing column faces are not counted (about 2.4 m²). Arches are counted as rectangles.',
+  ),
+  msg(
+    'Tiles = area with waste ÷ tile area (0.60 × 1.20 m), rounded up. Boxes are not computed: the pack size is unknown.',
+  ),
 ];
 const m2 = (v) => (typeof v === 'number' ? v.toFixed(2) : '');
 function surfacesDraw() {
   $('lsSum').innerHTML =
-    `<label class="ls-waste">Waste <input type="number" id="lsWaste" min="0" max="100" step="any" inputmode="decimal" value="${wasteOf(plan)}"> %</label><table id="lsTotals"></table>${SURF_NOTES.map((n) => `<p class="ls-note">${esc(n)}</p>`).join('')}`;
+    `<label class="ls-waste">${t('Waste')} <input type="number" id="lsWaste" min="0" max="100" step="any" inputmode="decimal" value="${wasteOf(plan)}"> %</label><table id="lsTotals"></table>${SURF_NOTES.map((n) => `<p class="ls-note">${esc(t(n))}</p>`).join('')}`;
   $('lsWaste').disabled = VIEWER;
   surfaceTotals();
   const groups = [];
@@ -256,13 +270,13 @@ function surfacesDraw() {
     groups.at(-1).rows.push(r);
   }
   $('lsTable').innerHTML =
-    `<caption class="sr-only">Surfaces per room</caption><thead><tr><th scope="col">Part</th><th scope="col">Finish</th><th scope="col">Area, m²</th><th scope="col">Length, m</th></tr></thead>${groups
+    `<caption class="sr-only">${t('Surfaces per room')}</caption><thead><tr>${[msg('Part'), msg('Finish'), msg('Area, m²'), msg('Length, m')].map((c) => `<th scope="col">${t(c)}</th>`).join('')}</tr></thead>${groups
       .map(
         (g) =>
           `<tbody><tr class="ls-room"><th colspan="4" scope="colgroup">${esc(g.room)}</th></tr>${g.rows
             .map(
               (r) =>
-                `<tr><td>${r.part}</td><td>${esc(finishName(r.finish))}</td><td class="num">${m2(r.m2)}</td><td class="num">${m2(r.m)}</td></tr>`,
+                `<tr><td>${t(PART_NAMES[r.part])}</td><td>${esc(finishName(r.finish))}</td><td class="num">${m2(r.m2)}</td><td class="num">${m2(r.m)}</td></tr>`,
             )
             .join('')}</tbody>`,
       )
@@ -270,16 +284,16 @@ function surfacesDraw() {
 }
 // totals table: rebuilt when the waste changes, the waste field itself stays
 function surfaceTotals() {
-  const t = finishTotals(rows('surfaces'), wasteOf(plan));
+  const sums = finishTotals(rows('surfaces'), wasteOf(plan));
   $('lsTotals').innerHTML =
-    `<caption>All rooms, per finish (waste ${wasteOf(plan)} %)</caption><thead><tr><th scope="col">Finish</th><th scope="col">Net, m²</th><th scope="col">Waste, m²</th><th scope="col">To order, m²</th><th scope="col">Tiles</th></tr></thead><tbody>${t.list
+    `<caption>${t('All rooms, per finish (waste {0} %)', wasteOf(plan))}</caption><thead><tr>${[msg('Finish'), msg('Net, m²'), msg('Waste, m²'), msg('To order, m²'), msg('Tiles')].map((c) => `<th scope="col">${t(c)}</th>`).join('')}</tr></thead><tbody>${sums.list
       .map(
         (f) =>
           `<tr><td>${esc(finishName(f.finish))}</td><td class="num">${m2(f.net)}</td><td class="num">${m2(f.waste)}</td><td class="num">${m2(f.withWaste)}</td><td class="num">${f.tiles ?? ''}</td></tr>`,
       )
       .join(
         '',
-      )}<tr><td>Skirting, m</td><td class="num">${m2(t.skirting)}</td><td></td><td></td><td></td></tr></tbody>`;
+      )}<tr><td>${t('Skirting, m')}</td><td class="num">${m2(sums.skirting)}</td><td></td><td></td><td></td></tr></tbody>`;
 }
 // waste % -> meta.surfaces.waste through the editor's edit(); invalid input keeps the old value
 function wasteEdit(el) {
@@ -311,7 +325,7 @@ const planDrawing = () => drawing(plan, { furniture: planFur, dims: planDims, no
   };
 function planDraw() {
   $('lsSum').innerHTML =
-    `<div class="ls-miss"><span>A3 landscape, scale 1:50, dimensions in metres</span><label><input type="checkbox" id="lsFur"${planFur ? ' checked' : ''}> Furniture</label><label><input type="checkbox" id="lsDims"${planDims ? ' checked' : ''}> Dimensions</label><label><input type="checkbox" id="lsNotesOn"${planNotes ? ' checked' : ''}> Notes</label></div>`;
+    `<div class="ls-miss"><span>${t('A3 landscape, scale 1:50, dimensions in metres')}</span><label><input type="checkbox" id="lsFur"${planFur ? ' checked' : ''}> ${t('Furniture')}</label><label><input type="checkbox" id="lsDims"${planDims ? ' checked' : ''}> ${t('Dimensions')}</label><label><input type="checkbox" id="lsNotesOn"${planNotes ? ' checked' : ''}> ${t('Notes')}</label></div>`;
   $('lsPlan').replaceChildren(toSvg(planDrawing()));
 }
 // the plan SVG at 1:50 with a title block (bottom right) and a 1 m scale bar
@@ -321,28 +335,28 @@ function planPrintHtml() {
     date = new Date().toISOString().slice(0, 10),
     holder = document.createElement('div');
   holder.append(sizeMm(toSvg(dr), dr));
-  return `<section class="lsp-plan"><div class="lsp-svg" style="width:${w}mm;height:${h}mm">${holder.innerHTML}</div><div class="lsp-title"><b>${esc(plan.meta.name)} · floor plan</b><span>Scale 1:50 · A3</span><span>${date}</span><span>Dimensions in metres</span><i class="lsp-bar" title="1 m"></i><span class="lsp-1m">0 — 1 m</span></div></section>`;
+  return `<section class="lsp-plan"><div class="lsp-svg" style="width:${w}mm;height:${h}mm">${holder.innerHTML}</div><div class="lsp-title"><b>${esc(planName(plan.meta))} · ${t('floor plan')}</b><span>${t('Scale 1:50 · A3')}</span><span>${date}</span><span>${t('Dimensions in metres')}</span><i class="lsp-bar" title="1 m"></i><span class="lsp-1m">0 — 1 m</span></div></section>`;
 }
 // A4 portrait shopping list: rooms as sections, tick box, totals (shows the current filter)
 function printHtml() {
   const rs = rows('budget').filter(shown),
-    t = budgetTotals(rs),
+    sums = budgetTotals(rs),
     rooms = [...new Set(rs.map((r) => r.room))];
-  return `<section class="lsp-page"><header><h1>Shopping list</h1><span>${esc(plan.meta.name)}</span></header>${rooms
+  return `<section class="lsp-page"><header><h1>${t('Shopping list')}</h1><span>${esc(planName(plan.meta))}</span></header>${rooms
     .map((room) => {
       const mine = rs.filter((r) => r.room === room);
-      return `<h2>${esc(room)}</h2><table><thead><tr><th class="tk"></th><th>Item</th><th>Shop</th><th class="num">Qty</th><th class="num">Price</th><th class="num">Total</th></tr></thead><tbody>${mine
+      return `<h2>${esc(room)}</h2><table><thead><tr><th class="tk"></th><th>${t('Item')}</th><th>${t('Shop')}</th><th class="num">${t('Qty')}</th><th class="num">${t('Price')}</th><th class="num">${t('Total')}</th></tr></thead><tbody>${mine
         .map(
           (r) =>
-            `<tr><td class="tk">${r.bought ? '☑' : '☐'}</td><td>${esc(r.label)}</td><td>${esc(r.shop)}</td><td class="num">${r.qty}</td><td class="num">${r.unit == null ? 'no price' : money(r.unit)}</td><td class="num">${r.total == null ? '' : money(r.total)}</td></tr>`,
+            `<tr><td class="tk">${r.bought ? '☑' : '☐'}</td><td>${esc(r.label)}</td><td>${esc(r.shop)}</td><td class="num">${r.qty}</td><td class="num">${r.unit == null ? t('no price') : money(r.unit)}</td><td class="num">${r.total == null ? '' : money(r.total)}</td></tr>`,
         )
         .join(
           '',
-        )}<tr class="sub"><td colspan="5">${esc(room)}</td><td class="num">${money(t.byRoom[room] || 0)}</td></tr></tbody></table>`;
+        )}<tr class="sub"><td colspan="5">${esc(room)}</td><td class="num">${money(sums.byRoom[room] || 0)}</td></tr></tbody></table>`;
     })
     .join(
       '',
-    )}<p class="lsp-tot"><b>${toBuyOnly ? 'To buy' : 'Total'} ${gel(t.total)}</b> · bought ${gel(t.bought)} · to buy ${gel(t.toBuy)}${t.missing ? ` · ${t.missing} without a price` : ''}</p></section>`;
+    )}<p class="lsp-tot"><b>${toBuyOnly ? t('To buy') : t('Total')} ${gel(sums.total)}</b> · ${t('bought {0}', gel(sums.bought))} · ${t('to buy {0}', gel(sums.toBuy))}${sums.missing ? ` · ${t('{0} without a price', sums.missing)}` : ''}</p></section>`;
 }
 function print() {
   const isPlan = tabOf(tab).view;
@@ -380,9 +394,9 @@ function drawNow() {
   $('lsNotes').hidden = !isNotes;
   $('lsSum').hidden = !(isBudget || isSurf || isPlan);
   $('lsPrint').hidden = !(isBudget || isPlan);
-  $('lsPrint').textContent = isPlan ? 'Print / save PDF (A3, 1:50)' : 'Print shopping list';
+  $('lsPrint').textContent = isPlan ? t('Print / save PDF (A3, 1:50)') : t('Print shopping list');
   $('lsDxf').hidden = !isPlan;
-  $('lsCsv').textContent = isPlan ? 'Download SVG' : 'Download CSV';
+  $('lsCsv').textContent = isPlan ? t('Download SVG') : t('Download CSV');
   $('lsPlan').hidden = !isPlan;
   tbl.hidden = isPlan || isNotes;
   if (isNotes) {
@@ -398,7 +412,7 @@ function drawNow() {
       b.setAttribute('aria-pressed', String(b.dataset.tab === tab));
     return;
   }
-  tbl.innerHTML = `<caption class="sr-only">${tabOf(tab).label}</caption><thead><tr>${cols.map((c) => `<th scope="col">${esc(c.title)}</th>`).join('')}</tr></thead><tbody>${rows(
+  tbl.innerHTML = `<caption class="sr-only">${t(tabOf(tab).label)}</caption><thead><tr>${cols.map((c) => `<th scope="col">${esc(t(c.title))}</th>`).join('')}</tr></thead><tbody>${rows(
     tab,
   )
     .map(
@@ -428,7 +442,7 @@ export async function open() {
     await ensureProducts();
   } catch (e) {
     console.error(e);
-    showToast('Could not load the Lists data. Check your connection and try again.', {
+    showToast(t('Could not load the Lists data. Check your connection and try again.'), {
       id: 'lazyfail',
       ms: 5000,
     });

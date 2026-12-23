@@ -30,7 +30,7 @@ const arcPath = (c, r, a0, a1) => {
     [ex, ey] = p(a1);
   return `M${n(sx)},${n(sy)}A${r},${r} 0 ${Math.abs(a1 - a0) > 180 ? 1 : 0} ${a1 > a0 ? 1 : 0} ${n(ex)},${n(ey)}`;
 };
-const FONT = 'Arial, Helvetica, sans-serif';
+const FONT = "Arial, Helvetica, 'Noto Sans Georgian', Sylfaen, sans-serif";
 
 function text(g, p) {
   const t = el(

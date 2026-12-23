@@ -1,3 +1,4 @@
+import { msg } from '../i18n.js';
 // Wardrobe interiors as data (pure, no three.js; builder: src/items/wardrobe.js): run { depth, height, sections: [{ id?, w, parts: [{ type, z, h? }] }] }, z = underside (rod height for a rail), m.
 
 export const BOARD = 0.025,
@@ -17,7 +18,16 @@ export const SHOE_PITCH = 0.22,
   DEFAULT_HEIGHT = 2.6,
   TOL = 0.005;
 export const DOOR_T = 0.021; // door front + gap of a hinged wardrobe: its interior is that much shallower than the item
-export const PART_TYPES = ['shelf', 'rail', 'drawer', 'tray', 'shoe', 'basket', 'bench', 'hooks'];
+export const PART_TYPES = [
+  msg('shelf'),
+  msg('rail'),
+  msg('drawer'),
+  msg('tray'),
+  msg('shoe'),
+  msg('basket'),
+  msg('bench'),
+  msg('hooks'),
+];
 const CLOSET_FRONT = 0.02,
   CLOSET_END = { east: 0.015, west: 0.025 }; // wall offsets of the walk-in closet runs (north back sits 0.02 off the wall)
 
