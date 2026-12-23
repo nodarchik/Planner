@@ -3530,6 +3530,12 @@ dialog.sheet.pk-dlg {
     margin: 7mm 0 1mm;
     break-after: avoid;
   }
+  #lsprint .pk-disc {
+    break-inside: avoid;
+  }
+  #lsprint table + .pk-disc {
+    margin-top: 12mm;
+  }
   #lsprint .pk-disc p {
     font-size: 13pt;
     max-width: 200mm;

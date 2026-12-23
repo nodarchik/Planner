@@ -30,7 +30,7 @@ import { showToast } from './toast.js';
 import { COLUMNS as NOTE_COLUMNS, notesRows } from '../plan/notes.js';
 import { cancelPlace, mountNotes, notesDraw, showNote } from './notes.js';
 import { DISCLAIMER_SHORT } from '../plan/disclaimer.js';
-import { msg, planName, t } from '../i18n.js';
+import { lang, msg, planName, t } from '../i18n.js';
 
 // name, label, file, rows(): add a tab by adding one line
 const TABS = [
@@ -146,11 +146,16 @@ const rows = (id) => tabOf(id).rows(),
 /* ---------- Budget tab ---------- */
 const gel = (v) => `${money(v)} GEL`,
   shown = (r) => !(toBuyOnly && r.bought);
+// what the apartment says about its own prices (meta.notes.prices), as a line above the budget
+function priceNote() {
+  const text = (lang === 'ka' && plan.meta.ka?.notes?.prices) || plan.meta.notes?.prices;
+  return text ? `<p class="ls-note">${esc(text)}</p>` : '';
+}
 function budgetDraw() {
   const rs = rows('budget'),
     groups = [];
   $('lsSum').innerHTML =
-    `<div class="ls-tot"><span>${t('Total')} <b id="lsTotal"></b></span><span>${t('Bought')} <b id="lsBought"></b></span><span>${t('To buy')} <b id="lsToBuyAmt"></b></span></div><div class="ls-miss"><span id="lsMissing"></span><label><input type="checkbox" id="lsToBuy"> ${t('To buy only')}</label></div>`;
+    `${priceNote()}<div class="ls-tot"><span>${t('Total')} <b id="lsTotal"></b></span><span>${t('Bought')} <b id="lsBought"></b></span><span>${t('To buy')} <b id="lsToBuyAmt"></b></span></div><div class="ls-miss"><span id="lsMissing"></span><label><input type="checkbox" id="lsToBuy"> ${t('To buy only')}</label></div>`;
   $('lsToBuy').checked = toBuyOnly;
   for (const r of rs) {
     if (groups.at(-1)?.room !== r.room) groups.push({ room: r.room, rows: [] });
@@ -366,7 +371,7 @@ function printHtml(all) {
   const rs = rows('budget').filter((r) => all || shown(r)),
     sums = budgetTotals(rs),
     rooms = [...new Set(rs.map((r) => r.room))];
-  return `<section class="lsp-page"><header><h1>${t('Shopping list')}</h1><span>${esc(planName(plan.meta))}</span></header>${rooms
+  return `<section class="lsp-page"><header><h1>${t('Shopping list')}</h1><span>${esc(planName(plan.meta))}</span></header>${priceNote()}${rooms
     .map((room) => {
       const mine = rs.filter((r) => r.room === room);
       return `<h2>${esc(room)}</h2><table><thead><tr><th class="tk"></th><th>${t('Item')}</th><th>${t('Shop')}</th><th class="num">${t('Qty')}</th><th class="num">${t('Price')}</th><th class="num">${t('Total')}</th></tr></thead><tbody>${mine

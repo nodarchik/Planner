@@ -43,6 +43,10 @@ async def main():
                 for s in ('electrical plan', 'Scale 1:50 · A4', '1:50 (A4 landscape)', 'Scale 1:2', 'Furniture', 'Surfaces', 'Tiles', 'These drawings are a visual guide.', 'building safety'):
                     check(f'pack has "{s}"', s in t)
                 heads = await ev("[...document.querySelectorAll('#lsprint .pk-page table')].map(t => [...t.querySelectorAll('thead th')].map(h => h.textContent))")
+                row = await ev("[...document.querySelectorAll('#lsprint .pk-page tbody tr')].map(r => [...r.cells].map(c => c.textContent)).find(c => c[1] === 'Sofa')")
+                check('furniture width is along the front, depth front to back', row and float(row[2]) > float(row[3]) and float(row[3]) < 1.1, row)
+                bed = await ev("[...document.querySelectorAll('#lsprint .pk-page tbody tr')].map(r => [...r.cells].map(c => c.textContent)).find(c => (c[1] || '').startsWith('Bed '))")
+                check('a bed against an east wall is not swapped', bed and float(bed[2]) < float(bed[3]), bed)
                 check('furniture list without ids', 'ID' not in heads[[i for i, h in enumerate(heads) if 'Qty' in h or 'Item' in h][0]] and 'demo-sofa' not in t, heads[:3])
                 empty = await ev("(() => { const t = document.querySelector('#lsprint #esched table'); return [...t.tHead.rows[0].cells].slice(1).filter((_, i) => !t.tFoot.rows[0].cells[i + 1].textContent).length })()")
                 check('schedule without empty columns', empty == 0, empty)
@@ -54,6 +58,9 @@ async def main():
             t = await ev(text)
             if lang == 'en':
                 check('budget and open notes when ticked', 'Shopping list' in t and 'Open notes' in t)
+                check('the budget says the demo prices are samples', 'Sample prices' in t)
+                heads = await ev("[...document.querySelectorAll('#lsprint .pk-page:last-child thead th')].map(h => h.textContent)")
+                check('notes and "please read" share the last page, three columns', heads == ['Number', 'Room', 'Note'], heads)
             else:
                 check('Georgian pack', 'კლიენტ' not in t and 'ეს ნახაზები ვიზუალური ორიენტირია.' in t and 'These drawings' not in t)
                 left = sorted(set(re.findall(r'[A-Za-z]{4,}', await ev("(() => { const c = document.getElementById('lsprint').cloneNode(true); c.querySelectorAll('style').forEach(e => e.remove()); return c.innerText || c.textContent; })()"))))

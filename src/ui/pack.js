@@ -33,8 +33,10 @@ async function load() {
   ]);
 }
 
-const table = (cols, rows) =>
-  `<table><thead><tr>${cols.map((c) => `<th>${esc(t(c.title))}</th>`).join('')}</tr></thead><tbody>${rows
+// a column of numbers has its heading on the right too
+const table = (cols, rows) => {
+  const num = (c) => (rows.some((r) => typeof r[c.key] === 'number') ? ' class="num"' : '');
+  return `<table><thead><tr>${cols.map((c) => `<th${num(c)}>${esc(t(c.title))}</th>`).join('')}</tr></thead><tbody>${rows
     .map(
       (r) =>
         `<tr>${cols
@@ -46,6 +48,7 @@ const table = (cols, rows) =>
           .join('')}</tr>`,
     )
     .join('')}</tbody></table>`;
+};
 const section = (title, body, size = 'a4') =>
   `<section class="pk-page pk-${size}"><h2 class="pk-title">${esc(title)}</h2>${body}</section>`;
 
@@ -95,9 +98,10 @@ function html(opts) {
     opts.notes && !VIEWER
       ? notesRows(plan, { openOnly: true }).map((r) => ({ ...r, text: noteText(r.text) }))
       : [];
-  if (notes.length) parts.push(section(t('Open notes'), table(NOTE_COLUMNS, notes)));
+  // only open notes are listed, so number, room and text are enough; the last page shares their sheet when it fits
+  const noteCols = NOTE_COLUMNS.filter((c) => ['n', 'roomName', 'text'].includes(c.key));
   parts.push(
-    `<section class="pk-page pk-a4 pk-disc"><h2 class="pk-title">${esc(t('Please read'))}</h2>${DISCLAIMER.map((s) => `<p>${esc(t(s))}</p>`).join('')}</section>`,
+    `<section class="pk-page pk-a4">${notes.length ? `<h2 class="pk-title">${esc(t('Open notes'))}</h2>${table(noteCols, notes)}` : ''}<div class="pk-disc"><h2 class="pk-title">${esc(t('Please read'))}</h2>${DISCLAIMER.map((s) => `<p>${esc(t(s))}</p>`).join('')}</div></section>`,
   );
   return parts.join('');
 }
