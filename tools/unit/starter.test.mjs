@@ -21,6 +21,27 @@ const inter = (a, b) =>
     Math.min(a[3], b[3]) - Math.max(a[1], b[1]),
   );
 
+// walls share no area; with `corners`, two crossing walls may where both of them end, at most one thickness deep
+function noOverlap(plan, corners, note = '') {
+  const rects = plan.walls.map(wallRect);
+  rects.forEach((a, i) =>
+    rects.slice(0, i).forEach((b, j) => {
+      if (inter(a, b) < 0.001) return;
+      const pair = [
+        [plan.walls[i], a],
+        [plan.walls[j], b],
+      ].map(([w, r]) => {
+        const k = w.from[1] === w.to[1] ? 0 : 1, // the axis the wall runs along
+          lo = Math.max(a[k], b[k]),
+          hi = Math.min(a[k + 2], b[k + 2]);
+        return { k, atEnd: lo <= r[k] + 0.001 || hi >= r[k + 2] - 0.001 };
+      });
+      const corner = pair[0].k !== pair[1].k && pair[0].atEnd && pair[1].atEnd;
+      assert.ok(corners && corner, `walls ${i} and ${j} overlap ${note}`);
+    }),
+  );
+}
+
 // the strict validator, no walls on each other, and every room side fully backed by a wall
 function good(input, corners = false) {
   const { plan, errors, warnings } = starter({ ...base, ...input });
@@ -34,11 +55,7 @@ function good(input, corners = false) {
   } finally {
     rmSync(dir, { recursive: true });
   }
-  const rects = plan.walls.map(wallRect);
-  if (!corners)
-    rects.forEach((a, i) =>
-      rects.slice(0, i).forEach((b, j) => assert.ok(inter(a, b) < 0.001, `walls ${i} and ${j}`)),
-    );
+  noOverlap(plan, corners);
   for (const r of plan.rooms) {
     const [[x1, y1], , [x2, y2]] = r.poly,
       backed = roomRuns(plan, r).reduce((s, q) => s + Math.abs(q.b - q.a), 0);
@@ -220,6 +237,7 @@ test('random rooms: every accepted plan passes validate and no wall has length <
     assert.deepEqual(planErrors(plan, check.errors, new Set()), [], at);
     for (const w of plan.walls)
       assert.ok(w.to[0] - w.from[0] + w.to[1] - w.from[1] > 0.001, `${w.id} ${at}`);
+    noOverlap(plan, true, at);
   }
 });
 
@@ -229,6 +247,6 @@ test('a neighbour a few centimetres off gives no notch', () => {
       rooms: [room('A', 0, 0, 4, 4), room('B', 4.1, off, 3, 3)],
       openings: [door(0, 'W')],
     };
-    good(input, true); // the two outer corners may share a few centimetres
+    good(input, true); // the two outer corners may share up to a wall thickness
   }
 });
