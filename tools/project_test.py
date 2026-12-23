@@ -138,6 +138,22 @@ async def main():
                 shared['rev'] += 1
             await c.close()
         check('no page errors after the import', not errs, errs[:5])
+        # an export from before meta.ka: the Georgian names stay, after a reload too
+        shared.update(rev=0, patch=None)
+        old = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src/plan/palace1.json')))
+        del old['meta']['ka']; old['meta']['cut'] = 1.3
+        c = await b.new_context(viewport={'width': 1400, 'height': 850}); q = await c.new_page(); await c.route('**/api/plan**', store_mock)
+        await q.goto(url); await ready(q); q.on('dialog', lambda d: asyncio.ensure_future(d.accept()))
+        names = lambda: q.evaluate('[__editor.plan.meta.cut, Object.keys(__editor.plan.meta.ka?.rooms || {}).length]')
+        await q.click('#move'); await q.set_input_files('#importFile', files=[{'name': 'plan.json', 'mimeType': 'application/json', 'buffer': json.dumps(old).encode()}])
+        for _ in range(60):
+            if shared['patch']: break
+            await q.wait_for_timeout(250)
+        got = await names(); check('old export: the Georgian names stay', got[0] == 1.3 and got[1] > 0, got)
+        check('old export: no removal is synced', 'ka' not in (shared['patch'] or {}).get('metaUnset', []), (shared['patch'] or {}).get('metaUnset'))
+        await q.reload(); await ready(q)
+        got = await names(); check('old export: the names are there after a reload', got[0] == 1.3 and got[1] > 0, got)
+        await c.close()
         await b.close()
     print(f'{len(fails)} failed'); sys.exit(1 if fails else 0)
 asyncio.run(main())

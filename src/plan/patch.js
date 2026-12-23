@@ -2,6 +2,8 @@
 import { productLabel } from './products.js';
 const LISTS = ['rooms', 'walls', 'blocks', 'items'],
   WHOLE = ['balconies', 'slabs', 'floors', 'ceilings']; // WHOLE: no ids, stored as the whole list
+// meta keys an older export lacks: missing is not a removal
+export const KEEP_META = ['ka'];
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const show = (v) =>
   typeof v === 'number' ? (Number.isInteger(v) ? String(v) : v.toFixed(2)) : JSON.stringify(v);
@@ -30,7 +32,7 @@ export function diffPlan(base, cur) {
   }
   for (const k of ['meta', 'views', ...WHOLE]) if (!same(base[k], cur[k])) patch[k] = cur[k];
   if (patch.meta) {
-    const gone = Object.keys(base.meta).filter((k) => !(k in cur.meta));
+    const gone = Object.keys(base.meta).filter((k) => !(k in cur.meta) && !KEEP_META.includes(k));
     if (gone.length) patch.metaUnset = gone;
   } // removed meta keys would be merged back from the published meta
   return patch;
@@ -50,7 +52,7 @@ export function applyPatch(base, patch) {
   for (const k of WHOLE) if (patch[k]) out[k] = structuredClone(patch[k]);
   if (patch.views) out.views = structuredClone(patch.views);
   if (patch.meta) out.meta = { ...structuredClone(base.meta), ...structuredClone(patch.meta) }; // old patches may lack newer meta keys (lights)
-  for (const k of patch.metaUnset || []) delete out.meta[k];
+  for (const k of patch.metaUnset || []) if (!KEEP_META.includes(k)) delete out.meta[k];
   return out;
 }
 // Saved edits only hold while the published value they replaced is unchanged. baseOf: per list, id → field → published value ('$removed' = the removed item); dropStale: patch without the stale parts.

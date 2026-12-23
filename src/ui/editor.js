@@ -28,7 +28,15 @@ import {
 } from '../plan/plan.js';
 import { wallSpec, footprints, ROT_WALL } from '../plan/footprints.js';
 import { planGeom } from '../plan/geom.js';
-import { applyPatch, baseOf, describe, diffPlan, dropStale, isEmpty } from '../plan/patch.js';
+import {
+  applyPatch,
+  baseOf,
+  describe,
+  diffPlan,
+  dropStale,
+  isEmpty,
+  KEEP_META,
+} from '../plan/patch.js';
 import { showPanel, showToast } from './toast.js';
 import { download } from './download.js';
 import { openPicker } from './picker.js';
@@ -1310,6 +1318,8 @@ $('importFile').onchange = async (ev) => {
       return;
     }
     if (next.items.some((i) => i.type === 'product')) await ensureProducts();
+    for (const k of KEEP_META)
+      if (PUBLISHED.meta[k] && next.meta && !(k in next.meta)) next.meta[k] = PUBLISHED.meta[k];
     const before = snapshot();
     try {
       pushUndo(before);
