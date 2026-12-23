@@ -21,7 +21,7 @@ const esc = (s) =>
     /[&<>"]/g,
     (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c],
   );
-let dlg, pageStyle, sheets, wardrobe, electrical;
+let dlg, pageStyle, sheets, wardrobe, electrical, back;
 
 // the drawing modules, loaded once; a client link never opens their modes, only prints them
 async function load() {
@@ -117,8 +117,18 @@ function html(opts) {
   return parts.join('');
 }
 
+// how to return to the mode that printing has to leave; null when in none
+function currentMode() {
+  const click = (id) => () => document.getElementById(id).click();
+  if (state.walk) return state.resumeWalk;
+  if (state.leaveElec) return click('electrical');
+  if (state.leaveWardrobe) return click('wardrobe');
+  return state.photo ? () => setPhoto(true) : null;
+}
+
 export async function prepare(opts = {}) {
   await load();
+  back = currentMode();
   state.leaveWalk?.();
   state.leaveElec?.();
   state.leaveWardrobe?.();
@@ -141,6 +151,8 @@ export function done() {
   pageStyle = null;
   const box = document.getElementById('lsprint');
   if (box) box.innerHTML = '';
+  back?.();
+  back = null;
 }
 
 const failed = (e) => {

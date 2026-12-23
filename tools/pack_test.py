@@ -1,10 +1,44 @@
 """Test of the client pack and its files. Usage: python3 tools/pack_test.py <url> [out-dir]  (exit 1 on failure); out-dir keeps the PDFs (ka, en)."""
-import asyncio, re, sys, os
+import asyncio, json, re, subprocess, sys, os
 from playwright.async_api import async_playwright
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from launch import launch
 
 TOKEN = 'T' * 43
+
+# a 16 x 10.2 m flat made with the starter: its plan is too wide for the title block to sit beside it
+MID = """import { starter } from './src/plan/starter.js';
+const room = (name, x, y, w, d) => ({ name, x, y, w, d });
+const rooms = [room('Living', 0, 0, 9, 5.5), room('Bedroom', 9.1, 0, 6.4, 5.5), room('Kitchen', 0, 5.6, 6, 4.1), room('Office', 6.1, 5.6, 9.4, 4.1)];
+const openings = [{ type: 'door', room: 0, to: 'W' }, { type: 'door', room: 1, to: 0 }, { type: 'door', room: 2, to: 0 }, { type: 'door', room: 3, to: 1 }, { type: 'window', room: 0, to: 'N' }];
+console.log(JSON.stringify(starter({ name: 'Mid flat', ceiling: 2.8, outer: 0.25, inner: 0.1, rooms, openings }).plan));"""
+
+# every block of the plan and electrical pages: inside its printable page, and drawn at the scale its label says
+LAYOUT = """() => {
+  const MM = 96 / 25.4, bad = [], scales = [];
+  for (const sec of document.querySelectorAll('#lsprint .pk-page')) {
+    if (!sec.querySelector('.lsp-svg, #elecui')) continue;
+    const a3 = sec.classList.contains('pk-a3') || !!sec.querySelector('.lsp-plan[style*="400mm"]'),
+      [W, H] = a3 ? [400, 277] : [277, 190];
+    sec.style.width = W + 'mm';
+    const s = sec.getBoundingClientRect();
+    for (const e of sec.querySelectorAll('.lsp-svg, .lsp-title, #eview, #etitle, #elegend, #esched, .pk-cap')) {
+      const r = e.getBoundingClientRect(), name = e.id || e.getAttribute('class');
+      if (r.right > s.left + W * MM + 1 || r.left < s.left - 1) bad.push(name + ' sideways');
+      // the schedule may move to the next page whole, so only its own height counts
+      if ((e.id === 'esched' ? r.height : r.bottom - s.top) > H * MM + 1) bad.push(name + ' over the page by ' + Math.round((r.bottom - s.top) / MM - H) + ' mm');
+      if (e.scrollWidth > e.clientWidth + 1 && e.clientWidth) bad.push(name + ' clipped');
+    }
+    const svg = sec.querySelector('.lsp-svg svg, #esvg');
+    if (svg) {
+      const label = sec.querySelector('.lsp-title span, #etitle, .pk-cap') || sec.parentElement.querySelector('.pk-cap'),
+        said = (sec.textContent.match(/1:(50|100)/) || [])[1],
+        real = 1000 / (svg.getBoundingClientRect().width / MM / svg.viewBox.baseVal.width);
+      scales.push([Number(said), Math.round(real)]);
+    }
+  }
+  return { bad, scales };
+}"""
 
 def pages(pdf):
     boxes = [(float(a), float(b)) for a, b in re.findall(rb'/MediaBox \[0 0 ([\d.]+) ([\d.]+)\]', pdf)]
@@ -72,7 +106,34 @@ async def main():
             check(f'{lang}: the page is clean after printing', not await ev("document.body.classList.contains('ls-printing') || document.getElementById('lsprint').innerHTML"))
             check(f'{lang}: the app still works: Electrical opens', await ev("document.getElementById('electrical').click() ?? true"))
             await pg.wait_for_function('window.__elec?.on', timeout=30000); await ev('window.__elec.close()')
+        flat = json.loads(subprocess.run(['node', '--input-type=module', '-e', MID], capture_output=True, text=True, check=True).stdout)
+        await ctx.route('**/api/project**', lambda r: r.fulfill(json={'rev': 1, 'data': flat}))
+        await pg.set_viewport_size({'width': 1520, 'height': 900})
+        for pid, name in (('palace1', 'palace1'), ('mid-flat', 'mid')):
+            for lang in ('en', 'ka'):
+                await ready(f'?p={pid}&lang={lang}')
+                await ev('window.print = () => {}')
+                await ev('window.__pack || document.getElementById("packBtn").click()'); await pg.wait_for_function('window.__pack', timeout=60000)
+                await ev('document.getElementById("pack")?.close()')
+                await ev('window.__pack.prepare()')
+                await pg.emulate_media(media='print')
+                got = await ev(LAYOUT)
+                check(f'{name} {lang}: plan and electrical blocks stay on their page', not got['bad'], got['bad'])
+                check(f'{name} {lang}: drawings have the scale their label says', got['scales'] and all(a == b for a, b in got['scales']), got['scales'])
+                await pg.emulate_media(media='null')
+                await ev('window.__pack.done()'); await ev('window.__pack.prepare()')
+                if out: await pg.pdf(prefer_css_page_size=True, print_background=True, path=f'{out}/{name}_{lang}.pdf')
+                await ev('window.__pack.done()')
+        await ctx.unroute('**/api/project**')
         await ready('?p=demo&lang=en')
+        await ev('window.print = () => {}')
+        for button, on in (('walk', "document.body.classList.contains('walking')"), ('electrical', 'window.__elec?.on'), ('wardrobe', "document.getElementById('wardrobe').getAttribute('aria-pressed') === 'true'")):
+            await ev(f"document.getElementById('{button}').click()"); await pg.wait_for_function(on, timeout=60000)
+            await ev('document.getElementById("packBtn").click()'); await pg.wait_for_selector('#pack[open]', timeout=60000)
+            await ev('document.getElementById("pk-print").click()'); await pg.wait_for_function("document.body.classList.contains('ls-printing')", timeout=60000)
+            await ev("dispatchEvent(new Event('afterprint'))"); await pg.wait_for_timeout(800)
+            check(f'{button} mode is back after printing', await ev(on))
+            await ev(f"document.getElementById('{button}').click()"); await pg.wait_for_timeout(800)
         await ev('__editor.plan.items.forEach(i => delete i.price)')
         await pg.click('#packBtn'); await pg.wait_for_selector('#pack[open]', timeout=60000)
         check('no prices: the budget cannot be ticked and the dialog says why', await ev("document.getElementById('pk-budget').disabled") and await pg.is_visible('#pk-noprice'))
