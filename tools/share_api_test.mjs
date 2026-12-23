@@ -6,6 +6,8 @@ import { createHandler as chatHandler } from '../api/chat.js';
 import { HISTORY } from '../api/history.js';
 import { PROJECTS } from '../api/project.js';
 
+process.env.VERCEL_ENV = 'development'; // local unless a case says otherwise
+
 let fails = 0;
 const check = (name, ok, extra = '') => {
   console.log((ok ? 'ok   ' : 'FAIL ') + name + (extra ? ' — ' + extra : ''));
@@ -70,7 +72,7 @@ for (const k of ['log', 'warn', 'error']) {
 
 process.env.BLOB_READ_WRITE_TOKEN = 'test';
 process.env.CHAT_PASSWORD = 'pw';
-delete process.env.VERCEL_ENV;
+process.env.VERCEL_ENV = 'development';
 const pw = { 'x-chat-password': 'pw' },
   tok = (t) => ({ 'x-share-token': t });
 
@@ -217,7 +219,7 @@ for (const method of ['GET', 'PUT']) {
   });
   check(`project: deployed without CHAT_PASSWORD, ${method} gives 503`, r.code === 503);
 }
-delete process.env.VERCEL_ENV;
+process.env.VERCEL_ENV = 'development';
 process.env.CHAT_PASSWORD = 'pw';
 
 // no password (local dev): a token is still checked, and still cannot write
@@ -274,7 +276,7 @@ for (const [env, code] of [
   }
 }
 process.env.CHAT_PASSWORD = 'pw';
-delete process.env.VERCEL_ENV;
+process.env.VERCEL_ENV = 'development';
 
 // deployed without CHAT_PASSWORD: everything is refused, token or not
 r = await call(share, 'POST', { query: { p: 'demo' }, headers: pw });
@@ -295,7 +297,7 @@ for (const env of ['production', 'preview']) {
     );
   }
 }
-delete process.env.VERCEL_ENV;
+process.env.VERCEL_ENV = 'development';
 check(
   'no token in any log line',
   !logged.some((l) => [token, token2, token3].some((t) => l.includes(t))),

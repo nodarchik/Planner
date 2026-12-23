@@ -5,8 +5,8 @@ export const sha = (v) =>
   createHash('sha256')
     .update(String(v ?? ''))
     .digest();
-// a deployed environment (production, preview); local dev is not one
-export const deployed = () => !!process.env.VERCEL_ENV && process.env.VERCEL_ENV !== 'development';
+// only an explicit VERCEL_ENV=development is local; anything else, a missing value too, is deployed
+export const deployed = () => process.env.VERCEL_ENV !== 'development';
 // deployed without a password: every function refuses with 503
 export const locked = () => deployed() && !process.env.CHAT_PASSWORD;
 export const offMessage = (what) =>

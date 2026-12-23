@@ -2,6 +2,8 @@
 import { createHandler, clientOptions } from '../api/chat.js';
 import { CHAT_MODELS, DEFAULT_MODEL } from '../src/chat-models.js';
 
+process.env.VERCEL_ENV = 'development'; // local unless a case says otherwise
+
 let fails = 0,
   sent = null;
 const check = (name, ok, extra = '') => {
@@ -260,4 +262,7 @@ check(
 process.env.VERCEL_ENV = 'development';
 r = await call({ messages: msgs });
 check('local development without CHAT_PASSWORD stays open', r.code === 200);
+delete process.env.VERCEL_ENV;
+r = await call({ messages: msgs });
+check('no VERCEL_ENV counts as deployed: chat gives 503 without a password', r.code === 503);
 process.exitCode = fails ? 1 : 0;

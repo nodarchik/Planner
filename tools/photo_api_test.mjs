@@ -2,6 +2,8 @@
 import { Readable } from 'node:stream';
 import { createHandler } from '../api/photo.js';
 
+process.env.VERCEL_ENV = 'development'; // local unless a case says otherwise
+
 class BlobStoreNotFoundError extends Error {}
 let fails = 0;
 const check = (name, ok, extra = '') => {
@@ -155,7 +157,7 @@ check(
 );
 r = await call('GET', { key });
 check('production without CHAT_PASSWORD: GET gives 503', r.code === 503);
-delete process.env.VERCEL_ENV;
+process.env.VERCEL_ENV = 'development';
 
 // attack cases
 r = await call('GET', { key: 'photos/pin-1/0123456789abcdef.jpg\n' });
@@ -225,7 +227,7 @@ process.env.VERCEL_ENV = 'preview';
   check('preview with CHAT_PASSWORD: PUT works', r.code === 200);
   delete process.env.CHAT_PASSWORD;
 }
-delete process.env.VERCEL_ENV;
+process.env.VERCEL_ENV = 'development';
 
 throwOnPut = new BlobStoreNotFoundError();
 r = await call('PUT', { id: 'pin-3' }, jpeg());
@@ -241,7 +243,7 @@ check(
   r.code === 503 && r.json.error === 'storage not configured',
 );
 delete process.env.CHAT_PASSWORD;
-delete process.env.VERCEL_ENV;
+process.env.VERCEL_ENV = 'development';
 process.env.BLOB_READ_WRITE_TOKEN = 'test';
 // per apartment: its own folder, and no reading another apartment's photos
 r = await call('PUT', { id: 'pin-3', p: 'demo' }, jpeg());

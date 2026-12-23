@@ -2,6 +2,8 @@
 import { createHandler } from '../api/plan.js';
 import { HISTORY } from '../api/history.js';
 
+process.env.VERCEL_ENV = 'development'; // local unless a case says otherwise
+
 class BlobPreconditionFailedError extends Error {}
 class BlobStoreNotFoundError extends Error {}
 let fails = 0;
@@ -339,7 +341,7 @@ check(
         );
       }
   }
-  delete process.env.VERCEL_ENV;
+  process.env.VERCEL_ENV = 'development';
   delete process.env.BLOB_READ_WRITE_TOKEN;
 }
 // per apartment: ?p=<id> picks the blob paths, palace1 and no id keep the old ones, bad ids 400
