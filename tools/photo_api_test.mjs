@@ -129,7 +129,7 @@ check('POST gives 405', r.code === 405);
 r = await call('DELETE', { key });
 check('DELETE removes that photo', r.code === 200 && dels[0] === key && !store.has(key));
 
-process.env.CHAT_PASSWORD = 'pw';
+process.env.CHAT_PASSWORD = 'test-password';
 const n0 = puts.length;
 r = await call('PUT', { id: 'pin-3' }, jpeg());
 check('PUT needs the password when set', r.code === 401 && puts.length === n0);
@@ -138,7 +138,7 @@ r = await call('GET', { key: k2 });
 check('GET needs the password when set', r.code === 401);
 r = await call('DELETE', { key: k2 });
 check('DELETE needs the password when set', r.code === 401 && store.has(k2));
-const pw = { 'x-chat-password': 'pw' };
+const pw = { 'x-chat-password': 'test-password' };
 r = await call('PUT', { id: 'pin-3' }, jpeg(), pw);
 check('PUT with the password works', r.code === 200);
 r = await call('GET', { key: r.json.key }, null, pw);
@@ -222,8 +222,8 @@ process.env.VERCEL_ENV = 'preview';
   check('preview without CHAT_PASSWORD: DELETE gives 503', r.code === 503);
   r = await call('GET', { key: puts.at(-1) });
   check('preview without CHAT_PASSWORD: GET gives 503', r.code === 503);
-  process.env.CHAT_PASSWORD = 'pw';
-  r = await call('PUT', { id: 'pin-3' }, jpeg(), { 'x-chat-password': 'pw' });
+  process.env.CHAT_PASSWORD = 'test-password';
+  r = await call('PUT', { id: 'pin-3' }, jpeg(), { 'x-chat-password': 'test-password' });
   check('preview with CHAT_PASSWORD: PUT works', r.code === 200);
   delete process.env.CHAT_PASSWORD;
 }

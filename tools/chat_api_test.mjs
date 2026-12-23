@@ -249,7 +249,7 @@ check(
   'production without CHAT_PASSWORD: history PUT gives 503',
   r.code === 503 && /CHAT_PASSWORD/.test(r.json.error),
 );
-process.env.CHAT_PASSWORD = 'pw';
+process.env.CHAT_PASSWORD = 'test-password';
 r = await call({ messages: msgs });
 check('production with CHAT_PASSWORD set still asks for the password (401)', r.code === 401);
 process.env.VERCEL_ENV = 'preview';
@@ -265,4 +265,16 @@ check('local development without CHAT_PASSWORD stays open', r.code === 200);
 delete process.env.VERCEL_ENV;
 r = await call({ messages: msgs });
 check('no VERCEL_ENV counts as deployed: chat gives 503 without a password', r.code === 503);
+for (const [value, code] of [
+  ['a'.repeat(11), 503],
+  ['a'.repeat(12), 401],
+]) {
+  process.env.VERCEL_ENV = 'production';
+  process.env.CHAT_PASSWORD = value;
+  r = await call({ messages: msgs });
+  check(
+    `deployed with ${value.length} characters gives ${code}`,
+    r.code === code && (code === 401 || /too short/.test(r.json.error)),
+  );
+}
 process.exitCode = fails ? 1 : 0;

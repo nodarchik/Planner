@@ -7,10 +7,13 @@ export const sha = (v) =>
     .digest();
 // only an explicit VERCEL_ENV=development is local; anything else, a missing value too, is deployed
 export const deployed = () => process.env.VERCEL_ENV !== 'development';
-// deployed without a password: every function refuses with 503
-export const locked = () => deployed() && !process.env.CHAT_PASSWORD;
+export const MIN_PASSWORD = 12;
+// deployed without a password, or with a short one: every function refuses with 503
+export const locked = () => deployed() && (process.env.CHAT_PASSWORD || '').length < MIN_PASSWORD;
 export const offMessage = (what) =>
-  `${what} off until CHAT_PASSWORD is set in the Vercel project; set it and redeploy.`;
+  process.env.CHAT_PASSWORD
+    ? `${what} off because CHAT_PASSWORD is too short for a deployed site: set one of at least ${MIN_PASSWORD} characters in the Vercel project and redeploy.`
+    : `${what} off until CHAT_PASSWORD is set in the Vercel project; set it and redeploy.`;
 export const sharePath = (p) => `share/${p}.json`;
 // is this the share token of that apartment (only its hash is stored)
 async function shareOk(b, token, p) {

@@ -71,9 +71,9 @@ for (const k of ['log', 'warn', 'error']) {
 }
 
 process.env.BLOB_READ_WRITE_TOKEN = 'test';
-process.env.CHAT_PASSWORD = 'pw';
+process.env.CHAT_PASSWORD = 'test-password';
 process.env.VERCEL_ENV = 'development';
-const pw = { 'x-chat-password': 'pw' },
+const pw = { 'x-chat-password': 'test-password' },
   tok = (t) => ({ 'x-share-token': t });
 
 let r = await call(share, 'POST');
@@ -220,7 +220,7 @@ for (const method of ['GET', 'PUT']) {
   check(`project: deployed without CHAT_PASSWORD, ${method} gives 503`, r.code === 503);
 }
 process.env.VERCEL_ENV = 'development';
-process.env.CHAT_PASSWORD = 'pw';
+process.env.CHAT_PASSWORD = 'test-password';
 
 // no password (local dev): a token is still checked, and still cannot write
 delete process.env.CHAT_PASSWORD;
@@ -232,7 +232,7 @@ r = await call(plan, 'PUT', {
 check('local without password: a token alone still cannot write', r.code === 401);
 r = await call(plan, 'GET', { query: { p: 'demo' }, headers: tok('bad') });
 check('local without password: a wrong token is refused', r.code === 401);
-process.env.CHAT_PASSWORD = 'pw';
+process.env.CHAT_PASSWORD = 'test-password';
 
 r = await call(share, 'POST', { query: { p: 'demo' }, headers: pw });
 const token2 = r.json.token;
@@ -256,7 +256,7 @@ for (const [env, code] of [
   ['unset', 503],
 ]) {
   if (env === 'unset') delete process.env.CHAT_PASSWORD;
-  else process.env.CHAT_PASSWORD = 'pw';
+  else process.env.CHAT_PASSWORD = 'test-password';
   for (const [name, h, method] of [
     ['plan PUT', plan, 'PUT'],
     ['history PUT', history, 'PUT'],
@@ -275,7 +275,7 @@ for (const [env, code] of [
     );
   }
 }
-process.env.CHAT_PASSWORD = 'pw';
+process.env.CHAT_PASSWORD = 'test-password';
 process.env.VERCEL_ENV = 'development';
 
 // deployed without CHAT_PASSWORD: everything is refused, token or not
