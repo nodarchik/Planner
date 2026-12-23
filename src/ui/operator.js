@@ -7,4 +7,5 @@ const lazy = (id, load, hidden) => {
   if (hidden) b.parentElement.hidden = true;
   else b.onclick = async () => (await load()).open();
 };
+lazy('packBtn', () => import('./pack.js'));
 lazy('newBtn', () => import('./newplan.js'), VIEWER);

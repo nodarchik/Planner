@@ -34,6 +34,7 @@
     "photo-api:test": "node tools/photo_api_test.mjs",
     "share-api:test": "node tools/share_api_test.mjs",
     "new:test": "python3 tools/new_test.py http://localhost:4173/",
+    "pack:test": "python3 tools/pack_test.py http://localhost:4173/",
     "share:test": "python3 tools/share_test.py http://localhost:4173/",
     "private:test": "python3 tools/private_palace1_test.py",
     "escape:test": "python3 tools/escape_test.py http://localhost:4173/",

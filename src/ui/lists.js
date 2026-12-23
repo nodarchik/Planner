@@ -29,6 +29,7 @@ import { download } from './download.js';
 import { showToast } from './toast.js';
 import { COLUMNS as NOTE_COLUMNS, notesRows } from '../plan/notes.js';
 import { cancelPlace, mountNotes, notesDraw, showNote } from './notes.js';
+import { DISCLAIMER_SHORT } from '../plan/disclaimer.js';
 import { msg, planName, t } from '../i18n.js';
 
 // name, label, file, rows(): add a tab by adding one line
@@ -264,36 +265,40 @@ function surfacesDraw() {
     `<label class="ls-waste">${t('Waste')} <input type="number" id="lsWaste" min="0" max="100" step="any" inputmode="decimal" value="${wasteOf(plan)}"> %</label><table id="lsTotals"></table>${SURF_NOTES.map((n) => `<p class="ls-note">${esc(t(n))}</p>`).join('')}`;
   $('lsWaste').disabled = VIEWER;
   surfaceTotals();
+  $('lsTable').innerHTML = surfaceRoomsHtml();
+}
+function surfaceRoomsHtml() {
   const groups = [];
   for (const r of rows('surfaces')) {
     if (groups.at(-1)?.room !== r.room) groups.push({ room: r.room, rows: [] });
     groups.at(-1).rows.push(r);
   }
-  $('lsTable').innerHTML =
-    `<caption class="sr-only">${t('Surfaces per room')}</caption><thead><tr>${[msg('Part'), msg('Finish'), msg('Area, m²'), msg('Length, m')].map((c) => `<th scope="col">${t(c)}</th>`).join('')}</tr></thead>${groups
-      .map(
-        (g) =>
-          `<tbody><tr class="ls-room"><th colspan="4" scope="colgroup">${esc(g.room)}</th></tr>${g.rows
-            .map(
-              (r) =>
-                `<tr><td>${t(PART_NAMES[r.part])}</td><td>${esc(finishName(r.finish))}</td><td class="num">${m2(r.m2)}</td><td class="num">${m2(r.m)}</td></tr>`,
-            )
-            .join('')}</tbody>`,
-      )
-      .join('')}`;
+  return `<caption class="sr-only">${t('Surfaces per room')}</caption><thead><tr>${[msg('Part'), msg('Finish'), msg('Area, m²'), msg('Length, m')].map((c) => `<th scope="col">${t(c)}</th>`).join('')}</tr></thead>${groups
+    .map(
+      (g) =>
+        `<tbody><tr class="ls-room"><th colspan="4" scope="colgroup">${esc(g.room)}</th></tr>${g.rows
+          .map(
+            (r) =>
+              `<tr><td>${t(PART_NAMES[r.part])}</td><td>${esc(finishName(r.finish))}</td><td class="num">${m2(r.m2)}</td><td class="num">${m2(r.m)}</td></tr>`,
+          )
+          .join('')}</tbody>`,
+    )
+    .join('')}`;
 }
 // totals table: rebuilt when the waste changes, the waste field itself stays
 function surfaceTotals() {
+  $('lsTotals').innerHTML = surfaceTotalsHtml();
+}
+function surfaceTotalsHtml() {
   const sums = finishTotals(rows('surfaces'), wasteOf(plan));
-  $('lsTotals').innerHTML =
-    `<caption>${t('All rooms, per finish (waste {0} %)', wasteOf(plan))}</caption><thead><tr>${[msg('Finish'), msg('Net, m²'), msg('Waste, m²'), msg('To order, m²'), msg('Tiles')].map((c) => `<th scope="col">${t(c)}</th>`).join('')}</tr></thead><tbody>${sums.list
-      .map(
-        (f) =>
-          `<tr><td>${esc(finishName(f.finish))}</td><td class="num">${m2(f.net)}</td><td class="num">${m2(f.waste)}</td><td class="num">${m2(f.withWaste)}</td><td class="num">${f.tiles ?? ''}</td></tr>`,
-      )
-      .join(
-        '',
-      )}<tr><td>${t('Skirting, m')}</td><td class="num">${m2(sums.skirting)}</td><td></td><td></td><td></td></tr></tbody>`;
+  return `<caption>${t('All rooms, per finish (waste {0} %)', wasteOf(plan))}</caption><thead><tr>${[msg('Finish'), msg('Net, m²'), msg('Waste, m²'), msg('To order, m²'), msg('Tiles')].map((c) => `<th scope="col">${t(c)}</th>`).join('')}</tr></thead><tbody>${sums.list
+    .map(
+      (f) =>
+        `<tr><td>${esc(finishName(f.finish))}</td><td class="num">${m2(f.net)}</td><td class="num">${m2(f.waste)}</td><td class="num">${m2(f.withWaste)}</td><td class="num">${f.tiles ?? ''}</td></tr>`,
+    )
+    .join(
+      '',
+    )}<tr><td>${t('Skirting, m')}</td><td class="num">${m2(sums.skirting)}</td><td></td><td></td><td></td></tr></tbody>`;
 }
 // waste % -> meta.surfaces.waste through the editor's edit(); invalid input keeps the old value
 function wasteEdit(el) {
@@ -328,18 +333,24 @@ function planDraw() {
     `<div class="ls-miss"><span>${t('A3 landscape, scale 1:50, dimensions in metres')}</span><label><input type="checkbox" id="lsFur"${planFur ? ' checked' : ''}> ${t('Furniture')}</label><label><input type="checkbox" id="lsDims"${planDims ? ' checked' : ''}> ${t('Dimensions')}</label><label><input type="checkbox" id="lsNotesOn"${planNotes ? ' checked' : ''}> ${t('Notes')}</label></div>`;
   $('lsPlan').replaceChildren(toSvg(planDrawing()));
 }
-// the plan SVG at 1:50 with a title block (bottom right) and a 1 m scale bar
-function planPrintHtml() {
-  const dr = planDrawing(),
-    [w, h] = paperMm(dr),
+// the plan SVG at 1:50 (1:100 when too big for A3) with a title block (bottom right) and a 1 m scale bar
+function planPrintHtml(dr = planDrawing()) {
+  const [w50, h50] = paperMm(dr),
+    half = w50 > 400 || h50 > 276,
+    k = half ? 0.5 : 1,
+    w = +(w50 * k).toFixed(2),
+    h = +(h50 * k).toFixed(2),
     date = new Date().toISOString().slice(0, 10),
     holder = document.createElement('div');
-  holder.append(sizeMm(toSvg(dr), dr));
-  return `<section class="lsp-plan"><div class="lsp-svg" style="width:${w}mm;height:${h}mm">${holder.innerHTML}</div><div class="lsp-title"><b>${esc(planName(plan.meta))} · ${t('floor plan')}</b><span>${t('Scale 1:50 · A3')}</span><span>${date}</span><span>${t('Dimensions in metres')}</span><i class="lsp-bar" title="1 m"></i><span class="lsp-1m">0 — 1 m</span></div></section>`;
+  const svg = sizeMm(toSvg(dr), dr);
+  svg.setAttribute('width', `${w}mm`);
+  svg.setAttribute('height', `${h}mm`);
+  holder.append(svg);
+  return `<section class="lsp-plan"><div class="lsp-svg" style="width:${w}mm;height:${h}mm">${holder.innerHTML}</div><div class="lsp-title"><b>${esc(planName(plan.meta))} · ${t('floor plan')}</b><span>${half ? t('Scale 1:100 · A3') : t('Scale 1:50 · A3')}</span><span>${date}</span><span>${t('Dimensions in metres')}</span><i class="lsp-bar" title="1 m"${half ? ' style="width:10mm"' : ''}></i><span class="lsp-1m">0 — 1 m</span><span>${t(DISCLAIMER_SHORT)}</span></div></section>`;
 }
 // A4 portrait shopping list: rooms as sections, tick box, totals (shows the current filter)
-function printHtml() {
-  const rs = rows('budget').filter(shown),
+function printHtml(all) {
+  const rs = rows('budget').filter((r) => all || shown(r)),
     sums = budgetTotals(rs),
     rooms = [...new Set(rs.map((r) => r.room))];
   return `<section class="lsp-page"><header><h1>${t('Shopping list')}</h1><span>${esc(planName(plan.meta))}</span></header>${rooms
@@ -356,7 +367,7 @@ function printHtml() {
     })
     .join(
       '',
-    )}<p class="lsp-tot"><b>${toBuyOnly ? t('To buy') : t('Total')} ${gel(sums.total)}</b> · ${t('bought {0}', gel(sums.bought))} · ${t('to buy {0}', gel(sums.toBuy))}${sums.missing ? ` · ${t('{0} without a price', sums.missing)}` : ''}</p></section>`;
+    )}<p class="lsp-tot"><b>${toBuyOnly && !all ? t('To buy') : t('Total')} ${gel(sums.total)}</b> · ${t('bought {0}', gel(sums.bought))} · ${t('to buy {0}', gel(sums.toBuy))}${sums.missing ? ` · ${t('{0} without a price', sums.missing)}` : ''}</p></section>`;
 }
 function print() {
   const isPlan = tabOf(tab).view;
@@ -481,6 +492,20 @@ state.openNote = async (id) => {
   await open();
   setTab('notes');
   showNote(id);
+};
+
+// the parts of these tabs that the client pack prints and offers as files
+export const sheets = {
+  rows: (id) => rows(id),
+  csv: (id) => ({ name: tabOf(id).file, text: csv(id) }),
+  dxf: () => ({
+    name: `${PROJECT}-plan.dxf`,
+    text: toDxf(drawing(plan, { furniture: true, dims: true })),
+  }),
+  plan: () => planPrintHtml(drawing(plan, { furniture: true, dims: true })),
+  shopping: () => printHtml(true),
+  surfaceTotals: surfaceTotalsHtml,
+  surfaceRooms: surfaceRoomsHtml,
 };
 
 // test hook, like window.__elec

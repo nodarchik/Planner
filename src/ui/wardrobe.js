@@ -32,6 +32,7 @@ import { applyCut } from './toolbar.js';
 import { WARDROBE_HINT, resetHint, setHint } from './hint.js';
 import { setPhoto } from '../pathtracer.js';
 import { rebuildItem } from '../build.js';
+import { DISCLAIMER_SHORT } from '../plan/disclaimer.js';
 import { itemName, msg, roomName, t } from '../i18n.js';
 
 const $ = (id) => document.getElementById(id),
@@ -607,9 +608,9 @@ function elevation(run, o) {
     n = run.sections.length,
     flip = !!o.flip,
     fs = o.fs;
-  let sc = 0.1,
+  let sc = o.sc || 0.1,
     U = fs / sc;
-  for (let k = 0; k < 6; k++) {
+  for (let k = 0; k < (o.sc ? 0 : 6); k++) {
     U = fs / sc;
     sc = Math.min(o.cw / (len + 9.4 * U), o.ch / (H + 6.6 * U));
   }
@@ -1185,31 +1186,44 @@ function onKey(ev) {
 }
 
 /* ---------- print: A4 landscape, one page per run, then totals and the parts list ---------- */
-function printHtml() {
-  const it = itemOf(itemId);
+const PX = 96 / 25.4; // CSS px per mm of paper
+// the largest of 1:20, 1:25, 1:50 at which the run fits an A4 landscape page under the header
+function printScale(run) {
+  const U = 11 / PX; // label size in paper mm
+  return (
+    [20, 25, 50].find(
+      (n) => (run.length * 1000) / n + 9.4 * U <= 272 && (run.height * 1000) / n + 6.6 * U <= 160,
+    ) || 50
+  );
+}
+export function printHtml(id = itemId) {
+  const it = itemOf(id);
   if (!it || !runsOfItem(it).length) return '';
   const bb = bbOf(it),
     rs = runsOfItem(it),
     date = new Date().toISOString().slice(0, 10),
     room = it.room ? roomText(it.room) : roomOf(it, rs[0]),
     head = (k) =>
-      `<header><h1>${esc(label(it))}</h1><p>${esc(room || '')} · ${date}${k ? ` · ${esc(k)}` : ''}</p></header>`;
+      `<header><h1>${esc(label(it))}</h1><p>${esc(room || '')} · ${date}${k ? ` · ${esc(k)}` : ''}</p></header>`,
+    note = `<p class="wrp-note">${esc(t(DISCLAIMER_SHORT))}</p>`;
   const pages = rs.map((r, i) => {
-    const e = elevation(r, {
-      cw: 1010,
-      ch: 560,
-      fs: 11,
-      flip: orient(frameOf(it, r)).flip,
-      sel: null,
-      finds: [],
-      print: true,
-      id: 'P' + i,
-    });
+    const n = printScale(r),
+      e = elevation(r, {
+        sc: PX / n,
+        fs: 11,
+        flip: orient(frameOf(it, r)).flip,
+        sel: null,
+        finds: [],
+        print: true,
+        id: `P${i}-${it.id}`,
+      });
     return `<section class="wrp-page">${head(
-      rs.length > 1
-        ? t('{0} run, depth {1}', runTitle(r.key), m2(r.depth))
-        : t('depth {0}', m2(r.depth)),
-    )}<div class="wrp-el">${e.html}</div></section>`;
+      `${
+        rs.length > 1
+          ? t('{0} run, depth {1}', runTitle(r.key), m2(r.depth))
+          : t('depth {0}', m2(r.depth))
+      } · ${t('Scale 1:{0} · A4', n)}`,
+    )}<div class="wrp-el">${e.html}</div>${note}</section>`;
   });
   const tot = totals(it, bb),
     rows = sumRows(partsList(it, bb));

@@ -14,6 +14,13 @@ const NAMES = {
   [CEILING]: msg('Ceiling paint'),
   [NO_FLOOR]: msg('No floor rect'),
   skirting: msg('col:skirting'),
+  oakFloor: msg('Oak planks'),
+  chevron: msg('Oak chevron'),
+  oregonCream: msg('Cream tile'),
+  oregonGroove: msg('Grooved cream tile'),
+  marfil: msg('Marfil tile'),
+  deck: msg('Deck boards'),
+  oakFurn: msg('Light oak'),
 };
 export const PART_NAMES = {
   Floor: msg('Floor'),
@@ -29,15 +36,6 @@ export const finishName = (k) =>
     : k.startsWith(`${WALL}:`)
       ? t('Wall paint {0}', k.slice(WALL.length + 1))
       : t(`mat:${k}`);
-export const MATERIAL_NAMES = [
-  msg('mat:oakFloor'),
-  msg('mat:chevron'),
-  msg('mat:oregonCream'),
-  msg('mat:oregonGroove'),
-  msg('mat:marfil'),
-  msg('mat:deck'),
-  msg('mat:oakFurn'),
-];
 export const wasteOf = (plan) => {
   const w = plan.meta?.surfaces?.waste;
   return typeof w === 'number' && Number.isFinite(w) && w >= 0 ? w : DEFAULT_WASTE;

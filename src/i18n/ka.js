@@ -1081,13 +1081,13 @@ export default {
   'most capable': 'ყველაზე ძლიერი',
   divider: 'ტიხარი',
   top: 'ზედა ფიცარი',
-  'mat:oakFloor': 'მუხის იატაკი',
-  'mat:chevron': 'ფრანგული ნაძვი',
-  'mat:oregonCream': 'Oregon-ის კრემისფერი ფილა',
-  'mat:oregonGroove': 'Oregon-ის რელიეფური ფილა',
-  'mat:marfil': 'მარფილის ფილა',
-  'mat:deck': 'ტერასის ფიცარი',
-  'mat:oakFurn': 'ღია მუხა',
+  'Oak planks': 'მუხის იატაკი',
+  'Oak chevron': 'ფრანგული ნაძვი',
+  'Cream tile': 'Oregon-ის კრემისფერი ფილა',
+  'Grooved cream tile': 'Oregon-ის რელიეფური ფილა',
+  'Marfil tile': 'მარფილის ფილა',
+  'Deck boards': 'ტერასის ფიცარი',
+  'Light oak': 'ღია მუხა',
   'kind:table': 'მაგიდა',
   'kind:sofa': 'დივანი',
   'kind:cornerSofa': 'კუთხის დივანი',
@@ -1218,6 +1218,32 @@ export default {
     'შიდა ზომები მეტრებში. x იზრდება აღმოსავლეთით (მარჯვნივ), y — სამხრეთით (ქვემოთ).',
   'Doors and windows': 'კარები და ფანჯრები',
   Create: 'შექმნა',
+  // Disclaimer (src/plan/disclaimer.js): Georgian to be checked by a native speaker and a lawyer
+  'These drawings are a visual guide.': 'ეს ნახაზები ვიზუალური ორიენტირია.',
+  'All sizes must be checked on site before anything is ordered or built.':
+    'შეკვეთამდე ან სამუშაოების დაწყებამდე ყველა ზომა ადგილზე უნდა გადამოწმდეს.',
+  'Structural, gas, plumbing and electrical work must be designed and done by qualified people.':
+    'კონსტრუქციული, გაზის, სანტექნიკისა და ელექტრო სამუშაოები კვალიფიციურმა სპეციალისტებმა უნდა დააპროექტონ და შეასრულონ.',
+  'The automatic checks cover space and fit, not building safety.':
+    'ავტომატური შემოწმება ეხება მხოლოდ სივრცესა და განთავსებას და არა შენობის უსაფრთხოებას.',
+  'Visual guide only: check sizes on site. Structural, gas, plumbing and electrical work needs qualified people.':
+    'მხოლოდ ვიზუალური ორიენტირი: ზომები ადგილზე გადაამოწმეთ. კონსტრუქციულ, გაზის, სანტექნიკისა და ელექტრო სამუშაოებს კვალიფიციური სპეციალისტი სჭირდება.',
+  // Client pack
+  'Scale 1:100 · A3': 'მასშტაბი 1:100 · A3',
+  '1:100 (A3 landscape)': '1:100 (A3 ჰორიზონტალური)',
+  'Scale 1:{0} · A4': 'მასშტაბი 1:{0} · A4',
+  'Open notes': 'ღია შენიშვნები',
+  'Please read': 'გთხოვთ, წაიკითხოთ',
+  'Client pack': 'კლიენტის პაკეტი',
+  Documents: 'დოკუმენტები',
+  'One document for the client: drawings, lists and the disclaimer':
+    'ერთი დოკუმენტი კლიენტისთვის: ნახაზები, სიები და გაფრთხილება',
+  'Cover, 2D plan, electrical plan, wardrobes, furniture and surfaces in one document. Choose "Save as PDF" in the print window.':
+    'ყდა, 2D გეგმა, ელექტრო გეგმა, კარადები, ავეჯი და ზედაპირები ერთ დოკუმენტში. ბეჭდვის ფანჯარაში აირჩიეთ „PDF-ად შენახვა“.',
+  'Add the budget': 'ბიუჯეტის დამატება',
+  'Add the open notes': 'ღია შენიშვნების დამატება',
+  'Make the document (print / PDF)': 'დოკუმენტის მომზადება (ბეჭდვა / PDF)',
+  Files: 'ფაილები',
   // Plan data words found on palace1
   'note:bedside': 'საწოლთან',
   'note:tv ethernet': 'ტელევიზორის LAN',

@@ -21,6 +21,7 @@ import { applyCut } from './toolbar.js';
 import { ELEC_HINT, resetHint, setHint } from './hint.js';
 import { setPhoto } from '../pathtracer.js';
 import { showToast } from './toast.js';
+import { DISCLAIMER_SHORT } from '../plan/disclaimer.js';
 import {
   lang,
   markLang,
@@ -537,8 +538,30 @@ function scheduleHtml(inv) {
 }
 const titleHtml = (
   inv,
-) => `<table class="tb"><tr><th colspan="2">${esc(t('{0} — electrical plan', planName(plan.meta)))}</th></tr><tr><td>${t('Date')}</td><td>${new Date().toISOString().slice(0, 10)}</td></tr><tr><td>${t('Scale')}</td><td>${t('1:50 (A3 landscape)')}</td></tr>
-  <tr><td>${t('Heights')}</td><td>${t('metres above finished floor')}</td></tr><tr><td>${t('Totals')}</td><td>${t('{0} sockets · {1} switches · {2} light points', inv.total.sockets, inv.total.switches, inv.total.lights)}</td></tr></table>`;
+  half,
+) => `<table class="tb"><tr><th colspan="2">${esc(t('{0} — electrical plan', planName(plan.meta)))}</th></tr><tr><td>${t('Date')}</td><td>${new Date().toISOString().slice(0, 10)}</td></tr><tr><td>${t('Scale')}</td><td>${half ? t('1:100 (A3 landscape)') : t('1:50 (A3 landscape)')}</td></tr>
+  <tr><td>${t('Heights')}</td><td>${t('metres above finished floor')}</td></tr><tr><td>${t('Totals')}</td><td>${t('{0} sockets · {1} switches · {2} light points', inv.total.sockets, inv.total.switches, inv.total.lights)}</td></tr><tr><td colspan="2">${esc(t(DISCLAIMER_SHORT))}</td></tr></table>`;
+
+// the drawing, legend, schedule and title of the printed sheet, for the client pack
+export function printSheet() {
+  const es = current(),
+    inv = inventory(plan, es),
+    keep = sel;
+  sel = null;
+  const box = extent(),
+    half = box[2] * 20 > 400 || box[3] * 20 > 190,
+    sheet = {
+      box,
+      mm: half ? 10 : 20, // paper mm per metre
+      svg: build(es),
+      legend: legend(es),
+      schedule: scheduleHtml(inv),
+      title: titleHtml(inv, half),
+      empty: !es.length,
+    };
+  sel = keep;
+  return sheet;
+}
 
 /* ---------- selection panel ---------- */
 const opt = (list, cur) =>

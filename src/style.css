@@ -2082,30 +2082,30 @@ dialog.picker::backdrop {
   body.electrical > *:not(#elecui) {
     display: none !important;
   }
-  body.electrical #elecui {
+  :is(body.electrical, .pk-elec) #elecui {
     position: static !important;
     display: block !important;
     background: #fff;
     font-size: 9pt;
   }
-  body.electrical #etool,
-  body.electrical #esel {
+  :is(body.electrical, .pk-elec) #etool,
+  :is(body.electrical, .pk-elec) #esel {
     display: none !important;
   }
-  body.electrical #emain {
+  :is(body.electrical, .pk-elec) #emain {
     display: block;
   }
-  body.electrical #eview {
+  :is(body.electrical, .pk-elec) #eview {
     overflow: visible;
   }
-  body.electrical #esvg {
+  :is(body.electrical, .pk-elec) #esvg {
     width: calc(var(--ew) * 20mm);
     height: calc(var(--eh) * 20mm);
   }
-  body.electrical #ezoom {
+  :is(body.electrical, .pk-elec) #ezoom {
     transform: none !important;
   }
-  body.electrical #eside {
+  :is(body.electrical, .pk-elec) #eside {
     width: auto;
     overflow: visible;
     border: 0;
@@ -2116,56 +2116,56 @@ dialog.picker::backdrop {
     gap: 2mm 8mm;
     margin-top: 2mm;
   }
-  body.electrical #elegend {
+  :is(body.electrical, .pk-elec) #elegend {
     grid-column: 1;
     grid-row: 1;
   }
-  body.electrical #etitle {
+  :is(body.electrical, .pk-elec) #etitle {
     grid-column: 2;
     grid-row: 1;
   }
-  body.electrical #esched {
+  :is(body.electrical, .pk-elec) #esched {
     grid-column: 1/-1;
     break-before: page;
   }
-  body.electrical .elgs {
+  :is(body.electrical, .pk-elec) .elgs {
     grid-template-columns: repeat(4, 1fr);
     gap: 1mm 4mm;
   }
-  body.electrical #esvg .dimall {
+  :is(body.electrical, .pk-elec) #esvg .dimall {
     display: inline !important;
   }
-  body.electrical #esvg .dimsel {
+  :is(body.electrical, .pk-elec) #esvg .dimsel {
     display: inline;
   }
-  body.electrical #esvg .esym.sel .s,
-  body.electrical #esvg .esym.sel .t {
+  :is(body.electrical, .pk-elec) #esvg .esym.sel .s,
+  :is(body.electrical, .pk-elec) #esvg .esym.sel .t {
     stroke: #000;
   }
-  body.electrical #esvg .esym.sel .sf {
+  :is(body.electrical, .pk-elec) #esvg .esym.sel .sf {
     fill: #000;
     stroke: #000;
   }
-  body.electrical #esvg .halo {
+  :is(body.electrical, .pk-elec) #esvg .halo {
     display: none;
   }
-  body.electrical #eside h3 {
+  :is(body.electrical, .pk-elec) #eside h3 {
     margin-top: 0;
     font-size: 9pt;
   }
-  body.electrical #eside table {
+  :is(body.electrical, .pk-elec) #eside table {
     font-size: 8pt;
   }
-  body.electrical #esched .ab {
+  :is(body.electrical, .pk-elec) #esched .ab {
     display: none;
   }
-  body.electrical #esched .fu {
+  :is(body.electrical, .pk-elec) #esched .fu {
     display: inline;
   }
-  body.electrical .escroll {
+  :is(body.electrical, .pk-elec) .escroll {
     overflow: visible;
   }
-  body.electrical .escr {
+  :is(body.electrical, .pk-elec) .escr {
     display: none;
   }
 }
@@ -2999,10 +2999,10 @@ g.wr-hooks {
     border-collapse: collapse;
     table-layout: fixed;
   }
-  #lsprint th:nth-child(3) {
+  #lsprint .lsp-page th:nth-child(3) {
     width: 28mm;
   }
-  #lsprint th.num {
+  #lsprint .lsp-page th.num {
     width: 20mm;
     text-align: right;
   }
@@ -3380,5 +3380,88 @@ dialog.sheet #np-create {
   .np-form,
   .np-side {
     overflow: visible;
+  }
+}
+/* client pack (src/ui/pack.js): printed through #lsprint, A4 pages with A3 for the two plan drawings */
+.pk-dlg {
+  overflow-y: auto;
+}
+dialog.sheet.pk-dlg {
+  width: min(440px, calc(100dvw - 16px));
+  height: auto;
+}
+.pk-dlg label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pk-files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+@media print {
+  .pk-a4 {
+    page: pk-a4;
+    break-before: page;
+  }
+  .pk-a3 {
+    page: pk-a3;
+    break-before: page;
+  }
+  #lsprint .pk-cover {
+    break-before: auto;
+    text-align: center;
+  }
+  #lsprint .pk-cover h1 {
+    font-size: 24pt;
+  }
+  #lsprint .pk-cover img {
+    display: block;
+    max-width: 100%;
+    max-height: 140mm;
+    margin: 6mm auto;
+  }
+  #lsprint .pk-page h2.pk-title {
+    font-size: 14pt;
+    margin-top: 0;
+  }
+  #lsprint .pk-page table {
+    table-layout: auto;
+  }
+  #lsprint .pk-page caption {
+    text-align: left;
+    padding-bottom: 2mm;
+  }
+  #lsprint .pk-page thead {
+    display: table-header-group;
+  }
+  #lsprint .ls-room th {
+    font-weight: 700;
+    padding-top: 3mm;
+  }
+  #lsprint .wrp-page {
+    page: pk-a4;
+    break-before: page;
+    break-after: auto;
+  }
+  #lsprint .wrp-note {
+    margin-top: 3mm;
+    font-size: 8pt;
+  }
+  .pk-elec #elecui {
+    color: #000;
+    background: #fff;
+  }
+  .pk-elec #esvg {
+    display: block;
+  }
+  #lsprint .pk-elec table {
+    width: 100%;
+    table-layout: auto;
+  }
+  #lsprint .pk-disc p {
+    font-size: 13pt;
+    max-width: 200mm;
   }
 }
