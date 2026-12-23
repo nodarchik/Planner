@@ -27,6 +27,24 @@ const stripPalace1 = {
           .replace(/<(h2|table|p) data-palace1>[\s\S]*?<\/\1>/g, ''),
 };
 
+// boot.js imports the app after the plan is known: preload its chunks so they load beside the entry
+const preloadApp = {
+  name: 'preload-app',
+  transformIndexHtml: {
+    order: 'post',
+    handler(html, { bundle }) {
+      const app = Object.values(bundle || {}).find((c) => c.name === 'main' && c.imports);
+      return [app?.fileName, ...(app?.imports || [])]
+        .filter((f) => f && !html.includes(f))
+        .map((f) => ({
+          tag: 'link',
+          attrs: { rel: 'modulepreload', crossorigin: true, href: `/${f}` },
+          injectTo: 'head',
+        }));
+    },
+  },
+};
+
 // `npm run build` → dist/ for Vercel (code + public/ assets).
 // `npm run build:single` → dist-single/index.html, one self-contained file for the Claude artifact:
 // no external models, scanned maps or sky (the procedural fallbacks are used), fonts still come from Google Fonts.
@@ -39,7 +57,7 @@ export default defineConfig(({ mode }) =>
         build: { outDir: 'dist-single', chunkSizeWarningLimit: 4000 },
       }
     : {
-        plugins: [stripPalace1],
+        plugins: [stripPalace1, preloadApp],
         define: plansDefine,
         build: {
           chunkSizeWarningLimit: 1200,
