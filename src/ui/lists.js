@@ -273,7 +273,7 @@ function surfaceRoomsHtml() {
     if (groups.at(-1)?.room !== r.room) groups.push({ room: r.room, rows: [] });
     groups.at(-1).rows.push(r);
   }
-  return `<caption class="sr-only">${t('Surfaces per room')}</caption><thead><tr>${[msg('Part'), msg('Finish'), msg('Area, m²'), msg('Length, m')].map((c) => `<th scope="col">${t(c)}</th>`).join('')}</tr></thead>${groups
+  return `<caption class="sr-only">${t('Surfaces per room')}</caption><thead><tr>${[msg('Part'), msg('Finish'), msg('Area, m²'), msg('Length, m')].map((c, i) => `<th scope="col"${i > 1 ? ' class="num"' : ''}>${t(c)}</th>`).join('')}</tr></thead>${groups
     .map(
       (g) =>
         `<tbody><tr class="ls-room"><th colspan="4" scope="colgroup">${esc(g.room)}</th></tr>${g.rows
@@ -291,7 +291,7 @@ function surfaceTotals() {
 }
 function surfaceTotalsHtml() {
   const sums = finishTotals(rows('surfaces'), wasteOf(plan));
-  return `<caption>${t('All rooms, per finish (waste {0} %)', wasteOf(plan))}</caption><thead><tr>${[msg('Finish'), msg('Net, m²'), msg('Waste, m²'), msg('To order, m²'), msg('Tiles')].map((c) => `<th scope="col">${t(c)}</th>`).join('')}</tr></thead><tbody>${sums.list
+  return `<caption>${t('All rooms, per finish (waste {0} %)', wasteOf(plan))}</caption><thead><tr>${[msg('Finish'), msg('Net, m²'), msg('Waste, m²'), msg('To order, m²'), msg('Tiles')].map((c, i) => `<th scope="col"${i ? ' class="num"' : ''}>${t(c)}</th>`).join('')}</tr></thead><tbody>${sums.list
     .map(
       (f) =>
         `<tr><td>${esc(finishName(f.finish))}</td><td class="num">${m2(f.net)}</td><td class="num">${m2(f.waste)}</td><td class="num">${m2(f.withWaste)}</td><td class="num">${f.tiles ?? ''}</td></tr>`,
@@ -333,8 +333,11 @@ function planDraw() {
     `<div class="ls-miss"><span>${t('A3 landscape, scale 1:50, dimensions in metres')}</span><label><input type="checkbox" id="lsFur"${planFur ? ' checked' : ''}> ${t('Furniture')}</label><label><input type="checkbox" id="lsDims"${planDims ? ' checked' : ''}> ${t('Dimensions')}</label><label><input type="checkbox" id="lsNotesOn"${planNotes ? ' checked' : ''}> ${t('Notes')}</label></div>`;
   $('lsPlan').replaceChildren(toSvg(planDrawing()));
 }
-// the plan SVG at 1:50 (1:100 when too big for A3) with a title block (bottom right) and a 1 m scale bar
-function planPrintHtml(dr = planDrawing()) {
+// printable areas in mm (landscape, 10 mm margins)
+const PAPER = { A4: [277, 188], A3: [400, 276] };
+// the plan SVG at 1:50 with a title block and a 1 m scale bar; 1:100 when too big for A3.
+// Lists prints A3 with the block at the bottom right; the client pack (fit) centres the drawing and uses A4 when it is enough
+function planPrintHtml(dr = planDrawing(), fit = false) {
   const [w50, h50] = paperMm(dr),
     half = w50 > 400 || h50 > 276,
     k = half ? 0.5 : 1,
@@ -342,11 +345,21 @@ function planPrintHtml(dr = planDrawing()) {
     h = +(h50 * k).toFixed(2),
     date = new Date().toISOString().slice(0, 10),
     holder = document.createElement('div');
+  // beside the drawing (74 mm block) or under it (40 mm block)
+  const inside = ([pw, ph]) => (w <= pw - 74 && h <= ph) || (w <= pw && h <= ph - 40),
+    paper = fit && inside(PAPER.A4) ? 'A4' : 'A3',
+    below = fit && w > PAPER[paper][0] - 74;
   const svg = sizeMm(toSvg(dr), dr);
   svg.setAttribute('width', `${w}mm`);
   svg.setAttribute('height', `${h}mm`);
   holder.append(svg);
-  return `<section class="lsp-plan"><div class="lsp-svg" style="width:${w}mm;height:${h}mm">${holder.innerHTML}</div><div class="lsp-title"><b>${esc(planName(plan.meta))} · ${t('floor plan')}</b><span>${half ? t('Scale 1:100 · A3') : t('Scale 1:50 · A3')}</span><span>${date}</span><span>${t('Dimensions in metres')}</span><i class="lsp-bar" title="1 m"${half ? ' style="width:10mm"' : ''}></i><span class="lsp-1m">0 — 1 m</span><span>${t(DISCLAIMER_SHORT)}</span></div></section>`;
+  const scale = half
+    ? t('Scale 1:100 · A3')
+    : paper === 'A4'
+      ? t('Scale 1:50 · A4')
+      : t('Scale 1:50 · A3');
+  const html = `<section class="lsp-plan${fit ? ` pk-fit${below ? ' pk-below' : ''}` : ''}"${fit ? ` style="width:${PAPER[paper][0]}mm;height:${PAPER[paper][1]}mm"` : ''}><div class="lsp-svg" style="width:${w}mm;height:${h}mm">${holder.innerHTML}</div><div class="lsp-title"><b>${esc(planName(plan.meta))} · ${t('floor plan')}</b><span>${scale}</span><span>${date}</span><span>${t('Dimensions in metres')}</span><i class="lsp-bar" title="1 m"${half ? ' style="width:10mm"' : ''}></i><span class="lsp-1m">${t('0 — 1 m')}</span><span>${t(DISCLAIMER_SHORT)}</span></div></section>`;
+  return fit ? { html, paper } : html;
 }
 // A4 portrait shopping list: rooms as sections, tick box, totals (shows the current filter)
 function printHtml(all) {
@@ -502,7 +515,7 @@ export const sheets = {
     name: `${PROJECT}-plan.dxf`,
     text: toDxf(drawing(plan, { furniture: true, dims: true })),
   }),
-  plan: () => planPrintHtml(drawing(plan, { furniture: true, dims: true })),
+  plan: () => planPrintHtml(drawing(plan, { furniture: true, dims: true }), true),
   shopping: () => printHtml(true),
   surfaceTotals: surfaceTotalsHtml,
   surfaceRooms: surfaceRoomsHtml,

@@ -3460,6 +3460,76 @@ dialog.sheet.pk-dlg {
     width: 100%;
     table-layout: auto;
   }
+  /* drawing centred beside the title and legend; the schedule follows and moves on only when it does not fit */
+  #lsprint .pk-elec #emain {
+    display: flex;
+    gap: 4mm;
+    align-items: center;
+  }
+  #lsprint .pk-elec #eview {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+  }
+  #lsprint .pk-elec #eside {
+    display: block;
+    flex: 0 0 82mm;
+    margin: 0;
+    font-size: 7.5pt;
+    line-height: 1.2;
+  }
+  #lsprint .pk-elec #eside table {
+    font-size: 7.5pt;
+  }
+  #lsprint .pk-elec #eside h3 {
+    margin: 1mm 0;
+  }
+  #lsprint .pk-elec #eside p {
+    margin: 1mm 0 0;
+  }
+  #lsprint .pk-elec .elgs {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.5mm 3mm;
+  }
+  #lsprint .pk-elec .elg {
+    font-size: 7.5pt;
+  }
+  #lsprint .pk-elec .elg svg {
+    width: 26px;
+    height: 20px;
+  }
+  #lsprint .pk-elec #esched {
+    break-before: auto;
+    break-inside: avoid;
+    margin-top: 2mm;
+  }
+  #lsprint .pk-elec #esched p {
+    margin: 1mm 0 0;
+  }
+  #lsprint .lsp-plan.pk-fit {
+    display: flex;
+    gap: 4mm;
+  }
+  #lsprint .lsp-plan.pk-below {
+    flex-direction: column;
+  }
+  #lsprint .pk-fit .lsp-svg {
+    margin: auto;
+  }
+  #lsprint .pk-fit .lsp-title {
+    position: static;
+    align-self: flex-end;
+    flex: none;
+    box-sizing: border-box;
+  }
+  #lsprint .pk-page th.num {
+    text-align: right;
+  }
+  #lsprint .pk-page h3 {
+    font-size: 11pt;
+    margin: 7mm 0 1mm;
+    break-after: avoid;
+  }
   #lsprint .pk-disc p {
     font-size: 13pt;
     max-width: 200mm;

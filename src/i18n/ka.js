@@ -1083,6 +1083,11 @@ export default {
   'most capable': 'ყველაზე ძლიერი',
   divider: 'ტიხარი',
   top: 'ზედა ფიცარი',
+  '0 — 1 m': '0 — 1 მ',
+  'Scale 1:50 · A4': 'მასშტაბი 1:50 · A4',
+  '1:50 (A4 landscape)': '1:50 (A4 ალბომური)',
+  'No prices yet, so the budget is left out. Add them in Lists > Budget.':
+    'ფასები ჯერ არ არის, ამიტომ ბიუჯეტი არ ჩაირთვება. დაამატეთ: სიები > ბიუჯეტი.',
   'Cream ceramic tile': 'კრემისფერი კერამიკული ფილა',
   'Oak planks': 'მუხის იატაკი',
   'Oak chevron': 'ფრანგული ნაძვი',

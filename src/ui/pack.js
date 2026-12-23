@@ -10,7 +10,7 @@ import { COLUMNS as NOTE_COLUMNS, notesRows } from '../plan/notes.js';
 import { DISCLAIMER } from '../plan/disclaimer.js';
 import { download } from './download.js';
 import { showToast } from './toast.js';
-import { lang, planName, t } from '../i18n.js';
+import { lang, noteText, planName, t } from '../i18n.js';
 
 const esc = (s) =>
   String(s).replace(
@@ -61,8 +61,11 @@ function electricalPages() {
   if (e.empty) return '';
   const [x, y, w, h] = e.box,
     k = e.mm / 20;
-  return `<section class="pk-page pk-a3 pk-elec"><div id="elecui" class="${lang === 'ka' ? 'ka' : ''}" style="--ew:${w * k};--eh:${h * k}"><div id="emain"><div id="eview"><svg id="esvg" class="dims-on" viewBox="${x} ${y} ${w} ${h}"><g id="ezoom">${e.svg}</g></svg></div><div id="eside"><div id="elegend">${e.legend}</div><div id="etitle">${e.title}</div><div id="esched">${e.schedule}</div></div></div></div></section>`;
+  return `<section class="pk-page pk-${e.paper.toLowerCase()} pk-elec"><div id="elecui" class="${lang === 'ka' ? 'ka' : ''}" style="--ew:${w * k};--eh:${h * k}"><div id="emain"><div id="eview"><svg id="esvg" class="dims-on" viewBox="${x} ${y} ${w} ${h}"><g id="ezoom">${e.svg}</g></svg></div><div id="eside"><div id="etitle">${e.title}</div><div id="elegend">${e.legend}</div></div></div><div id="esched">${e.schedule}</div></div></section>`;
 }
+
+// a budget without a single price is only zeros
+const priced = () => sheets.rows('budget').some((r) => r.unit != null);
 
 // { budget, notes }: the two parts that are left out unless asked for
 function html(opts) {
@@ -70,22 +73,28 @@ function html(opts) {
     name = planName(plan.meta),
     parts = [
       `<section class="pk-page pk-a4 pk-cover"><h1>${esc(name)}</h1><p>${date}</p><img src="${snapshot()}" alt=""></section>`,
-      `<section class="pk-page pk-a3">${sheets.plan()}</section>`,
     ];
+  const floor = sheets.plan();
+  parts.push(`<section class="pk-page pk-${floor.paper.toLowerCase()}">${floor.html}</section>`);
   parts.push(electricalPages());
   for (const it of plan.items) parts.push(wardrobe.printHtml(it.id));
   const furniture = sheets.rows('furniture');
-  if (furniture.length) parts.push(section(t('Furniture'), table(COLUMNS.furniture, furniture)));
+  // the client has no use for type codes and ids
+  const cols = COLUMNS.furniture.filter((c) => c.key !== 'type' && c.key !== 'id');
+  if (furniture.length) parts.push(section(t('Furniture'), table(cols, furniture)));
   if (plan.rooms.length)
     parts.push(
       section(
         t('Surfaces'),
-        `<table>${sheets.surfaceTotals()}</table><table>${sheets.surfaceRooms()}</table>`,
+        `<table>${sheets.surfaceTotals()}</table><h3>${esc(t('Surfaces per room'))}</h3><table>${sheets.surfaceRooms()}</table>`,
       ),
     );
-  if (opts.budget && !VIEWER && sheets.rows('budget').length)
+  if (opts.budget && !VIEWER && priced())
     parts.push(`<div class="pk-page pk-a4">${sheets.shopping()}</div>`);
-  const notes = opts.notes && !VIEWER ? notesRows(plan, { openOnly: true }) : [];
+  const notes =
+    opts.notes && !VIEWER
+      ? notesRows(plan, { openOnly: true }).map((r) => ({ ...r, text: noteText(r.text) }))
+      : [];
   if (notes.length) parts.push(section(t('Open notes'), table(NOTE_COLUMNS, notes)));
   parts.push(
     `<section class="pk-page pk-a4 pk-disc"><h2 class="pk-title">${esc(t('Please read'))}</h2>${DISCLAIMER.map((s) => `<p>${esc(t(s))}</p>`).join('')}</section>`,
@@ -188,7 +197,7 @@ function mount() {
     VIEWER ? '' : `<label><input type="checkbox" id="${id}"> ${esc(label)}</label>`;
   dlg.innerHTML = `<div class="sheet-head"><h2 id="pk-title" class="panel-title">${esc(t('Client pack'))}</h2><button type="button" id="pk-close">${esc(t('Close'))}</button></div>
     <p>${esc(t('Cover, 2D plan, electrical plan, wardrobes, furniture and surfaces in one document. Choose "Save as PDF" in the print window.'))}</p>
-    ${option('pk-budget', t('Add the budget'))}${option('pk-notes', t('Add the open notes'))}
+    ${option('pk-budget', t('Add the budget'))}<p id="pk-noprice" hidden>${esc(t('No prices yet, so the budget is left out. Add them in Lists > Budget.'))}</p>${option('pk-notes', t('Add the open notes'))}
     <button type="button" id="pk-print">${esc(t('Make the document (print / PDF)'))}</button>
     <h3>${esc(t('Files'))}</h3><div class="pk-files"></div>`;
   document.body.append(dlg);
@@ -205,6 +214,13 @@ export async function open() {
     return failed(e);
   }
   if (!dlg) mount();
+  const none = !VIEWER && !priced(),
+    budget = dlg.querySelector('#pk-budget');
+  if (budget) {
+    budget.disabled = none;
+    if (none) budget.checked = false;
+    dlg.querySelector('#pk-noprice').hidden = !none;
+  }
   drawFiles();
   dlg.showModal();
 }

@@ -28,6 +28,7 @@ async def main():
         for lang in ('en', 'ka'):
             await ready(f'?p=demo&lang={lang}')
             await ev('window.print = () => {}')
+            await pg.select_option('#view', 'living'); await pg.wait_for_timeout(2500)
             await pg.click('#packBtn'); await pg.wait_for_selector('#pack[open]', timeout=60000)
             if lang == 'en':
                 check('budget and notes are off by default', await ev("!document.getElementById('pk-budget').checked && !document.getElementById('pk-notes').checked"))
@@ -39,8 +40,12 @@ async def main():
                 check('CSV downloads', (await dl.value).suggested_filename == 'demo-furniture.csv')
                 await pg.click('#pk-print'); await pg.wait_for_function("document.body.classList.contains('ls-printing')", timeout=60000)
                 t = await ev(text)
-                for s in ('electrical plan', 'Scale 1:50 · A3', 'Scale 1:2', 'Furniture', 'Surfaces', 'Tiles', 'These drawings are a visual guide.', 'building safety'):
+                for s in ('electrical plan', 'Scale 1:50 · A4', '1:50 (A4 landscape)', 'Scale 1:2', 'Furniture', 'Surfaces', 'Tiles', 'These drawings are a visual guide.', 'building safety'):
                     check(f'pack has "{s}"', s in t)
+                heads = await ev("[...document.querySelectorAll('#lsprint .pk-page table')].map(t => [...t.querySelectorAll('thead th')].map(h => h.textContent))")
+                check('furniture list without ids', 'ID' not in heads[[i for i, h in enumerate(heads) if 'Qty' in h or 'Item' in h][0]] and 'demo-sofa' not in t, heads[:3])
+                empty = await ev("(() => { const t = document.querySelector('#lsprint #esched table'); return [...t.tHead.rows[0].cells].slice(1).filter((_, i) => !t.tFoot.rows[0].cells[i + 1].textContent).length })()")
+                check('schedule without empty columns', empty == 0, empty)
                 check('left out unless asked: budget and notes', 'Shopping list' not in t and 'Open notes' not in t)
                 check('cover has a picture of the view', (await ev("document.querySelector('#lsprint .pk-cover img').naturalWidth")) > 500)
                 check('short disclaimer on the plan, the electrical plan and every wardrobe page', (t.count('Visual guide only')) >= 2 + await count('.wrp-el'), t.count('Visual guide only'))
@@ -55,11 +60,18 @@ async def main():
                 print('     latin words in the Georgian pack:', left)
             pdf = await pg.pdf(prefer_css_page_size=True, print_background=True, path=f'{out}/pack_{lang}.pdf' if out else None)
             sizes, landscape = pages(pdf)
-            check(f'{lang}: landscape pages, A3 for the drawings', landscape and sizes[0] == 'A4' and sizes[1] == 'A3' and sizes[-1] == 'A4', sizes)
+            check(f'{lang}: the small demo fits landscape A4 throughout', landscape and set(sizes) == {'A4'}, sizes)
             await ev('window.__pack.done()')
             check(f'{lang}: the page is clean after printing', not await ev("document.body.classList.contains('ls-printing') || document.getElementById('lsprint').innerHTML"))
             check(f'{lang}: the app still works: Electrical opens', await ev("document.getElementById('electrical').click() ?? true"))
             await pg.wait_for_function('window.__elec?.on', timeout=30000); await ev('window.__elec.close()')
+        await ready('?p=demo&lang=en')
+        await ev('__editor.plan.items.forEach(i => delete i.price)')
+        await pg.click('#packBtn'); await pg.wait_for_selector('#pack[open]', timeout=60000)
+        check('no prices: the budget cannot be ticked and the dialog says why', await ev("document.getElementById('pk-budget').disabled") and await pg.is_visible('#pk-noprice'))
+        await ev('window.__pack.prepare({ budget: true })')
+        check('no prices: no budget page even when asked', 'Shopping list' not in await ev(text))
+        await ev('window.__pack.done()')
         # client link: the pack without the two optional parts
         store = {'patch': None}
         async def shared(route):

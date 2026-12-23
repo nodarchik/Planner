@@ -499,8 +499,8 @@ function legend(ents) {
   );
   return `<h3>${t('Legend')}</h3><div class="elgs">${rows.join('')}</div><p>${esc(t('h = mounting height in metres above finished floor (centre). Small figures along a wall = distance to the nearer wall end or door frame (m). Switches marked "auto (door)" sit beside the door leaf.'))}</p>`;
 }
-function scheduleHtml(inv) {
-  const cols = [
+function scheduleHtml(inv, trim = false) {
+  let cols = [
       [msg('Sgl'), msg('Single'), (r) => r.socketKinds.single],
       [msg('Dbl'), msg('Double'), (r) => r.socketKinds.double],
       [msg('IP44'), msg('IP44'), (r) => r.socketKinds.ip44],
@@ -533,13 +533,15 @@ function scheduleHtml(inv) {
       [msg('lm'), msg('Lumens'), (r) => Math.round(r.lm)],
     ],
     cell = (v) => `<td>${v || ''}</td>`;
+  if (trim) cols = cols.filter((c) => c[2](inv.total)); // the client pack drops empty columns
   return `<h3>${t('Schedule')}</h3><div class="escroll"><table><thead><tr><th>${t('Room')}</th>${cols.map((c) => `<th><span class="ab">${t(c[0])}</span><span class="fu">${t(c[1])}</span></th>`).join('')}</tr></thead><tbody>${inv.rooms.map((r) => `<tr><th>${esc(r.id ? roomName(r) : t('Outside rooms'))}</th>${cols.map((c) => cell(c[2](r))).join('')}</tr>`).join('')}</tbody>
     <tfoot><tr><th>${t('Total')}</th>${cols.map((c) => cell(c[2](inv.total))).join('')}</tr></tfoot></table></div><p><span class="escr">${esc(t('Sgl/Dbl = single/double sockets, Sw = switch plates.'))} </span>${esc(t('Switches count wall plates. Lights: ceiling, recessed, pendant, strip, track and wall points; "Built-in" are lamps made inside other items (mirror bars, shelf lighting, ...).'))}</p>`;
 }
 const titleHtml = (
   inv,
   half,
-) => `<table class="tb"><tr><th colspan="2">${esc(t('{0} — electrical plan', planName(plan.meta)))}</th></tr><tr><td>${t('Date')}</td><td>${new Date().toISOString().slice(0, 10)}</td></tr><tr><td>${t('Scale')}</td><td>${half ? t('1:100 (A3 landscape)') : t('1:50 (A3 landscape)')}</td></tr>
+  paper = 'A3',
+) => `<table class="tb"><tr><th colspan="2">${esc(t('{0} — electrical plan', planName(plan.meta)))}</th></tr><tr><td>${t('Date')}</td><td>${new Date().toISOString().slice(0, 10)}</td></tr><tr><td>${t('Scale')}</td><td>${half ? t('1:100 (A3 landscape)') : paper === 'A4' ? t('1:50 (A4 landscape)') : t('1:50 (A3 landscape)')}</td></tr>
   <tr><td>${t('Heights')}</td><td>${t('metres above finished floor')}</td></tr><tr><td>${t('Totals')}</td><td>${t('{0} sockets · {1} switches · {2} light points', inv.total.sockets, inv.total.switches, inv.total.lights)}</td></tr><tr><td colspan="2">${esc(t(DISCLAIMER_SHORT))}</td></tr></table>`;
 
 // the drawing, legend, schedule and title of the printed sheet, for the client pack
@@ -549,14 +551,18 @@ export function printSheet() {
     keep = sel;
   sel = null;
   const box = extent(),
-    half = box[2] * 20 > 400 || box[3] * 20 > 190,
+    [w, h] = [box[2] * 20, box[3] * 20],
+    half = w > 322 || h > 268,
+    // A4 when the drawing fits beside the legend (75 mm)
+    paper = !half && w <= 200 && h <= 188 ? 'A4' : 'A3',
     sheet = {
       box,
       mm: half ? 10 : 20, // paper mm per metre
+      paper,
       svg: build(es),
       legend: legend(es),
-      schedule: scheduleHtml(inv),
-      title: titleHtml(inv, half),
+      schedule: scheduleHtml(inv, true),
+      title: titleHtml(inv, half, paper),
       empty: !es.length,
     };
   sel = keep;
