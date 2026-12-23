@@ -4,6 +4,11 @@ export const BUILTIN = ['palace1', 'demo']; // plans in the code; api/project.js
 // is this plan file of one of these apartments: same name and same room ids
 const identity = (p) => JSON.stringify([p.meta?.name, (p.rooms || []).map((r) => r.id).sort()]);
 export const sameApartment = (file, plans) => plans.some((p) => identity(p) === identity(file));
+// null = the file is this apartment's own; else what to ask before it replaces the open one
+export const importQuestion = (file, plans) =>
+  sameApartment(file, plans)
+    ? null
+    : `The file is "${file.meta?.name || 'unnamed'}", the open apartment is "${plans[0].meta?.name}", and their name or rooms differ. Replace the contents of "${plans[0].meta?.name}" with the file?`;
 export const validId = (id) => typeof id === 'string' && /^[a-z0-9][a-z0-9-]{0,39}$/.test(id);
 export let PROJECT = DEFAULT_ID; // live binding, set by boot.js before the app is imported
 export const setProject = (id) => {

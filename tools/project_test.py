@@ -48,12 +48,19 @@ async def main():
         if shots: await pg.screenshot(path=f'{shots}/demo_plan2d.png')
         await pg.keyboard.press('Escape'); await pg.click('#move')
         other = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src/plan/palace1.json')))
-        msgs = []
-        async def dialog(dg): msgs.append(dg.message); await dg.accept()
+        msgs = []; accept = {'v': False}
+        async def dialog(dg): msgs.append(dg.message); await (dg.accept() if accept['v'] else dg.dismiss())
         pg.on('dialog', dialog)
-        await pg.set_input_files('#importFile', files=[{'name': 'palace1.json', 'mimeType': 'application/json', 'buffer': json.dumps(other).encode()}])
-        await pg.wait_for_timeout(1000)
-        check('import of another apartment is refused', len(msgs) == 1 and 'another apartment' in msgs[0] and await ev('__editor.plan.meta.name') == 'Demo flat', msgs)
+        async def load_file(data):
+            await pg.set_input_files('#importFile', files=[{'name': 'plan.json', 'mimeType': 'application/json', 'buffer': json.dumps(data).encode()}]); await pg.wait_for_timeout(1500)
+        await load_file(other)
+        check('import of another apartment asks, naming both', len(msgs) == 1 and 'Palace 1' in msgs[0] and 'Demo flat' in msgs[0] and 'Replace' in msgs[0], msgs)
+        check('cancel changes nothing', await ev('__editor.plan.meta.name') == 'Demo flat' and not await ev('__editor.describe().length'))
+        own = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src/plan/demo.json'))); own['meta']['name'] = 'Demo flat, two rooms'
+        accept['v'] = True; await load_file(own)
+        check('accept replaces the contents', len(msgs) == 2 and await ev('__editor.plan.meta.name') == 'Demo flat, two rooms', msgs)
+        await ev('__editor.undo()'); await pg.wait_for_timeout(1000)
+        check('undo brings the open apartment back', await ev('__editor.plan.meta.name') == 'Demo flat')
         await ev("document.getElementById('addBtn').click()"); await pg.wait_for_timeout(500)
         keys = await ev('Object.keys(localStorage)')
         check('demo: edits are stored under its own keys', 'planner:demo:plan-patch-v1' in keys and 'palace1-plan-patch-v1' not in keys, keys)

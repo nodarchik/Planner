@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   sameApartment,
+  importQuestion,
   setProject,
   storageKey,
   validId,
@@ -64,7 +65,7 @@ test('defaults fill missing meta keys and leave a complete plan as it is', () =>
   assert.ok(bare.meta.sun.month && bare.meta.site.lat);
 });
 
-test('import accepts only the open apartment', () => {
+test('import asks before a file that is not the open apartment replaces it', () => {
   const plan = realPlan(),
     renamed = { ...plan, meta: { ...plan.meta, name: 'Other' } },
     fewer = { ...plan, rooms: plan.rooms.slice(1) };
@@ -73,4 +74,8 @@ test('import accepts only the open apartment', () => {
   assert.ok(!sameApartment(renamed, [plan]));
   assert.ok(!sameApartment(fewer, [plan]));
   assert.ok(!sameApartment({ rooms: plan.rooms }, [plan]));
+  assert.equal(importQuestion(structuredClone(plan), [plan]), null);
+  const q = importQuestion(renamed, [plan]);
+  assert.ok(q.includes('"Other"') && q.includes(`"${plan.meta.name}"`) && /Replace/.test(q), q);
+  assert.ok(importQuestion(fewer, [plan]).includes('Replace'));
 });
