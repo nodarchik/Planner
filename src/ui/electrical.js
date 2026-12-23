@@ -3,7 +3,7 @@ import { state } from '../scene.js';
 import { plan } from '../plan/plan.js';
 import { bbox, planGeom, pointInPoly } from '../plan/geom.js';
 import { footprints } from '../plan/footprints.js';
-import { coreExtent, wallGeom } from '../plan/plan2d.js';
+import { coreExtent, wallGeom, wide } from '../plan/plan2d.js';
 import {
   LIGHT_SYMS,
   attach,
@@ -286,10 +286,15 @@ function build(ents) {
                 ]
               : [nm];
         let ln = [nm],
-          [x, y, ok] = nameSpot(r.poly, nm.length * 0.09, 0.15, placed);
+          [x, y, ok] = nameSpot(r.poly, nm.length * 0.09 * wide(nm), 0.15, placed);
         if (!ok && two.length > 1) {
           ln = two;
-          [x, y] = nameSpot(r.poly, Math.max(...two.map((l) => l.length)) * 0.09, 0.3, placed);
+          [x, y] = nameSpot(
+            r.poly,
+            Math.max(...two.map((l) => l.length)) * 0.09 * wide(nm),
+            0.3,
+            placed,
+          );
         }
         return `<text class="rname" x="${f(x)}" y="${f(y)}">${ln.map((l, i) => `<tspan x="${f(x)}" dy="${i ? 0.17 : 0}">${esc(l)}</tspan>`).join('')}</text>`;
       })
@@ -371,7 +376,7 @@ function build(ents) {
       px = u.reduce((t, q) => t + q.x, 0) / u.length,
       py = u.reduce((t, q) => t + q.y, 0) / u.length,
       lines = u.map(text),
-      w = Math.max(...lines.map((l) => l.length)) * 0.062,
+      w = Math.max(...lines.map((l) => l.length * wide(l))) * 0.062,
       hgt = lines.length * LH,
       n = e.a ? [e.a.nx, e.a.ny] : null,
       poly = plan.rooms.find((r) => r.id === e.room)?.poly;

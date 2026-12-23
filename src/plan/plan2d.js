@@ -92,7 +92,9 @@ const ovl = (p, q) =>
   Math.max(0, Math.min(p[3], q[3]) - Math.max(p[1], q[1]));
 // text width estimate: 0.65 x height per character (a little over the 0.6 average, so boxes stay clear of the real glyphs)
 const TW = 0.65;
-export const textW = (s, h) => s.length * h * TW;
+// Georgian glyphs are wider than Latin ones
+export const wide = (s) => (/[\u10a0-\u10ff]/.test(s) ? 1.25 : 1);
+export const textW = (s, h) => s.length * h * TW * wide(s);
 // box of a text primitive { at (baseline point), s, h, rot }
 export function textBox(p) {
   const w = textW(p.s, p.h);
@@ -593,7 +595,7 @@ export function drawing(plan, opts = {}) {
       const p = { t: 'text', at: [f(x), f(yy)], s, h: hs[i], rot: 0, anchor: 'middle', room: r.id };
       L.TEXT.push(p);
       texts.push(textBox(p));
-      yy += 0.04;
+      yy += wide(s) > 1 ? 0.08 : 0.04; // Georgian descenders are deeper
     });
   }
 
