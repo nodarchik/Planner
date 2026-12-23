@@ -140,7 +140,11 @@ export function renderPlanNotes() {
     ...list.filter((c) => c.severity === 'accepted'),
   ];
   let fixBtn = null;
-  if (PROJECT === DEFAULT_ID && activeChecks.some((c) => FIXABLE_ITEMS.has(c.item))) {
+  if (
+    import.meta.env?.VITE_SHIP_PALACE1 !== false &&
+    PROJECT === DEFAULT_ID &&
+    activeChecks.some((c) => FIXABLE_ITEMS.has(c.item))
+  ) {
     fixBtn = el('button', 'fix-btn', 'Resolve warnings');
     fixBtn.id = 'fixWarnings';
     fixBtn.type = 'button';

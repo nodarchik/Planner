@@ -4,18 +4,43 @@ import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('.', import.meta.url)).replace(/\/$/, '');
 
+// PLANS=demo (comma list) picks the built-in plans a build ships; default all. The first of them opens without ?p=, palace1 if it is there.
+const BUILT_IN = ['palace1', 'demo'],
+  ship = (process.env.PLANS || BUILT_IN.join()).split(',').map((s) => s.trim()),
+  unknown = ship.filter((id) => !BUILT_IN.includes(id));
+if (unknown.length) throw new Error(`PLANS: unknown plan ${unknown.join(', ')}`);
+const plansDefine = {
+  'import.meta.env.VITE_SHIP_PALACE1': String(ship.includes('palace1')),
+  'import.meta.env.VITE_SHIP_DEMO': String(ship.includes('demo')),
+  'import.meta.env.VITE_OPEN_ID': JSON.stringify(ship.includes('palace1') ? 'palace1' : ship[0]),
+};
+// index.html is written for palace1: a build without it must not carry its name, camera list or tables
+const stripPalace1 = {
+  name: 'strip-palace1',
+  transformIndexHtml: (html) =>
+    ship.includes('palace1')
+      ? html
+      : html
+          .replace(/<title>.*?<\/title>/, '<title>Apartment</title>')
+          .replace(/<h1>.*?<\/h1>/, '<h1>Apartment</h1>')
+          .replace(/(<select id="view"[^>]*>)[\s\S]*?(<\/select>)/, '$1$2')
+          .replace(/<(h2|table|p) data-palace1>[\s\S]*?<\/\1>/g, ''),
+};
+
 // `npm run build` → dist/ for Vercel (code + public/ assets).
 // `npm run build:single` → dist-single/index.html, one self-contained file for the Claude artifact:
 // no external models, scanned maps or sky (the procedural fallbacks are used), fonts still come from Google Fonts.
 export default defineConfig(({ mode }) =>
   mode === 'single'
     ? {
-        plugins: [viteSingleFile()],
+        plugins: [stripPalace1, viteSingleFile()],
         publicDir: false,
-        define: { 'import.meta.env.VITE_NO_ASSETS': '"1"' },
+        define: { ...plansDefine, 'import.meta.env.VITE_NO_ASSETS': '"1"' },
         build: { outDir: 'dist-single', chunkSizeWarningLimit: 4000 },
       }
     : {
+        plugins: [stripPalace1],
+        define: plansDefine,
         build: {
           chunkSizeWarningLimit: 1200,
           rolldownOptions: {

@@ -3,10 +3,10 @@ import { initPlan, plan } from './plan/plan.js';
 import { DEFAULT_ID, setProject, validId } from './plan/project.js';
 import { PWKEY, authHeaders } from './plan/access.js';
 
-const PLANS = {
-  palace1: () => import('./plan/palace1.json'),
-  demo: () => import('./plan/demo.json'),
-};
+// only the plans this build ships (PLANS in vite.config.js); the rest are not in the output
+const PLANS = {};
+if (import.meta.env.VITE_SHIP_PALACE1) PLANS.palace1 = () => import('./plan/palace1.json');
+if (import.meta.env.VITE_SHIP_DEMO) PLANS.demo = () => import('./plan/demo.json');
 const loader = document.getElementById('loader');
 
 // index.html is written for palace1: another apartment takes its name and drops what only palace1 has
@@ -73,7 +73,7 @@ async function fetchPlan(id) {
 }
 
 async function boot() {
-  const id = new URLSearchParams(location.search).get('p') || DEFAULT_ID;
+  const id = new URLSearchParams(location.search).get('p') || import.meta.env.VITE_OPEN_ID;
   if (!validId(id)) return notFound(id);
   const data = Object.hasOwn(PLANS, id) ? (await PLANS[id]()).default : await fetchPlan(id);
   if (!data) return;
