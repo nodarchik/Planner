@@ -586,4 +586,6 @@ export default {
   'Copy this link now, it is shown only once: {0}':
     'დააკოპირეთ ბმული ახლავე, ის მხოლოდ ერთხელ ჩანს: {0}',
   'New link, shown only now: {0}': 'ახალი ბმული, მხოლოდ ახლა ჩანს: {0}',
+  // Client link language
+  "Language of the client's page": 'კლიენტის გვერდის ენა',
 };

@@ -2,13 +2,22 @@
 import { PROJECT, withProject } from '../plan/project.js';
 import { VIEWER, askPassword, authHeaders } from '../plan/access.js';
 import { showPanel } from './toast.js';
-import { t } from '../i18n.js';
+import { lang, t } from '../i18n.js';
 
 const button = document.getElementById('shareBtn');
 
+let linkLang = lang; // the language the client's link opens in
 function panel(text, actions = []) {
   document.getElementById('sharenote')?.remove();
   const n = showPanel(text, [...actions, [t('Close'), () => n.remove()]], { id: 'sharenote' });
+  if (!actions.length) return;
+  const pick = document.createElement('select');
+  pick.className = 'sel';
+  pick.setAttribute('aria-label', t("Language of the client's page"));
+  pick.append(new Option('ქართული', 'ka'), new Option('English', 'en'));
+  pick.value = linkLang;
+  pick.onchange = () => (linkLang = pick.value);
+  n.querySelector('p').after(pick);
 }
 const CHOICES = [
   [t('New link'), () => send('POST')],
@@ -36,7 +45,9 @@ async function send(method) {
   if (r.ok && method === 'DELETE' && j?.ok)
     return panel(t('The link is revoked. It does not open any more.'), CHOICES);
   if (r.ok && j?.token)
-    return made(`${location.origin}${location.pathname}?p=${PROJECT}#s=${j.token}`);
+    return made(
+      `${location.origin}${location.pathname}?p=${PROJECT}&lang=${linkLang}#s=${j.token}`,
+    );
   panel(
     j?.error && j.error !== 'storage not configured'
       ? j.error
