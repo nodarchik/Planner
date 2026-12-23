@@ -18,19 +18,31 @@ async def main():
         await load(); await pg.click('#move')
         check('edit bar shown', await ev("!document.getElementById('editbar').hidden"))
         n0 = await ev("__editor.plan.items.length")
-        # a wall moves by dragging only after an earlier click selected it
+        # a wall moves by dragging only after a click selected it: a drag that starts on it just orbits
         await pg.select_option('#view', 'top'); await pg.wait_for_timeout(2500)
         wx = "__editor.plan.walls.find(w => w.id === 'w-b2-east').from[0]"; x0 = await ev(wx)
-        px, py = await ev("__editor.screen(5.6, 6.3, 2.8)"); qx, qy = await ev("__editor.screen(6.0, 6.3, 2.8)")
-        async def drag():
-            await pg.mouse.move(px, py); await pg.mouse.down(); await pg.mouse.move(qx, qy, steps=6); await pg.mouse.up(); await pg.wait_for_timeout(600)
-        await drag(); check('first press on a wall selects it and does not move it', await ev(wx) == x0 and await ev("document.getElementById('selname').textContent.includes('w-b2-east') || !document.getElementById('selpanel').hidden"), [x0, await ev(wx)])
-        await ev("__editor.select(null)"); cam0 = await ev('__bindings.cam')
-        await pg.mouse.move(px, py); await pg.mouse.down(); await pg.mouse.move(px, py - 120, steps=6); await pg.mouse.up(); await pg.wait_for_timeout(1500)
-        cam1 = await ev('__bindings.cam'); check('a drag on a wall that was not selected orbits', sum(abs(a - b) for a, b in zip(cam0, cam1)) > 0.5 and await ev(wx) == x0, [cam0, cam1])
-        await pg.select_option('#view', 'bed1'); await pg.select_option('#view', 'top'); await pg.wait_for_timeout(2500)
-        await ev("__editor.select({kind:'wall', id:'w-b2-east'})")
-        await drag(); check('a selected wall moves by dragging', await ev(wx) > x0 + 0.2, [x0, await ev(wx)])
+        shut = "document.getElementById('selpanel').hidden"
+        cdp = await ctx.new_cdp_session(pg)
+        async def at(x): return await ev(f"__editor.screen({x}, 6.3, 2.8)")
+        async def mouse(a, b):
+            await pg.mouse.move(*a); await pg.mouse.down(); await pg.mouse.move(*b, steps=6); await pg.mouse.up(); await pg.wait_for_timeout(1500)
+        async def touch(a, b):
+            point = lambda i: [{'x': a[0] + (b[0] - a[0]) * i / 6, 'y': a[1] + (b[1] - a[1]) * i / 6}]
+            await cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': point(0)})
+            for i in range(1, 7): await cdp.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': point(i)})
+            await cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []}); await pg.wait_for_timeout(1500)
+        for name, drag in (('mouse', mouse), ('touch', touch)):
+            cam0 = await ev('__bindings.cam'); seen = []
+            for _ in range(2):
+                (px, py), (qx, _y) = await at(5.6), await at(6.0)
+                await drag((px, py), (qx, py - 60)); seen.append((await ev(wx), await ev(shut)))
+            cam1 = await ev('__bindings.cam')
+            check(f'{name}: two orbit drags from the same wall leave it in place and unselected', seen == [(x0, True)] * 2 and sum(abs(a - b) for a, b in zip(cam0, cam1)) > 0.5, [seen, cam0, cam1])
+            await pg.select_option('#view', 'bed1'); await pg.select_option('#view', 'top'); await pg.wait_for_timeout(2500)
+        (px, py), (qx, _y) = await at(5.6), await at(6.0)
+        await pg.mouse.click(px, py); await pg.wait_for_timeout(600)
+        check('a click on a wall selects it and does not move it', not await ev(shut) and await ev(wx) == x0, [x0, await ev(wx)])
+        await mouse((px, py), (qx, py)); check('a selected wall moves by dragging', await ev(wx) > x0 + 0.2, [x0, await ev(wx)])
         await ev("__editor.undo()"); check('undo puts the dragged wall back', await ev(wx) == x0)
         await ev("__editor.select(null)")
         # field edit through the panel

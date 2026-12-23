@@ -1586,9 +1586,13 @@ function overlap2d(a, b) {
     oz = Math.min(a[3], b[3]) - Math.max(a[1], b[1]);
   return [ox, oz];
 }
+// a press on an unselected wall selects it only if it ends as a click: a drag just orbits
+let wallPress = null;
+const CLICK_SLOP = 6; // px
 stage.addEventListener(
   'pointerdown',
   (ev) => {
+    wallPress = null; // a second finger ends the click too
     if (!state.moveMode || ev.button !== 0 || drag) return;
     if (measureMode) {
       const pt = pickPoint(ev);
@@ -1630,13 +1634,14 @@ stage.addEventListener(
     }
     const h = pick(ev);
     if (!h) return;
-    const selected = sel?.kind === h.kind && sel.id === h.id;
-    select({ kind: h.kind, id: h.id });
+    const selected = sel?.kind === h.kind && sel.id === h.id,
+      target = { kind: h.kind, id: h.id };
     if (h.kind === 'wall') {
       const w = wallOf(h.id),
         ax = wallAxis(w),
         oi = openingAt(w, ax === 'x' ? h.point.x : h.point.z);
       if (oi >= 0) {
+        select(target);
         ev.stopPropagation();
         dragPlane.set(new V3(0, 1, 0), -h.point.y);
         ray.ray.intersectPlane(dragPlane, hitP); // an opening slides, the wall stays
@@ -1655,8 +1660,12 @@ stage.addEventListener(
         return;
       }
       // a measured wall moves only after an earlier click selected it; until then the drag orbits
-      if (!selected) return;
+      if (!selected) {
+        if (ev.isPrimary) wallPress = { id: ev.pointerId, x: ev.clientX, y: ev.clientY, target };
+        return;
+      }
     }
+    select(target);
     ev.stopPropagation();
     const objs = objectsOf(sel),
       bb = new THREE.Box3();
@@ -1733,6 +1742,9 @@ stage.addEventListener(
   { capture: true },
 );
 renderer.domElement.addEventListener('pointermove', (ev) => {
+  const p = wallPress;
+  if (p?.id === ev.pointerId && Math.hypot(ev.clientX - p.x, ev.clientY - p.y) > CLICK_SLOP)
+    wallPress = null;
   if (drag && ev.pointerId === drag.id) {
     aim(ev);
     if (!ray.ray.intersectPlane(dragPlane, hitP)) return;
@@ -1865,6 +1877,10 @@ function cancelOp() {
   if (drag?.op) stopOp(drag, false);
 }
 function endDrag(ev) {
+  if (wallPress?.id === ev.pointerId) {
+    if (ev.type === 'pointerup') select(wallPress.target);
+    wallPress = null;
+  }
   if (!drag || ev.pointerId !== drag.id) return;
   const d = drag;
   drag = null;
