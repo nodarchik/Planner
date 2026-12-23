@@ -1365,7 +1365,7 @@ export function open(id, key) {
     id ||
       (list.some((w) => w.id === pre)
         ? pre
-        : list.some((w) => w.id === 'closet-b1')
+        : import.meta.env.VITE_SHIP_PALACE1 && list.some((w) => w.id === 'closet-b1')
           ? 'closet-b1'
           : list[0].id),
     key,

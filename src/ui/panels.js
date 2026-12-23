@@ -31,10 +31,13 @@ function highlight(id) {
   rebuildPT();
 }
 
-const FIXABLE_ITEMS = new Set(['basin-wc', 'w-east@1.69', 'closet-b1']);
+// palace1's own ids: a build without its plan drops them
+const FIXABLE_ITEMS = new Set(
+  import.meta.env.VITE_SHIP_PALACE1 ? ['basin-wc', 'w-east@1.69', 'closet-b1'] : [],
+);
 function resolveWarnings() {
   const ed = window.__editor;
-  if (!ed) return;
+  if (!import.meta.env.VITE_SHIP_PALACE1 || !ed) return;
   const r2 = (v) => Math.round(v * 100) / 100;
   ed.edit(() => {
     const byId = (id) => plan.items.find((i) => i.id === id);
