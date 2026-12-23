@@ -29,10 +29,10 @@ async def main():
         check('demo: no palace1 dimensions table', await ev("document.querySelectorAll('[data-palace1]').length") == 0)
         check('demo: plan is asked for by id', api and all(u.endswith('/api/plan?p=demo') for u in api), api)
         if shots: await pg.wait_for_timeout(1500); await pg.screenshot(path=f'{shots}/demo_overview.png')
-        for v in ('entrance', 'bedroom', 'bathroom'):
+        for v in ('living', 'kitchen', 'bedroom', 'bathroom'):
             await pg.select_option('#view', v); await pg.wait_for_timeout(1500)
             if shots: await pg.screenshot(path=f'{shots}/demo_{v}.png')
-        await pg.select_option('#view', 'entrance'); await pg.click('#walk')
+        await pg.select_option('#view', 'living'); await pg.click('#walk')
         await pg.wait_for_function("document.body.classList.contains('walking')", timeout=30000)
         pos = await ev('__walk.pos'); check('demo: Walk starts inside the flat', 0 < pos[0] < 8 and 0 < pos[1] < 5, pos)
         await pg.keyboard.down('KeyW'); await pg.wait_for_timeout(800); await pg.keyboard.up('KeyW')
@@ -65,6 +65,13 @@ async def main():
         keys = await ev('Object.keys(localStorage)')
         check('demo: edits are stored under its own keys', 'planner:demo:plan-patch-v1' in keys and 'palace1-plan-patch-v1' not in keys, keys)
         check('demo: no console errors', not errs, errs[:5])
+        # no WebGL: a message instead of an endless loader
+        for lang, word in (('en', 'cannot show 3D'), ('ka', '3D-ს ვერ აჩვენებს')):
+            c = await b.new_context(); q = await c.new_page()
+            await c.add_init_script("const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, ...a) { return t.startsWith('webgl') ? null : g.call(this, t, ...a) }")
+            await q.goto(url + f'?p=demo&lang={lang}'); await q.wait_for_selector('#loader .gate', timeout=30000)
+            check(f'no WebGL ({lang}): a clear message', word.lower() in (await q.text_content('#loader')).lower(), await q.inner_text('#loader'))
+            await c.close()
         errs.clear()
         await pg.goto(url); await ready(pg)
         check('default page is palace1, untouched', await pg.title() == 'Palace 1 Apartment' and await ev("document.querySelectorAll('#view option').length") == 26, await pg.title())

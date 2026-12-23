@@ -1088,6 +1088,8 @@ export default {
   '1:50 (A4 landscape)': '1:50 (A4 ალბომური)',
   'No prices yet, so the budget is left out. Add them in Lists > Budget.':
     'ფასები ჯერ არ არის, ამიტომ ბიუჯეტი არ ჩაირთვება. დაამატეთ: სიები > ბიუჯეტი.',
+  'This browser cannot show 3D (WebGL is off or not supported). Try another browser or device, or turn on hardware acceleration in the browser settings.':
+    'ეს ბრაუზერი 3D-ს ვერ აჩვენებს (WebGL გამორთულია ან არ არის მხარდაჭერილი). სცადეთ სხვა ბრაუზერი ან მოწყობილობა, ან ჩართეთ აპარატურული აჩქარება ბრაუზერის პარამეტრებში.',
   'Cream ceramic tile': 'კრემისფერი კერამიკული ფილა',
   'Oak planks': 'მუხის იატაკი',
   'Oak chevron': 'ფრანგული ნაძვი',

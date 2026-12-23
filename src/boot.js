@@ -89,8 +89,24 @@ async function fetchPlan(id) {
 // what a reload would lose: edits that are not being saved (hold mode)
 let atRisk = () => false;
 
+// three.js throws without WebGL, which left the loader running for ever
+function hasWebGL() {
+  try {
+    const c = document.createElement('canvas');
+    return !!(c.getContext('webgl2') || c.getContext('webgl'));
+  } catch (e) {
+    return false;
+  }
+}
+
 async function boot() {
   await initLang();
+  if (!hasWebGL())
+    return screen(
+      t(
+        'This browser cannot show 3D (WebGL is off or not supported). Try another browser or device, or turn on hardware acceleration in the browser settings.',
+      ),
+    );
   const id = new URLSearchParams(location.search).get('p') || import.meta.env.VITE_OPEN_ID;
   if (!validId(id)) return notFound(id);
   let data = Object.hasOwn(PLANS, id) ? (await PLANS[id]()).default : await fetchPlan(id);
