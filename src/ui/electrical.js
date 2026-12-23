@@ -516,7 +516,7 @@ function scheduleHtml(inv) {
 }
 const titleHtml = (
   inv,
-) => `<table class="tb"><tr><th colspan="2">${t('Palace 1 — electrical plan')}</th></tr><tr><td>${t('Date')}</td><td>${new Date().toISOString().slice(0, 10)}</td></tr><tr><td>${t('Scale')}</td><td>${t('1:50 (A3 landscape)')}</td></tr>
+) => `<table class="tb"><tr><th colspan="2">${esc(t('{0} — electrical plan', plan.meta.name))}</th></tr><tr><td>${t('Date')}</td><td>${new Date().toISOString().slice(0, 10)}</td></tr><tr><td>${t('Scale')}</td><td>${t('1:50 (A3 landscape)')}</td></tr>
   <tr><td>${t('Heights')}</td><td>${t('metres above finished floor')}</td></tr><tr><td>${t('Totals')}</td><td>${t('{0} sockets · {1} switches · {2} light points', inv.total.sockets, inv.total.switches, inv.total.lights)}</td></tr></table>`;
 
 /* ---------- selection panel ---------- */

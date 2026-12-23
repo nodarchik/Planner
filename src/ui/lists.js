@@ -1,6 +1,7 @@
 // Lists mode: furniture, wardrobe parts and electrical counts as tables with CSV download. A tab is one entry of TABS.
 import { state } from '../scene.js';
 import { plan } from '../plan/plan.js';
+import { PROJECT } from '../plan/project.js';
 import { setPhoto } from '../pathtracer.js';
 import { applyCut } from './toolbar.js';
 import { edit, setMove } from './editor.js';
@@ -32,25 +33,25 @@ const TABS = [
   {
     id: 'furniture',
     label: 'Furniture',
-    file: 'palace1-furniture.csv',
+    file: `${PROJECT}-furniture.csv`,
     rows: () => furnitureRows(plan, builtSizes()),
   },
   {
     id: 'wardrobe',
     label: 'Wardrobe parts',
-    file: 'palace1-wardrobe-parts.csv',
+    file: `${PROJECT}-wardrobe-parts.csv`,
     rows: () => wardrobeRows(plan),
   },
   {
     id: 'electrical',
     label: 'Electrical',
-    file: 'palace1-electrical.csv',
+    file: `${PROJECT}-electrical.csv`,
     rows: () => electricalRows(plan, fixedLamps()),
   },
   {
     id: 'budget',
     label: 'Budget',
-    file: 'palace1-budget.csv',
+    file: `${PROJECT}-budget.csv`,
     rows: () => budgetRows(plan, PRODUCTS),
     cols: BUDGET_COLUMNS,
     csvRows: budgetCsvRows,
@@ -58,7 +59,7 @@ const TABS = [
   {
     id: 'surfaces',
     label: 'Surfaces',
-    file: 'palace1-surfaces.csv',
+    file: `${PROJECT}-surfaces.csv`,
     rows: () => roomSurfaces(plan),
     cols: SURFACE_COLUMNS,
     csvRows: (r) => surfaceCsvRows(r, wasteOf(plan)),
@@ -66,11 +67,11 @@ const TABS = [
   {
     id: 'notes',
     label: 'Notes',
-    file: 'palace1-notes.csv',
+    file: `${PROJECT}-notes.csv`,
     rows: () => notesRows(plan),
     cols: NOTE_COLUMNS,
   },
-  { id: 'plan2d', label: '2D plan', file: 'palace1-plan.svg', view: true },
+  { id: 'plan2d', label: '2D plan', file: `${PROJECT}-plan.svg`, view: true },
 ];
 const $ = (id) => document.getElementById(id),
   tabOf = (id) => TABS.find((t) => t.id === id) || TABS[0],
@@ -103,7 +104,8 @@ function mount() {
     tabOf(tab).view
       ? download(tabOf(tab).file, planSvg(), 'image/svg+xml')
       : download(tabOf(tab).file, csv(tab), 'text/csv;charset=utf-8');
-  $('lsDxf').onclick = () => download('palace1-plan.dxf', toDxf(planDrawing()), 'application/dxf');
+  $('lsDxf').onclick = () =>
+    download(`${PROJECT}-plan.dxf`, toDxf(planDrawing()), 'application/dxf');
   $('lsPrint').onclick = () => print();
   $('lsSum').onchange = (ev) => {
     if (ev.target.id === 'lsWaste') return wasteEdit(ev.target);
@@ -314,14 +316,14 @@ function planPrintHtml() {
     date = new Date().toISOString().slice(0, 10),
     holder = document.createElement('div');
   holder.append(sizeMm(toSvg(dr), dr));
-  return `<section class="lsp-plan"><div class="lsp-svg" style="width:${w}mm;height:${h}mm">${holder.innerHTML}</div><div class="lsp-title"><b>${esc(plan.meta.name || 'Palace 1')} · floor plan</b><span>Scale 1:50 · A3</span><span>${date}</span><span>Dimensions in metres</span><i class="lsp-bar" title="1 m"></i><span class="lsp-1m">0 — 1 m</span></div></section>`;
+  return `<section class="lsp-plan"><div class="lsp-svg" style="width:${w}mm;height:${h}mm">${holder.innerHTML}</div><div class="lsp-title"><b>${esc(plan.meta.name)} · floor plan</b><span>Scale 1:50 · A3</span><span>${date}</span><span>Dimensions in metres</span><i class="lsp-bar" title="1 m"></i><span class="lsp-1m">0 — 1 m</span></div></section>`;
 }
 // A4 portrait shopping list: rooms as sections, tick box, totals (shows the current filter)
 function printHtml() {
   const rs = rows('budget').filter(shown),
     t = budgetTotals(rs),
     rooms = [...new Set(rs.map((r) => r.room))];
-  return `<section class="lsp-page"><header><h1>Shopping list</h1><span>Palace 1</span></header>${rooms
+  return `<section class="lsp-page"><header><h1>Shopping list</h1><span>${esc(plan.meta.name)}</span></header>${rooms
     .map((room) => {
       const mine = rs.filter((r) => r.room === room);
       return `<h2>${esc(room)}</h2><table><thead><tr><th class="tk"></th><th>Item</th><th>Shop</th><th class="num">Qty</th><th class="num">Price</th><th class="num">Total</th></tr></thead><tbody>${mine

@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { scene, state } from '../scene.js';
 import { plan } from '../plan/plan.js';
+import { DEFAULT_ID, PROJECT } from '../plan/project.js';
 import { runChecks, summary } from '../plan/checks.js';
 import { itemGroups } from '../items/index.js';
 import { rebuildPT } from '../pathtracer.js';
@@ -139,7 +140,7 @@ export function renderPlanNotes() {
     ...list.filter((c) => c.severity === 'accepted'),
   ];
   let fixBtn = null;
-  if (activeChecks.some((c) => FIXABLE_ITEMS.has(c.item))) {
+  if (PROJECT === DEFAULT_ID && activeChecks.some((c) => FIXABLE_ITEMS.has(c.item))) {
     fixBtn = el('button', 'fix-btn', 'Resolve warnings');
     fixBtn.id = 'fixWarnings';
     fixBtn.type = 'button';

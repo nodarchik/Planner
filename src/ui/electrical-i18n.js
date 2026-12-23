@@ -1,8 +1,10 @@
 // Electrical plan strings: English text is the key; `ka` gives the Georgian. Language is kept in localStorage, default Georgian.
+import { DEFAULT_ID, PROJECT } from '../plan/project.js';
+
 const KEY = 'palace1-elec-lang';
 export const ka = {
   'Electrical plan': 'ელექტრო გეგმა',
-  'Palace 1 — electrical plan': 'Palace 1 — ელექტრო გეგმა',
+  '{0} — electrical plan': '{0} — ელექტრო გეგმა',
   Legend: 'პირობითი აღნიშვნები',
   Schedule: 'სპეციფიკაცია',
   Room: 'ოთახი',
@@ -194,6 +196,7 @@ export function setLang(l) {
 }
 export const t = (key, ...a) =>
   String((lang === 'ka' ? ka[key] : en[key]) ?? key).replace(/\{(\d)\}/g, (_, i) => a[i]);
-export const roomName = (r) => (lang === 'ka' && ka[`room:${r.id}`]) || r.name || r.id;
+export const roomName = (r) =>
+  (lang === 'ka' && PROJECT === DEFAULT_ID && ka[`room:${r.id}`]) || r.name || r.id;
 export const tn = (note) =>
   (lang === 'ka' && ka[`note:${String(note).trim().toLowerCase()}`]) || note;

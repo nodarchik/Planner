@@ -14,6 +14,7 @@ import {
 import { composer } from './post.js';
 import { M } from './materials.js';
 import { setView } from './ui/views.js';
+import { PROJECT } from './plan/project.js';
 import { syncLights } from './lighting.js';
 import { setFast } from './fast.js';
 
@@ -681,7 +682,7 @@ photoSave.onclick = () => {
   if (!photoUrl) return;
   const a = document.createElement('a');
   a.href = photoUrl;
-  a.download = `palace1-photo-${photoSize[0]}x${photoSize[1]}.png`;
+  a.download = `${PROJECT}-photo-${photoSize[0]}x${photoSize[1]}.png`;
   a.click();
 };
 

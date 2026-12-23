@@ -41,7 +41,7 @@ import {
   save as syncSave,
   setApplier,
 } from '../plan/sync.js';
-import { storageKey } from '../plan/project.js';
+import { PROJECT, storageKey } from '../plan/project.js';
 
 const PKEY = storageKey('plan-patch-v1'),
   BKEY = storageKey('plan-base-v1'),
@@ -147,7 +147,7 @@ function savedCopies() {
 // saved edits could not be loaded or applied: leave them as they are, everywhere, and offer a way out
 export function holdEdits(text = LOAD_FAILED) {
   hold();
-  const save = () => download('palace1-saved-edits.json', savedCopies()),
+  const save = () => download(`${PROJECT}-saved-edits.json`, savedCopies()),
     any = !!savedCopies();
   showPanel(
     any ? `${text} Download saved edits gives you the copies kept in this browser.` : text,
@@ -1114,7 +1114,7 @@ $('resetPlan').onclick = () => {
     return;
   resetPlan();
 };
-$('exportPlan').onclick = () => download('palace1.json', JSON.stringify(plan, null, 1));
+$('exportPlan').onclick = () => download(`${PROJECT}.json`, JSON.stringify(plan, null, 1));
 $('importPlan').onclick = () => $('importFile').click();
 $('importFile').onchange = async (ev) => {
   const f = ev.target.files[0];
