@@ -128,8 +128,18 @@ const current = () => {
 };
 
 /* ---------- the drawing ---------- */
+// the walls' extent, grown to the labels of the last build(): call it after build()
+let labelBoxes = [];
 function extent() {
-  const [x0, y0, x1, y1] = coreExtent(plan);
+  const [x0, y0, x1, y1] = labelBoxes.reduce(
+    (a, [bx0, by0, bx1, by1]) => [
+      Math.min(a[0], bx0 - 0.05),
+      Math.min(a[1], by0 - 0.05),
+      Math.max(a[2], bx1 + 0.05),
+      Math.max(a[3], by1 + 0.05),
+    ],
+    coreExtent(plan).map(Number),
+  );
   return [x0, y0, f(x1 - x0), f(y1 - y0)];
 }
 function wallSvg(w, rects) {
@@ -329,6 +339,7 @@ function build(ents) {
       ].map(Number),
     );
   // symbols first (so labels keep clear of them), then labels
+  labelBoxes = [];
   const lab = [];
   for (const e of ents) {
     const at = e.a,
@@ -434,6 +445,7 @@ function build(ents) {
       if (!best || sc < best.sc) best = { ...c, sc };
     }
     placed.push(best.b);
+    labelBoxes.push(best.b);
     const b = best.b,
       key = e.cat === 'light' ? 'lights' : e.cat === 'socket' ? 'sockets' : 'switches',
       x = best.an === 'middle' ? (b[0] + b[2]) / 2 : best.an === 'start' ? b[0] : b[2];
@@ -550,7 +562,8 @@ export function printSheet() {
     inv = inventory(plan, es),
     keep = sel;
   sel = null;
-  const box = extent(),
+  const drawn = build(es),
+    box = extent(),
     [w, h] = [box[2] * 20, box[3] * 20],
     half = w > 400 || h > 264, // too big for A3 even alone with its caption
     // beside the legend (75 mm) on A4 or A3; else the drawing has the sheet and the rest follows
@@ -562,7 +575,7 @@ export function printSheet() {
       paper,
       split,
       caption: `${planName(plan.meta)} · ${t('1:50 (A3 landscape)')} · ${t(DISCLAIMER_SHORT)}`,
-      svg: build(es).replace(/<title>[^<]*<\/title>/g, ''), // ids stay off paper
+      svg: drawn.replace(/<title>[^<]*<\/title>/g, ''), // ids stay off paper
       legend: legend(es),
       schedule: scheduleHtml(inv, true),
       title: titleHtml(inv, half, paper),
@@ -657,11 +670,12 @@ function draw() {
   const es = current(),
     inv = inventory(plan, es);
   if (sel && !entOf(sel)) sel = null;
+  const drawn = build(es);
   ext = extent();
   svg.setAttribute('viewBox', ext.join(' '));
   root.style.setProperty('--ew', ext[2]);
   root.style.setProperty('--eh', ext[3]);
-  zg.innerHTML = build(es);
+  zg.innerHTML = drawn;
   applyView();
   panel();
   $('elegend').innerHTML = legend(es);

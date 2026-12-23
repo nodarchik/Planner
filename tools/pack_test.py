@@ -14,6 +14,9 @@ const openings = [{ type: 'door', room: 0, to: 'W' }, { type: 'door', room: 1, t
 console.log(JSON.stringify(starter({ name: 'Mid flat', ceiling: 2.8, outer: 0.25, inner: 0.1, rooms, openings }).plan));"""
 
 # every block of the plan and electrical pages: inside its printable page, and drawn at the scale its label says
+# labels of the electrical drawing that its viewBox cuts off (the svg clips them, the page blocks do not show it)
+CUT = """() => { const svg = document.querySelector('%s #esvg, %s#esvg'), v = svg.viewBox.baseVal;
+  return [...svg.querySelectorAll('text.lab, text.rname')].filter((t) => { const b = t.getBBox(); return b.x < v.x || b.y < v.y || b.x + b.width > v.x + v.width || b.y + b.height > v.y + v.height; }).map((t) => t.textContent); }"""
 LAYOUT = """() => {
   const MM = 96 / 25.4, bad = [], scales = [];
   for (const sec of document.querySelectorAll('#lsprint .pk-page')) {
@@ -120,10 +123,16 @@ async def main():
                 got = await ev(LAYOUT)
                 check(f'{name} {lang}: plan and electrical blocks stay on their page', not got['bad'], got['bad'])
                 check(f'{name} {lang}: drawings have the scale their label says', got['scales'] and all(a == b for a, b in got['scales']), got['scales'])
+                cut = await ev(CUT % ('#lsprint', '#lsprint '))
+                check(f'{name} {lang}: no label is cut off the electrical drawing', not cut, cut)
                 await pg.emulate_media(media='null')
                 await ev('window.__pack.done()'); await ev('window.__pack.prepare()')
                 if out: await pg.pdf(prefer_css_page_size=True, print_background=True, path=f'{out}/{name}_{lang}.pdf')
                 await ev('window.__pack.done()')
+                await ev('document.getElementById("electrical").click()'); await pg.wait_for_function('window.__elec?.on', timeout=60000)
+                cut = await ev(CUT % ('#elecui', '#elecui '))
+                check(f'{name} {lang}: no label is cut off in Electrical mode', not cut, cut)
+                await ev('window.__elec.close()')
         await ctx.unroute('**/api/project**')
         await ready('?p=demo&lang=en')
         await ev('window.print = () => {}')
