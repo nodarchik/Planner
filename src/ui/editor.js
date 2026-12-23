@@ -61,6 +61,7 @@ import {
 import { VIEWER } from '../plan/access.js';
 import { PROJECT, importQuestion, storageKey } from '../plan/project.js';
 import { itemName, msg, t } from '../i18n.js';
+import { typeName } from '../plan/lists.js';
 
 const PKEY = storageKey('plan-patch-v1'),
   BKEY = storageKey('plan-base-v1'),
@@ -688,12 +689,29 @@ const FIELD_LABELS = {
   inlay: msg('Inlay (m)'),
   front: msg('Front'),
   resize: msg('Resize factors'),
+  towers: msg('Tall units (m)'),
+  text: msg('Text'),
 };
 const fieldLabel = (p) =>
   p
     .map((k) => (typeof k === 'number' ? k + 1 : FIELD_LABELS[k] ? t(FIELD_LABELS[k]) : k))
     .join(' · ');
-const OPTS = new Set(['N', 'S', 'E', 'W', 'start', 'end', 'fig', 'snake', 'olive', 'L', 'R']);
+const OPT_NAME = { art1: 'arch print', art2: 'hills print' }; // the English shown for a value
+const OPTS = new Set([
+  'N',
+  'S',
+  'E',
+  'W',
+  'start',
+  'end',
+  'fig',
+  'snake',
+  'olive',
+  'L',
+  'R',
+  'art1',
+  'art2',
+]);
 export const OPT_LABELS = [
   msg('opt:N'),
   msg('opt:S'),
@@ -704,6 +722,8 @@ export const OPT_LABELS = [
   msg('opt:fig'),
   msg('opt:snake'),
   msg('opt:olive'),
+  msg('opt:arch print'),
+  msg('opt:hills print'),
   msg('opt:L'),
   msg('opt:R'),
   msg('opt:opening'),
@@ -712,7 +732,6 @@ export const OPT_LABELS = [
   msg('opt:balconyDoor'),
   msg('opt:arch'),
 ];
-const typeName = (type) => t(`type:${type}`);
 const getAt = (o, p) => p.reduce((a, k) => a[k], o);
 function setAt(o, p, v) {
   const last = p[p.length - 1],
@@ -881,7 +900,7 @@ function renderPanel() {
     } else if (f.kind === 'wall' || f.kind === 'enum') {
       const s = document.createElement('select');
       (f.kind === 'wall' ? [...plan.walls, ...plan.blocks].map((w) => w.id) : f.opts).forEach((o) =>
-        s.add(new Option(f.kind === 'enum' && OPTS.has(o) ? t(`opt:${o}`) : o, o)),
+        s.add(new Option(f.kind === 'enum' && OPTS.has(o) ? t(`opt:${OPT_NAME[o] || o}`) : o, o)),
       );
       s.value = f.v;
       s.onchange = () => apply(f.p, s.value);
