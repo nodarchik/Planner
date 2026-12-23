@@ -69,6 +69,20 @@
     "layout": {
      "type": "string"
     },
+    "ka": {
+     "type": "object",
+     "description": "Georgian names shown when the interface is Georgian; ids and labels are the keys",
+     "additionalProperties": false,
+     "properties": {
+      "name": { "type": "string" },
+      "layout": { "type": "string" },
+      "rooms": { "type": "object", "additionalProperties": { "type": "string" } },
+      "short": { "type": "object", "additionalProperties": { "type": "string" } },
+      "views": { "type": "object", "additionalProperties": { "type": "string" } },
+      "labels": { "type": "object", "additionalProperties": { "type": "string" } },
+      "notes": { "type": "object", "additionalProperties": { "type": "string" } }
+     }
+    },
     "ceiling": {
      "type": "number"
     },
