@@ -29,10 +29,9 @@ import { step as walkStep } from './ui/walk.js';
 import './ui/lazy.js';
 import { nudge } from './ui/electrical3d.js';
 import { orbitKeyStep } from './ui/bindings.js';
-import { discardEdits, hasEdits, loadEdits, reselect } from './ui/editor.js';
-import { discardBroken, pullServer, start as syncStart } from './plan/sync.js';
+import { hasEdits, holdEdits, loadEdits, reselect } from './ui/editor.js';
+import { pullServer, start as syncStart } from './plan/sync.js';
 import { loadStyle } from './ui/style.js';
-import { showToast } from './ui/toast.js';
 import './products-hook.js';
 import { initFast } from './fast.js';
 import { focalFov, photoTick, rebuildPT } from './pathtracer.js';
@@ -63,21 +62,17 @@ async function build() {
   await serverP;
   const saved = hasEdits();
   try {
-    loadEdits();
+    const loaded = loadEdits();
     if (plan.items.some((i) => i.type === 'product')) await ensureProducts();
     init();
+    loaded?.();
   } catch (err) {
-    // a saved edit that cannot be built or shown: drop it and start from the published plan
+    // saved edits that cannot be built or shown: show the published plan and keep them untouched
     if (!saved) throw err;
     console.error('stored edits could not be built; using the published plan', err);
-    discardBroken();
-    discardEdits();
+    holdEdits();
     setPlan(PUBLISHED);
     init();
-    showToast('Saved edits were discarded because they could not be built. Click to close.', {
-      id: 'discardnote',
-      cls: 'toast-error',
-    });
   }
   loader.hidden = true;
   syncStart();

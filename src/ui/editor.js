@@ -20,7 +20,7 @@ import { PUBLISHED, plan, setPlan, wallAxis, wallRect, frameSpec, KIND } from '.
 import { wallSpec, footprints, ROT_WALL } from '../plan/footprints.js';
 import { planGeom } from '../plan/geom.js';
 import { applyPatch, baseOf, describe, diffPlan, dropStale, isEmpty } from '../plan/patch.js';
-import { showToast } from './toast.js';
+import { showPanel, showToast } from './toast.js';
 import { download } from './download.js';
 import { openPicker } from './picker.js';
 import { PRODUCTS, ensureProducts } from '../plan/products.js';
@@ -30,7 +30,17 @@ import { itemGroups, itemObjects } from '../items/index.js';
 import { rebuildPT, setPhoto } from '../pathtracer.js';
 import { renderParts } from './style.js';
 import { validateBindings } from './bindings.js';
-import { active as syncActive, save as syncSave, setApplier } from '../plan/sync.js';
+import {
+  active as syncActive,
+  catchUp,
+  hold,
+  isHeld,
+  keepCopy,
+  markGood,
+  release,
+  save as syncSave,
+  setApplier,
+} from '../plan/sync.js';
 
 const PKEY = 'palace1-plan-patch-v1',
   BKEY = 'palace1-plan-base-v1',
@@ -64,6 +74,7 @@ export function hasEdits() {
     return false;
   }
 }
+// applies the saved edits; returns what may be written and shown only once the plan has been built
 export function loadEdits() {
   const raw = localStorage.getItem(PKEY);
   if (!raw) return;
@@ -73,14 +84,16 @@ export function loadEdits() {
     base = JSON.parse(localStorage.getItem(BKEY));
   } catch (e) {}
   let dropped = 0;
-  if (base) {
-    ({ patch, dropped } = dropStale(PUBLISHED, patch, base));
-    if (dropped)
-      try {
-        saveLocal(patch);
-      } catch (e) {}
-  }
+  if (base) ({ patch, dropped } = dropStale(PUBLISHED, patch, base));
   setPlan(applyPatch(PUBLISHED, patch)); // throws when the saved patch cannot be applied; main.js recovers
+  return () => loaded(patch, dropped, base);
+}
+function loaded(patch, dropped, base) {
+  if (dropped)
+    try {
+      saveLocal(patch);
+    } catch (e) {}
+  markGood();
   if (dropped) {
     syncSave(isEmpty(patch) ? null : patch);
     showToast(
@@ -96,11 +109,72 @@ export function loadEdits() {
       );
   }
 }
-export function discardEdits() {
+function discardEdits() {
   try {
     localStorage.removeItem(PKEY);
     localStorage.removeItem(BKEY);
   } catch (e) {}
+}
+const LOAD_FAILED =
+    'Your saved edits could not be loaded, so this is the published plan. Changes you make now are not saved.',
+  APPLY_FAILED =
+    'Changes from another device could not be applied. Syncing has stopped, and changes you make now are not saved.';
+// every distinct patch kept in this browser, by name; null when there is none
+function savedCopies() {
+  const keys = [
+    [localStorage.getItem('palace1-plan-unsent') ? 'unsent' : 'current', PKEY],
+    ['backup', PKEY + '-backup'],
+    ['lastWorking', PKEY + '-good'],
+  ];
+  for (let i = 1, k = PKEY + '-held'; localStorage.getItem(k) !== null; k = `${PKEY}-held-${++i}`)
+    keys.push([`keptByStartOver${i}`, k]);
+  const out = {},
+    seen = new Set();
+  for (const [name, key] of keys) {
+    let v = localStorage.getItem(key);
+    if (v === null) continue;
+    try {
+      v = JSON.parse(v);
+    } catch (e) {} // unreadable: kept as text
+    const id = JSON.stringify(v);
+    if (seen.has(id)) continue;
+    seen.add(id);
+    out[name] = v;
+  }
+  return seen.size ? JSON.stringify(out, null, 1) : null;
+}
+// saved edits could not be loaded or applied: leave them as they are, everywhere, and offer a way out
+export function holdEdits(text = LOAD_FAILED) {
+  hold();
+  const save = () => download('palace1-saved-edits.json', savedCopies()),
+    any = !!savedCopies();
+  showPanel(
+    any ? `${text} Download saved edits gives you the copies kept in this browser.` : text,
+    [
+      ['Try again', () => location.reload()],
+      ...(any ? [['Download saved edits', save]] : []),
+      ['Start over', startOver],
+    ],
+    { id: 'holdnote', cls: 'toast-error', chip: 'Not saved · Show' },
+  );
+}
+async function startOver() {
+  const where = syncActive() ? 'on all devices' : 'on this device';
+  if (
+    !confirm(
+      `Start over? This resets the plan ${where}. A copy of the saved edits stays in this browser.`,
+    )
+  )
+    return;
+  const raw = localStorage.getItem(PKEY);
+  if (raw !== null) keepCopy(raw); // throws = nothing is cleared
+  $('holdnote')?.remove();
+  await catchUp();
+  release();
+  sel = null;
+  restore(JSON.stringify(PUBLISHED));
+  undoStack.length = redoStack.length = 0;
+  updateBar();
 }
 // the patch and the published values it replaced, stored together
 function saveLocal(p) {
@@ -111,6 +185,7 @@ function saveLocal(p) {
   }
 }
 function persist() {
+  if (isHeld()) return updateBar();
   let p;
   try {
     p = diffPlan(PUBLISHED, plan);
@@ -121,17 +196,18 @@ function persist() {
   updateBar();
 }
 // edits from another session (sync.js): replaces the plan without a new save; false = the patch could not be built and the plan is unchanged
-setApplier((patch, ren) => {
+function applyRemote(patch, ren) {
   const before = snapshot();
   try {
-    undoStack.length = redoStack.length = 0;
     setPlan(applyPatch(PUBLISHED, patch || {}));
     buildAll();
+    undoStack.length = redoStack.length = 0;
     if (ren && sel?.kind === 'item' && ren[sel.id]) sel = { ...sel, id: ren[sel.id] };
     try {
       patch ? localStorage.setItem(PKEY, JSON.stringify(patch)) : localStorage.removeItem(PKEY);
       localStorage.removeItem(BKEY);
     } catch (e) {}
+    markGood();
     reselect();
     updateBar();
     return true;
@@ -146,7 +222,8 @@ setApplier((patch, ren) => {
     }
     return false;
   }
-});
+}
+setApplier(applyRemote, () => holdEdits(APPLY_FAILED));
 function updateBar() {
   const n = describe(PUBLISHED, plan).length;
   $('changeCount').textContent = n ? `${n} change${n > 1 ? 's' : ''} vs published` : 'no changes';
@@ -171,10 +248,11 @@ export function edit(fn, opts = {}) {
     throw new Error(`unknown product id (${bad}); find a valid id with find_products`);
   if (JSON.stringify(plan.meta.bindings) !== nb) validateBindings();
   persist(); // strict check only when the edit touched the bindings
-  if (opts.none) return;
+  if (opts.none) return markGood();
   if (opts.item) rebuildItem(opts.item);
   else buildAll();
   reselect();
+  markGood();
 }
 // like edit(), for changes that may be invalid: on any error the plan is put back and the message is returned
 export function tryEdit(fn) {
@@ -197,6 +275,7 @@ function restore(json) {
   persist();
   buildAll();
   reselect();
+  markGood();
 }
 let drag = null;
 export function undo() {
@@ -878,6 +957,7 @@ const storeScale = (it, sc) => {
       persist();
       rebuildItem(it.id);
       reselect();
+      markGood();
     }
   };
 });
@@ -1027,6 +1107,7 @@ $('shopBtn').onclick = () => openPicker(addProduct);
 $('undoBtn').onclick = undo;
 $('redoBtn').onclick = redo;
 $('resetPlan').onclick = () => {
+  if (isHeld()) return startOver();
   if (isEmpty(diffPlan(PUBLISHED, plan))) return;
   if (syncActive() && !confirm('Reset to the published plan? This resets the plan on all devices.'))
     return;

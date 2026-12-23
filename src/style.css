@@ -1059,6 +1059,36 @@ progress.photo-prog::-moz-progress-bar {
   cursor: pointer;
   text-align: left;
 }
+.toast-panel {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  box-sizing: border-box;
+  width: min(34rem, calc(100dvw - 24px));
+  padding: 0.625rem 0.75rem;
+}
+.toast-panel p {
+  width: 100%;
+  margin: 0;
+}
+.toast-panel .toast-btn {
+  border: 1px solid currentColor;
+}
+.toast-panel .toast-chip,
+.toast-panel.mini > :not(.toast-chip) {
+  display: none;
+}
+.toast-panel.mini {
+  width: auto;
+  padding: 0;
+}
+.toast-panel.mini .toast-chip {
+  display: block;
+  border: 0;
+}
+body:has(.bar.menu-open) .toast-panel {
+  z-index: 4; /* behind the bar (5), so the open menu sheet stays clear */
+}
 .local-badge {
   position: fixed;
   left: max(0.75rem, env(safe-area-inset-left, 0px));
