@@ -32,6 +32,7 @@ import { applyCut } from './toolbar.js';
 import { WARDROBE_HINT, resetHint, setHint } from './hint.js';
 import { setPhoto } from '../pathtracer.js';
 import { rebuildItem } from '../build.js';
+import { itemName, msg, roomName, t } from '../i18n.js';
 
 const $ = (id) => document.getElementById(id),
   esc = (s) =>
@@ -44,30 +45,31 @@ const m2 = (v) => v.toFixed(2),
   r1 = (v) => +v.toFixed(1),
   num = (v) => parseFloat(String(v).replace(',', '.')),
   snapTo = (v, g) => r3(Math.round(v / g) * g);
+export const RUN_LABELS = [msg('run:East'), msg('run:North'), msg('run:West')];
 const NAME = {
-  shelf: 'Shelf',
-  rail: 'Hanging rail',
-  drawer: 'Drawer',
-  tray: 'Tray',
-  shoe: 'Shoe shelf',
-  basket: 'Basket',
-  bench: 'Bench',
-  hooks: 'Coat hooks',
-  divider: 'Side panel / divider',
-  top: 'Top board',
+  shelf: msg('Shelf'),
+  rail: msg('Hanging rail'),
+  drawer: msg('Drawer'),
+  tray: msg('Tray'),
+  shoe: msg('Shoe shelf'),
+  basket: msg('Basket'),
+  bench: msg('Bench'),
+  hooks: msg('Coat hooks'),
+  divider: msg('Side panel / divider'),
+  top: msg('Top board'),
 };
 const SIZED = ['drawer', 'tray', 'basket'],
   DEF_H = { drawer: DRAWER_H, tray: TRAY_H, basket: BASKET_H, bench: BENCH_H, hooks: HOOK_H },
   SHOE_STEP = SHOE_H + 0.12;
 const PALETTE = [
-  ['shelf', 'Shelf'],
-  ['rail', 'Rail'],
-  ['drawer', 'Drawer'],
-  ['tray', 'Tray'],
-  ['shoe', 'Shoe shelf'],
-  ['basket', 'Basket'],
-  ['bench', 'Bench'],
-  ['hooks', 'Hooks'],
+  ['shelf', msg('Shelf')],
+  ['rail', msg('Rail')],
+  ['drawer', msg('Drawer')],
+  ['tray', msg('Tray')],
+  ['shoe', msg('Shoe shelf')],
+  ['basket', msg('Basket')],
+  ['bench', msg('Bench')],
+  ['hooks', msg('Hooks')],
 ];
 const hiddenLeaves = new Set();
 let near0 = 0.05;
@@ -115,7 +117,8 @@ const roomOf = (it, run) => {
       fr.axis === 'x'
         ? [fr.a0 + run.length / 2, fr.back + fr.dir * (run.depth + 0.3)]
         : [fr.back + fr.dir * (run.depth + 0.3), fr.a0 + run.length / 2];
-  return plan.rooms.find((r) => pointInPoly(r.poly, P[0], P[1]))?.name || '';
+  const room = plan.rooms.find((r) => pointInPoly(r.poly, P[0], P[1]));
+  return room ? roomName(plan.meta, room) : '';
 };
 // door leaves standing between the camera and the run are hidden while the mode is open
 function showLeaves() {
@@ -135,9 +138,9 @@ function hideLeaves() {
     b.setFromObject(o).getCenter(c);
     const dx = c.x - s.mid[0],
       dz = c.z - s.mid[1],
-      t = dx * s.n[0] + dz * s.n[1],
+      ahead = dx * s.n[0] + dz * s.n[1],
       lat = dx * s.right[0] + dz * s.right[1];
-    if (t > 0.05 && t < s.dist + 0.1 && Math.abs(lat) < s.half) {
+    if (ahead > 0.05 && ahead < s.dist + 0.1 && Math.abs(lat) < s.half) {
       o.visible = false;
       hiddenLeaves.add(o);
     }
@@ -165,7 +168,12 @@ const clipDir = new V3(),
       ? [0, top, innerWidth, innerHeight - r.height]
       : [0, top, innerWidth - r.width, innerHeight];
   };
-const label = (it) => it.label || it.name || it.id;
+const label = (it) => itemName(plan.meta, it.label || it.name || it.id);
+const roomText = (id) => {
+  const r = roomById(id);
+  return r ? roomName(plan.meta, r) : '';
+};
+const runTitle = (k) => t(`run:${k[0].toUpperCase() + k.slice(1)}`);
 const secName = (run, i) => run.sections[i]?.id ?? `#${i + 1}`;
 
 /* ---------- edits (all through edit(): undo, persistence, rebuild of this item) ---------- */
@@ -255,7 +263,7 @@ function addPart(type, from, h) {
   }
   const z = spot(run, sec, type, h, from);
   if (z === null) {
-    say('No free space for that part in this section');
+    say(t('No free space for that part in this section'));
     return false;
   }
   partI = (sec.parts || []).length;
@@ -280,7 +288,7 @@ function duplicate() {
     p.type === 'rail' ? p.z + RAIL_H : p.z + partH(p),
   );
   if (z === null) {
-    say('No free space above for a copy');
+    say(t('No free space above for a copy'));
     return false;
   }
   partI = (run.sections[secI].parts || []).length;
@@ -319,9 +327,9 @@ function setSplit(v) {
   if (it?.type !== 'wardrobe') return sync();
   const nv = v > 0 ? r3(Math.min(Math.max(v, 0.3), (it.height ?? 2.6) - 0.3)) : null;
   if ((it.doorSplit ?? null) === nv) return sync();
-  mut((s, r, t) => {
-    if (nv === null) delete t.doorSplit;
-    else t.doorSplit = nv;
+  mut((s, r, item) => {
+    if (nv === null) delete item.doorSplit;
+    else item.doorSplit = nv;
   });
 }
 function toggleSideOpen(on) {
@@ -383,10 +391,10 @@ function setField(k, v) {
       bb = bbOf(it);
     if (nv === run[k]) return sync();
     if (k === 'depth' && key === 'north') {
-      const t = structuredClone(it);
-      t.sides.north.depth = nv;
-      if (runsOf(t, bb).some((r) => r.key !== 'north' && fitLast(r) === null)) {
-        say('That depth would make the east or west run too short');
+      const copy = structuredClone(it);
+      copy.sides.north.depth = nv;
+      if (runsOf(copy, bb).some((r) => r.key !== 'north' && fitLast(r) === null)) {
+        say(t('That depth would make the east or west run too short'));
         return sync();
       }
     } // the north depth sets the east and west lengths
@@ -433,7 +441,7 @@ function fit() {
   const run = runNow(),
     w = run && fitWidths(run);
   if (!w) {
-    say('Widths cannot be fitted: a section would be under 0.30');
+    say(t('Widths cannot be fitted: a section would be under 0.30'));
     return false;
   }
   return mut((secs) => {
@@ -581,10 +589,10 @@ function select(si, pi = null) {
   partI = pi;
   sync();
 }
-const say = (t) => {
+const say = (text) => {
   const e = $('wrSay');
   if (e) {
-    e.textContent = t;
+    e.textContent = text;
     clearTimeout(say.t);
     say.t = setTimeout(() => {
       e.textContent = '';
@@ -702,14 +710,14 @@ function elevation(run, o) {
         );
       }
       if (o.print && wide) {
-        const t = m2(p.z),
+        const at = m2(p.z),
           c = 'wr-pz';
         vis.push(
           p.type === 'rail'
-            ? T(xl + 0.5 * U, Y(z) - 0.35 * U, t, c)
+            ? T(xl + 0.5 * U, Y(z) - 0.35 * U, at, c)
             : p.type === 'shelf' || p.type === 'shoe'
-              ? T(xr - 0.4 * U, Y(z2) - 0.25 * U, t, c, 'text-anchor="end"')
-              : T(mid, Y((z1 + z2) / 2) + 0.3 * U, t, c, 'text-anchor="middle"'),
+              ? T(xr - 0.4 * U, Y(z2) - 0.25 * U, at, c, 'text-anchor="end"')
+              : T(mid, Y((z1 + z2) / 2) + 0.3 * U, at, c, 'text-anchor="middle"'),
         );
       }
       if (!o.print) {
@@ -750,7 +758,7 @@ function elevation(run, o) {
         T(
           mid,
           Y(Math.min(1250, (run.split ?? run.height) * 1000 - 300)),
-          'open bay',
+          t('open bay'),
           'wr-openlbl',
           'text-anchor="middle"',
         ),
@@ -787,7 +795,7 @@ function elevation(run, o) {
       T(
         len - 0.6 * U,
         Y(run.split * 1000) - 0.4 * U,
-        `door split ${m2(run.split)}`,
+        t('door split {0}', m2(run.split)),
         'wr-openlbl',
         'text-anchor="end"',
       ),
@@ -830,7 +838,7 @@ function elevation(run, o) {
   const defs = `<defs><pattern id="${pid}" width="${r1(0.7 * U)}" height="${r1(0.7 * U)}" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="${r1(0.7 * U)}" class="wr-hl"/></pattern><pattern id="${bid}" width="${r1(0.7 * U)}" height="${r1(0.7 * U)}" patternUnits="userSpaceOnUse"><path d="M0,0H${r1(0.7 * U)}M0,0V${r1(0.7 * U)}" class="wr-hl"/></pattern></defs>`;
   const body = `${defs}${bgs.join('')}<g class="v">${floor}${vis.join('')}${free.join('')}${dim.join('')}</g>${hits.join('')}${hdl.join('')}${o.finds.some((f) => f.section === undefined) ? `<rect class="wr-bad v" x="0" y="0" width="${len}" height="${H}"/>` : ''}`;
   return {
-    html: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${r1(x0)} ${r1(y0)} ${r1(vw)} ${r1(vh)}" width="${r1(vw * sc)}" height="${r1(vh * sc)}" style="font-size:${r1(U)}px" role="img" aria-label="Front view, ${m2(run.length)} by ${m2(run.height)} m">${body}</svg>`,
+    html: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${r1(x0)} ${r1(y0)} ${r1(vw)} ${r1(vh)}" width="${r1(vw * sc)}" height="${r1(vh * sc)}" style="font-size:${r1(U)}px" role="img" aria-label="${t('Front view, {0} by {1} m', m2(run.length), m2(run.height))}">${body}</svg>`,
     sc,
   };
 }
@@ -884,7 +892,7 @@ function syncItems(it, rs) {
     want = wardrobes(),
     rm = (w) => {
       const r = runsOfItem(w)[0] || stubRun(w, bbOf(w));
-      return w.room ? roomById(w.room)?.name : r && roomOf(w, r);
+      return w.room ? roomText(w.room) : r && roomOf(w, r);
     };
   if (sel.options.length !== want.length || want.some((w, i) => sel.options[i].value !== w.id))
     sel.innerHTML = want
@@ -899,7 +907,7 @@ function syncItems(it, rs) {
   tabs.innerHTML = rs
     .map(
       (r) =>
-        `<button type="button" data-run="${r.key}" aria-pressed="${r.key === runKey}">${r.key[0].toUpperCase() + r.key.slice(1)}</button>`,
+        `<button type="button" data-run="${r.key}" aria-pressed="${r.key === runKey}">${runTitle(r.key)}</button>`,
     )
     .join('');
 }
@@ -929,7 +937,7 @@ function sync() {
   }
   if (!run.sections.length) {
     $('wrDraw').innerHTML = '';
-    $('wrFind').innerHTML = '<li class="error">This run has no sections</li>';
+    $('wrFind').innerHTML = `<li class="error">${t('This run has no sections')}</li>`;
     $('wrFit').hidden = true;
     return;
   }
@@ -949,8 +957,8 @@ function sync() {
   fieldVal('wrZ', p ? p.z : null);
   fieldVal('wrH', p && SIZED.includes(p.type) ? partH(p) : null);
   $('wrPartName').textContent = p
-    ? `${NAME[p.type]} · section ${secName(run, secI)}`
-    : 'No part selected';
+    ? t('{0} · section {1}', t(NAME[p.type]), secName(run, secI))
+    : t('No part selected');
   const hinged = it.type === 'wardrobe';
   $('wrOpen').checked = !!run.sections[secI].open;
   $('wrOpen').disabled = !hinged;
@@ -965,26 +973,25 @@ function sync() {
   $('wrSplit').disabled = run.sections[secI].w / 2 < MIN_W - 1e-9;
   $('wrMerge').disabled = secI >= n - 1;
   $('wrCopyAll').disabled = n < 2;
-  $('wrSecName').textContent = `Section ${secName(run, secI)} of ${n}`;
+  $('wrSecName').textContent = t('Section {0} of {1}', secName(run, secI), n);
   fieldVal('wrDepth', cl ? run.depth : it.depth);
   fieldVal('wrHeight', run.height);
   $('wrDepth').disabled = $('wrHeight').disabled = !cl;
   $('wrDepth').title = cl
-    ? 'Run depth, 0.50 m at most'
-    : 'Depth of the wardrobe item (set in Edit plan)';
-  $('wrHeight').title = cl ? '' : 'Height of the wardrobe item (set in Edit plan)';
+    ? t('Run depth, 0.50 m at most')
+    : t('Depth of the wardrobe item (set in Edit plan)');
+  $('wrHeight').title = cl ? '' : t('Height of the wardrobe item (set in Edit plan)');
   drawSvg();
   const fl = allFinds(),
-    runOf = (k) => rs.find((r) => r.key === k) || run,
-    cap = (k) => k[0].toUpperCase() + k.slice(1);
+    runOf = (k) => rs.find((r) => r.key === k) || run;
   $('wrFind').innerHTML = fl.length
     ? fl
         .map(
           (f, k) =>
-            `<li class="${f.level}" data-f="${k}">${esc((rs.length > 1 ? cap(f.run) + ' run · ' : '') + (f.section === undefined ? 'Run' : 'Section ' + secName(runOf(f.run), f.section)))}: ${esc(f.text)}</li>`,
+            `<li class="${f.level}" data-f="${k}">${esc((rs.length > 1 ? t('{0} run', runTitle(f.run)) + ' · ' : '') + (f.section === undefined ? t('Run') : t('Section {0}', secName(runOf(f.run), f.section))))}: ${esc(f.text)}</li>`,
         )
         .join('')
-    : '<li class="ok">No findings</li>';
+    : `<li class="ok">${t('No findings')}</li>`;
   $('wrFind').fl = fl;
   $('wrFit').hidden = Math.abs(run.sections.reduce((p, s) => p + s.w, 0) - run.length) <= TOL;
   const rows =
@@ -1000,30 +1007,31 @@ function sync() {
     .querySelectorAll('button')
     .forEach((b) => b.setAttribute('aria-pressed', b.dataset.scope === scope));
   $('wrTot').innerHTML = totCells(tot);
-  $('wrRows').innerHTML =
-    `<thead><tr><th>Part</th><th>W × D × H, m</th><th>Count</th></tr></thead><tbody>${sumRows(rows)
-      .map(
-        (r) =>
-          `<tr><td>${esc(NAME[r.type] || r.type)}</td><td>${rowSize(r)}</td><td>${r.count}</td></tr>`,
-      )
-      .join('')}</tbody>`;
+  $('wrRows').innerHTML = `<thead>${partsHead()}</thead><tbody>${sumRows(rows)
+    .map(
+      (r) =>
+        `<tr><td>${esc(t(NAME[r.type] || r.type))}</td><td>${rowSize(r)}</td><td>${r.count}</td></tr>`,
+    )
+    .join('')}</tbody>`;
 }
-const totCells = (t) =>
+const partsHead = () =>
+  `<tr><th>${t('Part')}</th><th>${t('W × D × H, m')}</th><th>${t('Count')}</th></tr>`;
+const totCells = (sum) =>
   [
-    ['Hanging', `${m2(t.hangingM)} m`],
-    ['Shelves', `${m2(t.shelfM)} m`],
-    ['Drawers', t.drawers],
-    ['Trays', t.trays],
-    ['Baskets', t.baskets],
-    ['Shoe pairs', t.shoePairs],
-    ...(t.benches ? [['Benches', t.benches]] : []),
-    ...(t.hooks ? [['Hook rails', t.hooks]] : []),
+    [t('Hanging'), t('{0} m', m2(sum.hangingM))],
+    [t('Shelves'), t('{0} m', m2(sum.shelfM))],
+    [t('Drawers'), sum.drawers],
+    [t('Trays'), sum.trays],
+    [t('Baskets'), sum.baskets],
+    [t('Shoe pairs'), sum.shoePairs],
+    ...(sum.benches ? [[t('Benches'), sum.benches]] : []),
+    ...(sum.hooks ? [[t('Hook rails'), sum.hooks]] : []),
   ]
     .map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`)
     .join('');
 const rowSize = (r) =>
   r.type === 'rail' || r.type === 'hooks'
-    ? `length ${m2(r.w)}`
+    ? t('length {0}', m2(r.w))
     : `${m2(r.w)} × ${m2(r.d)} × ${m2(r.h)}`;
 const listText = () => {
   const it = itemOf(itemId),
@@ -1035,10 +1043,10 @@ const listText = () => {
         : partsList(it, bbOf(it)),
     );
   return [
-    'Part\tW\tD\tH\tCount',
+    [t('Part'), t('W'), t('D'), t('H'), t('Count')].join('\t'),
     ...rows.map(
       (r) =>
-        `${NAME[r.type] || r.type}\t${m2(r.w)}\t${r.type === 'rail' || r.type === 'hooks' ? '' : m2(r.d)}\t${r.type === 'rail' || r.type === 'hooks' ? '' : m2(r.h)}\t${r.count}`,
+        `${t(NAME[r.type] || r.type)}\t${m2(r.w)}\t${r.type === 'rail' || r.type === 'hooks' ? '' : m2(r.d)}\t${r.type === 'rail' || r.type === 'hooks' ? '' : m2(r.h)}\t${r.count}`,
     ),
   ].join('\n');
 };
@@ -1049,32 +1057,32 @@ async function copyList() {
     await navigator.clipboard.writeText(text);
     ok = true;
   } catch (e) {
-    const t = Object.assign(document.createElement('textarea'), { value: text });
-    document.body.append(t);
-    t.select();
+    const area = Object.assign(document.createElement('textarea'), { value: text });
+    document.body.append(area);
+    area.select();
     try {
       ok = document.execCommand('copy');
     } catch (e2) {}
-    t.remove();
+    area.remove();
   }
-  say(ok ? 'List copied' : 'Could not copy');
+  say(ok ? t('List copied') : t('Could not copy'));
   return text;
 }
 
 /* ---------- pointer drags ---------- */
 function down(ev) {
   if (ev.button || drag) return;
-  const t = ev.target.closest?.('[data-k]'),
+  const hit = ev.target.closest?.('[data-k]'),
     run = runNow();
-  if (!t || !run) return;
-  const k = t.dataset.k;
+  if (!hit || !run) return;
+  const k = hit.dataset.k;
   if (k === 'sec') {
-    select(+t.dataset.s);
+    select(+hit.dataset.s);
     return;
   }
   if (k === 'part') {
-    const si = +t.dataset.s,
-      pi = +t.dataset.p;
+    const si = +hit.dataset.s,
+      pi = +hit.dataset.p;
     if (!run.sections[si]?.parts?.[pi]) return;
     secI = si;
     partI = pi;
@@ -1087,13 +1095,13 @@ function down(ev) {
       moved: false,
       id: ev.pointerId,
     };
-  } else if (run.sections[+t.dataset.i + 1])
+  } else if (run.sections[+hit.dataset.i + 1])
     drag = {
       kind: 'div',
-      i: +t.dataset.i,
+      i: +hit.dataset.i,
       x0: ev.clientX,
-      a0: run.sections[+t.dataset.i].w,
-      b0: run.sections[+t.dataset.i + 1].w,
+      a0: run.sections[+hit.dataset.i].w,
+      b0: run.sections[+hit.dataset.i + 1].w,
       moved: false,
       id: ev.pointerId,
     };
@@ -1183,7 +1191,7 @@ function printHtml() {
   const bb = bbOf(it),
     rs = runsOfItem(it),
     date = new Date().toISOString().slice(0, 10),
-    room = it.room ? roomById(it.room)?.name : roomOf(it, rs[0]),
+    room = it.room ? roomText(it.room) : roomOf(it, rs[0]),
     head = (k) =>
       `<header><h1>${esc(label(it))}</h1><p>${esc(room || '')} · ${date}${k ? ` · ${esc(k)}` : ''}</p></header>`;
   const pages = rs.map((r, i) => {
@@ -1197,12 +1205,16 @@ function printHtml() {
       print: true,
       id: 'P' + i,
     });
-    return `<section class="wrp-page">${head(rs.length > 1 ? `${r.key[0].toUpperCase() + r.key.slice(1)} run, depth ${m2(r.depth)}` : `depth ${m2(r.depth)}`)}<div class="wrp-el">${e.html}</div></section>`;
+    return `<section class="wrp-page">${head(
+      rs.length > 1
+        ? t('{0} run, depth {1}', runTitle(r.key), m2(r.depth))
+        : t('depth {0}', m2(r.depth)),
+    )}<div class="wrp-el">${e.html}</div></section>`;
   });
   const tot = totals(it, bb),
     rows = sumRows(partsList(it, bb));
-  pages.push(`<section class="wrp-page">${head('Totals and parts')}<div class="wr-tot">${totCells(tot)}</div>
-    <div class="wrp-cols">${(rows.length > 14 ? [rows.slice(0, Math.ceil(rows.length / 2)), rows.slice(Math.ceil(rows.length / 2))] : [rows]).map((rs) => `<table class="wr-rows"><thead><tr><th>Part</th><th>W × D × H, m</th><th>Count</th></tr></thead><tbody>${rs.map((r) => `<tr><td>${esc(NAME[r.type] || r.type)}</td><td>${rowSize(r)}</td><td>${r.count}</td></tr>`).join('')}</tbody></table>`).join('')}</div></section>`);
+  pages.push(`<section class="wrp-page">${head(t('Totals and parts'))}<div class="wr-tot">${totCells(tot)}</div>
+    <div class="wrp-cols">${(rows.length > 14 ? [rows.slice(0, Math.ceil(rows.length / 2)), rows.slice(Math.ceil(rows.length / 2))] : [rows]).map((rs) => `<table class="wr-rows"><thead>${partsHead()}</thead><tbody>${rs.map((r) => `<tr><td>${esc(t(NAME[r.type] || r.type))}</td><td>${rowSize(r)}</td><td>${r.count}</td></tr>`).join('')}</tbody></table>`).join('')}</div></section>`);
   return pages.join('');
 }
 function printPrepare() {
@@ -1231,18 +1243,18 @@ function mount() {
   root = document.createElement('aside');
   root.id = 'wrui';
   root.hidden = true;
-  root.setAttribute('aria-label', 'Wardrobe planner');
+  root.setAttribute('aria-label', t('Wardrobe planner'));
   const nf = (id, t, extra = '') =>
     `<label>${t}<input id="${id}" type="text" inputmode="decimal" autocomplete="off" ${extra}></label>`;
-  root.innerHTML = `<div class="wr-head"><b>Wardrobe</b><select id="wrItem" class="sel" aria-label="Wardrobe"></select><div class="seg" id="wrRuns" role="group" aria-label="Run"></div><span class="wr-sp"></span>
-    <button type="button" id="wrUndoB">Undo</button><button type="button" id="wrRedoB">Redo</button><button type="button" id="wrPrint">Print</button><button type="button" id="wrClose" aria-label="Close wardrobe planner" title="Close (Esc)">✕</button></div>
-    <div class="wr-scroll"><div id="wrEmpty" hidden><p>This wardrobe has no interior yet.</p><button type="button" id="wrStart">Start interior</button></div><div id="wrDraw" aria-label="Front view of the wardrobe"></div>
-    <p class="wr-hint">Click a section or part · drag a part up or down (Alt = 1 cm) · drag a divider sideways · Esc closes<span id="wrSay" role="status" aria-live="polite"></span></p><ul id="wrFind" class="wr-find"></ul><button type="button" id="wrFit" hidden title="Make the section widths add up to the run length">Fit widths</button>
-    <div class="wr-ctl"><div class="wr-grp"><h3>Add to section</h3><div class="wr-pal" id="wrPal">${PALETTE.map(([k, n]) => `<button type="button" data-add="${k}">${n}</button>`).join('')}</div></div>
-    <div class="wr-grp" id="wrPart"><h3 id="wrPartName"></h3><div class="wr-flds">${nf('wrZ', 'Height z', 'aria-label="Part height z, metres"')}<span id="wrHRow">${nf('wrH', 'Size h', 'aria-label="Part height h, metres"')}</span></div><div class="wr-pal"><button type="button" id="wrDup">Duplicate</button><button type="button" id="wrDel">Delete</button></div></div>
-    <div class="wr-grp"><h3 id="wrSecName"></h3><div class="wr-flds">${nf('wrW', 'Width w', 'aria-label="Section width, metres"')}</div><div class="wr-pal"><button type="button" id="wrSplit">Split</button><button type="button" id="wrMerge">Merge with right</button><button type="button" id="wrCopyAll">Copy interior to all</button></div><label id="wrOpenRow" class="wr-chk"><input type="checkbox" id="wrOpen"> Open bay (no door)</label><label id="wrSideRow" class="wr-chk"><input type="checkbox" id="wrSide"> Open side (no end panel below the split)</label></div>
-    <div class="wr-grp"><h3>Run</h3><div class="wr-flds">${nf('wrDepth', 'Depth', 'aria-label="Run depth, metres"')}${nf('wrHeight', 'Height', 'aria-label="Run height, metres"')}<span id="wrSplitRow">${nf('wrSplitZ', 'Door split', 'aria-label="Door split height, metres, empty = no split" title="Hinged wardrobe: doors split into lower and upper at this height (empty = none)"')}</span></div></div></div>
-    <div class="wr-sum"><div class="wr-sumh"><h3>Totals</h3><div class="seg" id="wrScope" role="group" aria-label="List scope"><button type="button" data-scope="run">This run</button><button type="button" data-scope="all">Whole wardrobe</button></div><button type="button" id="wrCopy">Copy list</button></div>
+  root.innerHTML = `<div class="wr-head"><b>${t('Wardrobe')}</b><select id="wrItem" class="sel" aria-label="${t('Wardrobe')}"></select><div class="seg" id="wrRuns" role="group" aria-label="${t('Run')}"></div><span class="wr-sp"></span>
+    <button type="button" id="wrUndoB">${t('Undo')}</button><button type="button" id="wrRedoB">${t('Redo')}</button><button type="button" id="wrPrint">${t('Print')}</button><button type="button" id="wrClose" aria-label="${t('Close wardrobe planner')}" title="${t('Close (Esc)')}">✕</button></div>
+    <div class="wr-scroll"><div id="wrEmpty" hidden><p>${t('This wardrobe has no interior yet.')}</p><button type="button" id="wrStart">${t('Start interior')}</button></div><div id="wrDraw" aria-label="${t('Front view of the wardrobe')}"></div>
+    <p class="wr-hint">${t('Click a section or part · drag a part up or down (Alt = 1 cm) · drag a divider sideways · Esc closes')}<span id="wrSay" role="status" aria-live="polite"></span></p><ul id="wrFind" class="wr-find"></ul><button type="button" id="wrFit" hidden title="${t('Make the section widths add up to the run length')}">${t('Fit widths')}</button>
+    <div class="wr-ctl"><div class="wr-grp"><h3>${t('Add to section')}</h3><div class="wr-pal" id="wrPal">${PALETTE.map(([k, n]) => `<button type="button" data-add="${k}">${t(n)}</button>`).join('')}</div></div>
+    <div class="wr-grp" id="wrPart"><h3 id="wrPartName"></h3><div class="wr-flds">${nf('wrZ', t('Height z'), `aria-label="${t('Part height z, metres')}"`)}<span id="wrHRow">${nf('wrH', t('Size h'), `aria-label="${t('Part height h, metres')}"`)}</span></div><div class="wr-pal"><button type="button" id="wrDup">${t('Duplicate')}</button><button type="button" id="wrDel">${t('Delete')}</button></div></div>
+    <div class="wr-grp"><h3 id="wrSecName"></h3><div class="wr-flds">${nf('wrW', t('Width w'), `aria-label="${t('Section width, metres')}"`)}</div><div class="wr-pal"><button type="button" id="wrSplit">${t('Split')}</button><button type="button" id="wrMerge">${t('Merge with right')}</button><button type="button" id="wrCopyAll">${t('Copy interior to all')}</button></div><label id="wrOpenRow" class="wr-chk"><input type="checkbox" id="wrOpen"> ${t('Open bay (no door)')}</label><label id="wrSideRow" class="wr-chk"><input type="checkbox" id="wrSide"> ${t('Open side (no end panel below the split)')}</label></div>
+    <div class="wr-grp"><h3>${t('Run')}</h3><div class="wr-flds">${nf('wrDepth', t('Depth'), `aria-label="${t('Run depth, metres')}"`)}${nf('wrHeight', t('Height'), `aria-label="${t('Run height, metres')}"`)}<span id="wrSplitRow">${nf('wrSplitZ', t('Door split'), `aria-label="${t('Door split height, metres, empty = no split')}" title="${t('Hinged wardrobe: doors split into lower and upper at this height (empty = none)')}"`)}</span></div></div></div>
+    <div class="wr-sum"><div class="wr-sumh"><h3>${t('Totals')}</h3><div class="seg" id="wrScope" role="group" aria-label="${t('List scope')}"><button type="button" data-scope="run">${t('This run')}</button><button type="button" data-scope="all">${t('Whole wardrobe')}</button></div><button type="button" id="wrCopy">${t('Copy list')}</button></div>
     <div class="wr-tot" id="wrTot"></div><table class="wr-rows" id="wrRows"></table></div></div>`;
   document.body.append(root);
   svg = $('wrDraw');
