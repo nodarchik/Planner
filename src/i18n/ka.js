@@ -1141,6 +1141,33 @@ export default {
   Blue: 'ლურჯი',
   Navy: 'მუქი ლურჯი',
   'Light Green': 'ღია მწვანე',
+  // New apartment from room sizes
+  'Type a name.': 'ჩაწერეთ სახელი.',
+  'Ceiling height must be between 2.50 and 6.00 m.': 'ჭერის სიმაღლე უნდა იყოს 2.50-დან 6.00 მ-მდე.',
+  'Wall thickness must be between 0.05 and 0.60 m.': 'კედლის სისქე უნდა იყოს 0.05-დან 0.60 მ-მდე.',
+  'Add at least one room.': 'დაამატეთ მინიმუმ ერთი ოთახი.',
+  'Type the room name.': 'ჩაწერეთ ოთახის სახელი.',
+  'Type x, y, width and depth.': 'ჩაწერეთ x, y, სიგანე და სიღრმე.',
+  'Width and depth must be between 0.50 and 50 m.': 'სიგანე და სიღრმე უნდა იყოს 0.50-დან 50 მ-მდე.',
+  'Overlaps {0}.': 'ფარავს ოთახს: {0}.',
+  'The gap to {0} is {1} m. Leave {2} m (inner wall) or {3} m (outer wall).':
+    'დაშორება ოთახამდე „{0}“ არის {1} მ. დატოვეთ {2} მ (შიდა კედელი) ან {3} მ (გარე კედელი).',
+  'Choose what it is.': 'აირჩიეთ ტიპი.',
+  'Choose the room.': 'აირჩიეთ ოთახი.',
+  'The width must be at least 0.30 m.': 'სიგანე უნდა იყოს მინიმუმ 0.30 მ.',
+  'Choose the room or the side.': 'აირჩიეთ ოთახი ან მხარე.',
+  '{0} and {1} have no common wall.': '„{0}“ და „{1}“ საერთო კედელი არ აქვთ.',
+  'Does not fit: this wall is {0} m long.': 'არ ეტევა: ამ კედლის სიგრძეა {0} მ.',
+  'Does not fit: the position can be 0 to {0} m.':
+    'არ ეტევა: მდებარეობა შეიძლება იყოს 0-დან {0} მ-მდე.',
+  'It crosses two different walls. Move it or make it narrower.':
+    'გადადის ორ სხვადასხვა კედელზე. გადაწიეთ ან დაავიწროეთ.',
+  'Overlaps another door or window.': 'ფარავს სხვა კარს ან ფანჯარას.',
+  'The door hits a wall when it opens into this room.': 'ამ ოთახში გაღებისას კარი კედელს ეჯახება.',
+  'There is no entrance door (a door to the outside).': 'შესასვლელი კარი არ არის (კარი გარეთ).',
+  'No door or arch leads here from the entrance.':
+    'შესასვლელიდან აქ არც ერთი კარი ან თაღი არ მოდის.',
+  required: 'საჭიროა',
   // Plan data words found on palace1
   'note:bedside': 'საწოლთან',
   'note:tv ethernet': 'ტელევიზორის LAN',
