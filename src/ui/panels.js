@@ -120,7 +120,8 @@ function buildChecksTable(items, sevLabel) {
     td2.appendChild(document.createTextNode(said(String(c.value ?? ''))));
     td2.appendChild(document.createElement('br'));
     td2.appendChild(el('span', '', said(String(c.required ?? ''))));
-    if (c.accepted) td2.appendChild(el('span', '', ` ${t('accepted: {0}', c.accepted)}`));
+    if (c.accepted)
+      td2.appendChild(el('span', '', ` ${t('accepted: {0}', ownText(c.accepted, c.accepted))}`));
     tr.append(td1, td2);
     tr.onclick = (ev) => {
       if (ev.target.closest('button') !== btn) highlight(c.item);

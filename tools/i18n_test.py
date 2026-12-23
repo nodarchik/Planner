@@ -6,7 +6,9 @@ from launch import launch
 
 TOKEN = 'tok_abcdefghijklmnopqrstuvwxyz0123456789ABCD'
 # units, file formats, key names, brand and model names, the language's own name
-ALLOW = {'m', 'cm', 'mm', 'lm', 'kb', 'gel', 'csv', 'svg', 'dxf', 'cad', 'led', 'tv', 'ip', 'esc', 'shift', 'alt', 'ctrl', 'cmd', 'enter', 'del', 'english', 'ka', 'en', 'claude', 'fable', 'opus', 'sonnet', 'haiku', 'vercel', 'wishbone', 'parsons', 'wasd', 'rgb', 'pdf', 'api', 'ai', 'delete', 'lan', 'id', 'json'}
+ALLOW = {'m', 'cm', 'mm', 'lm', 'kb', 'gel', 'csv', 'svg', 'dxf', 'cad', 'led', 'tv', 'ip', 'esc', 'shift', 'alt', 'ctrl', 'cmd', 'enter', 'del', 'english', 'ka', 'en', 'claude', 'fable', 'opus', 'sonnet', 'haiku', 'vercel', 'wishbone', 'parsons', 'wasd', 'rgb', 'pdf', 'api', 'ai', 'delete', 'lan', 'id', 'json', 'palace', 'laundry', 'herbs', 'dining', 'product'}  # the last four are palace1 item ids
+# shop products keep the shop's own names
+PRODUCTS = sorted((p['title'] for p in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src/plan/comforter.json')))['products']), key=len, reverse=True)
 # every visible text and label of the page; shop product titles are the shop's own names
 SCAN = """() => {
   const out = [], seen = (el) => el.checkVisibility ? el.checkVisibility({ visibilityProperty: true, opacityProperty: false }) : !!el.offsetParent;
@@ -27,6 +29,7 @@ SCAN = """() => {
 def english(texts):
     bad = {}
     for s in texts:
+        for name in PRODUCTS: s = s.replace(name, ' ')
         # ids (bed-1, pin-2), colours and file names are data
         s = re.sub(r'https?://\S+', ' ', s)
         t = re.sub(r'#[0-9a-fA-F]{6}\b|#rrggbb|\b[\w]+(?:-[\w]+)+(?:\.\w+)?\b|\b\w+\.(?:json|csv|svg|dxf)\b', ' ', s)
@@ -109,6 +112,21 @@ async def main():
         await ev("document.getElementById('electrical').click()"); await scan(pg, 'phone electrical', 'phone_electrical'); await ev("document.getElementById('electrical').click()")
         await ev("document.getElementById('chatBtn').click()"); await scan(pg, 'phone assistant', 'phone_assistant'); await ev("document.getElementById('chatBtn').click()")
         await ev("document.getElementById('move').click()"); await ev("__editor.select({ kind: 'item', id: __editor.plan.items.find(i => i.type === 'sofa' || i.type === 'bed').id })"); await scan(pg, 'phone edit plan', 'phone_edit')
+        await ctx.close()
+
+        # the owner's apartment: its own names come from meta.ka
+        ctx, pg = await page('ka-GE'); ev = pg.evaluate
+        await pg.goto(url); await ready(pg)
+        await ev("document.querySelectorAll('details').forEach(d => d.open = true)")
+        await scan(pg, 'palace1 start and side panels', 'palace1_panels')
+        await ev("document.querySelectorAll('details').forEach(d => d.open = false)")
+        await pg.click('#tfur'); await scan(pg, 'palace1 furniture labels', 'palace1_labels'); await pg.click('#tfur')
+        await pg.click('#lists'); await pg.wait_for_selector('#lsui:not([hidden])')
+        for tab in tabs:
+            await ev('k => __lists.tab(k)', tab); await scan(pg, f'palace1 lists {tab}', f'palace1_lists_{tab}')
+        await pg.click('#lists')
+        await pg.click('#wardrobe'); await pg.wait_for_function('window.__wardrobe && __wardrobe.isOpen()'); await scan(pg, 'palace1 wardrobe', 'palace1_wardrobe'); await pg.click('#wrClose')
+        await pg.click('#electrical'); await pg.wait_for_function('window.__elec && __elec.on'); await scan(pg, 'palace1 electrical', 'palace1_electrical'); await ev("document.getElementById('electrical').click()")
         await ctx.close()
 
         # a client link opens in the language it carries, whatever the browser prefers

@@ -105,6 +105,11 @@ async function boot() {
   initPlan(data);
   // index.html is stripped of palace1 in a build without it
   if (id !== DEFAULT_ID || !PLANS[DEFAULT_ID]) dressPage(planName(plan.meta));
+  else if (planName(plan.meta) !== plan.meta.name) {
+    // index.html's own title and heading are English
+    document.title = planName(plan.meta);
+    document.querySelector('h1').textContent = planName(plan.meta);
+  }
   wireLang(() => atRisk());
   await import('./main.js');
   atRisk = (await import('./plan/sync.js')).isHeld;

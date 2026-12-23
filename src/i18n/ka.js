@@ -1141,4 +1141,7 @@ export default {
   Blue: 'ლურჯი',
   Navy: 'მუქი ლურჯი',
   'Light Green': 'ღია მწვანე',
+  // Plan data words found on palace1
+  'note:bedside': 'საწოლთან',
+  'note:tv ethernet': 'ტელევიზორის LAN',
 };
