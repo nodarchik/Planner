@@ -108,13 +108,13 @@ export default {
     'დააჭირეთ კედლიდან 0.40 მ-ში, კარებისა და ფანჯრების გარეშე.',
   'That spot is inside an opening.': 'ეს ადგილი ღიობშია.',
   'Built-in lamps belong to another item: remove them in Edit plan.':
-    'ჩაშენებული ნათურები სხვა ელემენტს ეკუთვნის: წაშალეთ „Edit plan“-ში.',
+    'ჩაშენებული ნათურები სხვა ელემენტს ეკუთვნის: წაშალეთ „რედაქტირებაში“.',
   'Click a symbol to edit it. Tools: + Socket / + Switch (click within 0.40 m of a wall) / + Light (click in a room). Drag a symbol to move it. Delete removes it. Wheel zooms, drag on empty space pans.':
     'დააჭირეთ სიმბოლოს რედაქტირებისთვის. ინსტრუმენტები: + როზეტი / + ჩამრთველი (დააჭირეთ კედლიდან 0.40 მ-ში) / + სანათი (დააჭირეთ ოთახში). გადაათრიეთ სიმბოლო გადასაადგილებლად. Delete შლის. ბორბალი ცვლის მასშტაბს, ცარიელ ადგილზე გადათრევა ხედს ამოძრავებს.',
   'Placed by the door leaf. Delete sets leaf.switch to false on this opening.':
     'მოთავსებულია კარის ფრთასთან. წაშლა ამ ღიობზე leaf.switch-ს false-ზე აყენებს.',
   'Edit it in Edit plan (its owner item). It can be a target of a switch link.':
-    'რედაქტირდება „Edit plan“-ში (მფლობელი ელემენტი). შეიძლება იყოს ჩამრთველთან კავშირის სამიზნე.',
+    'რედაქტირდება „რედაქტირებაში“ (მფლობელი ელემენტი). შეიძლება იყოს ჩამრთველთან კავშირის სამიზნე.',
   'Height (m)': 'სიმაღლე (მ)',
   Gangs: 'კლავიშების რაოდენობა',
   Ways: 'ჩართვის სქემა',
@@ -126,7 +126,8 @@ export default {
   Symbol: 'სიმბოლო',
   Lumens: 'ლუმენი',
   Kelvin: 'კელვინი',
-  'Wall light (sconce): edit it in Edit plan.': 'კედლის სანათი (ბრა): რედაქტირდება „Edit plan“-ში.',
+  'Wall light (sconce): edit it in Edit plan.':
+    'კედლის სანათი (ბრა): რედაქტირდება „რედაქტირებაში“.',
   'h = mounting height in metres above finished floor (centre). Small figures along a wall = distance to the nearer wall end or door frame (m). Switches marked "auto (door)" sit beside the door leaf.':
     'სიმ. = სამონტაჟო სიმაღლე მეტრებში სუფთა იატაკიდან (ცენტრი). კედლის გასწვრივ მცირე რიცხვები = მანძილი უახლოესი კედლის ბოლომდე ან კარის კოლოფამდე (მ). „კართან (ავტომატური)“-ით მონიშნული ჩამრთველები კარის ფრთასთან მდებარეობს.',
   '1:50 (A3 landscape)': '1:50 (A3 ალბომური)',
@@ -189,7 +190,7 @@ export default {
     'ელექტრო გეგმა: როზეტები, ჩამრთველები და სანათები ელექტრიკოსისთვის',
   Wardrobe: 'გარდერობი',
   'Wardrobe planner: sections, shelves, rails and drawers with a parts list':
-    'გარდერობის დაგეგმარება: სექციები, თაროები, საკიდები და უჯრები დეტალების სიით',
+    'გარდერობის დამგეგმავი: სექციები, თაროები, საკიდის ღეროები და უჯრები დეტალების სიით',
   Lists: 'სიები',
   'Lists: furniture, wardrobe parts and electrical counts with CSV download':
     'სიები: ავეჯი, გარდერობის დეტალები და ელექტრო წერტილები, CSV ჩამოტვირთვით',
@@ -281,7 +282,7 @@ export default {
     'ახალი საუბრის დაწყება (ძველი რჩება „საუბრებში“)',
   'Close assistant': 'ასისტენტის დახურვა',
   'Close assistant (Esc)': 'ასისტენტის დახურვა (Esc)',
-  'Chat password': 'ჩატის პაროლი',
+  'Chat password': 'საუბრის პაროლი',
   'Show password': 'პაროლის ჩვენება',
   Show: 'ჩვენება',
   Save: 'შენახვა',
@@ -361,7 +362,7 @@ export default {
     'W A S D / ისრები მოძრაობა · Shift სირბილი · P ფოტო · დააჭირეთ ხედს და მიმოიხედეთ მაუსით · Esc გასვლა',
   'Click an item or wall to edit its values · drag to move (snaps to walls, items, 5 cm; Shift = free) · drag empty space to orbit · the Edit plan button leaves':
     'დააჭირეთ ნივთს ან კედელს შესაცვლელად · გადაათრიეთ გადასაადგილებლად (ეკვრის კედლებს, ნივთებს, 5 სმ; Shift = თავისუფლად) · ცარიელ ადგილზე გადათრევა აბრუნებს ხედს · გასასვლელად ღილაკი „რედაქტირება“',
-  'Esc closes the Wardrobe planner': 'Esc ხურავს გარდერობის დაგეგმარებას',
+  'Esc closes the Wardrobe planner': 'Esc ხურავს გარდერობის დამგეგმავს',
   'Electrical plan: Esc closes it': 'ელექტრო გეგმა: Esc ხურავს',
   'Lists: Esc closes it': 'სიები: Esc ხურავს',
   'Type a request · Esc closes the Assistant': 'ჩაწერეთ მოთხოვნა · Esc ხურავს ასისტენტს',
@@ -461,7 +462,7 @@ export default {
   drawer: 'უჯრა',
   tray: 'გამოსაწევი თარო',
   shoe: 'ფეხსაცმლის თარო',
-  basket: 'კალათი',
+  basket: 'კალათა',
   bench: 'სკამი',
   hooks: 'კაუჭები',
   'Wardrobe parts': 'გარდერობის დეტალები',
@@ -538,7 +539,7 @@ export default {
   'Overlaps a wall': 'კვეთს კედელს',
   'Worktop front clear': 'თავისუფალი ადგილი სამუშაო ზედაპირის წინ',
   'Front clear': 'თავისუფალი ადგილი წინ',
-  'Door leaf swing clear': 'კარადის კარის გასაღები ადგილი',
+  'Door leaf swing clear': 'ადგილი კარადის კარის გასაღებად',
   east: 'აღმოსავლეთი',
   west: 'დასავლეთი',
   south: 'სამხრეთი',
@@ -621,9 +622,9 @@ export default {
   Place: 'ადგილის არჩევა',
   'Note for me or the builder': 'შენიშვნა ჩემთვის ან ხელოსნისთვის',
   'Note {0} text': 'შენიშვნა {0}: ტექსტი',
-  'Open photo {0} of note {1}': 'შენიშვნა {1}: ფოტო {0} გახსნა',
+  'Open photo {0} of note {1}': 'შენიშვნა {1}: ფოტო {0}-ის გახსნა',
   'Photo {0}': 'ფოტო {0}',
-  'Remove photo {0} of note {1}': 'შენიშვნა {1}: ფოტო {0} წაშლა',
+  'Remove photo {0} of note {1}': 'შენიშვნა {1}: ფოტო {0}-ის წაშლა',
   'Add photo': 'ფოტოს დამატება',
   'Add note': 'შენიშვნის დამატება',
   'Open only': 'მხოლოდ ღია',
@@ -724,9 +725,9 @@ export default {
   'Plan file changed: {0} saved edit on this device was dropped.':
     'გეგმის ფაილი შეიცვალა: ამ მოწყობილობაზე შენახული {0} ცვლილება გაუქმდა.',
   '{0} saved edits on this device override the plan file. Edit plan → Reset to published drops them.':
-    'ამ მოწყობილობაზე შენახული {0} ცვლილება ცვლის გეგმის ფაილს. „გეგმის რედაქტირება → გამოქვეყნებულზე დაბრუნება“ გააუქმებს მათ.',
+    'ამ მოწყობილობაზე შენახული {0} ცვლილება ცვლის გეგმის ფაილს. „რედაქტირება → გამოქვეყნებულზე დაბრუნება“ გააუქმებს მათ.',
   '{0} saved edit on this device overrides the plan file. Edit plan → Reset to published drops it.':
-    'ამ მოწყობილობაზე შენახული {0} ცვლილება ცვლის გეგმის ფაილს. „გეგმის რედაქტირება → გამოქვეყნებულზე დაბრუნება“ გააუქმებს მას.',
+    'ამ მოწყობილობაზე შენახული {0} ცვლილება ცვლის გეგმის ფაილს. „რედაქტირება → გამოქვეყნებულზე დაბრუნება“ გააუქმებს მას.',
   'Your saved edits could not be loaded, so this is the published plan. Changes you make now are not saved.':
     'შენახული ცვლილებები ვერ ჩაიტვირთა, ამიტომ ეს გამოქვეყნებული გეგმაა. ახლა შეტანილი ცვლილებები არ შეინახება.',
   'Changes from another device could not be applied. Syncing has stopped, and changes you make now are not saved.':
@@ -803,7 +804,7 @@ export default {
   'Chaise side': 'შეზლონგის მხარე',
   'Controls lights': 'მართავს სანათებს',
   'Show plate in 3D': '3D-ში ფირფიტის ჩვენება',
-  Way: 'გამტარობა',
+  Way: 'ჩართვის სქემა',
   'Thickness (m)': 'სისქე (მ)',
   'Thickness direction': 'სისქის მიმართულება',
   'Outer wall': 'გარე კედელი',
@@ -954,7 +955,7 @@ export default {
   'Coat hooks': 'პალტოს საკიდები',
   'Side panel / divider': 'გვერდის კედელი / ტიხარი',
   Rail: 'ღერო',
-  Hooks: 'საკიდები',
+  Hooks: 'კაუჭები',
   'No free space for that part in this section': 'ამ სექციაში ამ ნაწილისთვის ადგილი არ არის',
   'No free space above for a copy': 'ზემოთ ასლისთვის ადგილი არ არის',
   'That depth would make the east or west run too short':
@@ -969,9 +970,8 @@ export default {
   'No part selected': 'ნაწილი არ არის არჩეული',
   'Section {0} of {1}': 'სექცია {0} / {1}',
   'Run depth, 0.50 m at most': 'მონაკვეთის სიღრმე, მაქსიმუმ 0.50 მ',
-  'Depth of the wardrobe item (set in Edit plan)': 'კარადის სიღრმე (იცვლება გეგმის რედაქტირებაში)',
-  'Height of the wardrobe item (set in Edit plan)':
-    'კარადის სიმაღლე (იცვლება გეგმის რედაქტირებაში)',
+  'Depth of the wardrobe item (set in Edit plan)': 'კარადის სიღრმე (იცვლება „რედაქტირებაში“)',
+  'Height of the wardrobe item (set in Edit plan)': 'კარადის სიმაღლე (იცვლება „რედაქტირებაში“)',
   '{0} run': 'მონაკვეთი: {0}',
   Run: 'მონაკვეთი',
   'Section {0}': 'სექცია {0}',
@@ -994,8 +994,8 @@ export default {
   '{0} run, depth {1}': 'მონაკვეთი: {0}, სიღრმე {1}',
   'depth {0}': 'სიღრმე {0}',
   'Totals and parts': 'ჯამი და ნაწილები',
-  'Wardrobe planner': 'კარადის დამგეგმავი',
-  'Close wardrobe planner': 'კარადის დამგეგმავის დახურვა',
+  'Wardrobe planner': 'გარდერობის დამგეგმავი',
+  'Close wardrobe planner': 'გარდერობის დამგეგმავის დახურვა',
   'This wardrobe has no interior yet.': 'ამ კარადას შიგთავსი ჯერ არ აქვს.',
   'Start interior': 'შიგთავსის შექმნა',
   'Front view of the wardrobe': 'კარადის წინა ხედი',
@@ -1022,7 +1022,7 @@ export default {
   'Door split height, metres, empty = no split':
     'კარის გაყოფის სიმაღლე, მეტრებში; ცარიელი = გაუყოფელი',
   'Hinged wardrobe: doors split into lower and upper at this height (empty = none)':
-    'გასაღები კარადა: კარები ამ სიმაღლეზე იყოფა ქვედა და ზედა ნაწილად (ცარიელი = არ იყოფა)',
+    'კარადა გამოსაღები კარებით: კარები ამ სიმაღლეზე იყოფა ქვედა და ზედა ნაწილად (ცარიელი = არ იყოფა)',
   'List scope': 'სიის მოცულობა',
   'This run': 'ეს მონაკვეთი',
   'Whole wardrobe': 'მთელი კარადა',
@@ -1047,22 +1047,22 @@ export default {
   'The assistant runs only on the deployed site (Vercel), not in this build.':
     'ასისტენტი მუშაობს მხოლოდ გამოქვეყნებულ საიტზე (Vercel), ამ ვერსიაში არა.',
   'Enter the chat password below, then send again.':
-    'შეიყვანეთ ჩატის პაროლი ქვემოთ და ხელახლა გააგზავნეთ.',
-  'No saved chats yet.': 'შენახული ჩატები ჯერ არ არის.',
+    'შეიყვანეთ საუბრის პაროლი ქვემოთ და ხელახლა გააგზავნეთ.',
+  'No saved chats yet.': 'შენახული საუბრები ჯერ არ არის.',
   '{0} request': '{0} მოთხოვნა',
   '{0} requests': '{0} მოთხოვნა',
   current: 'მიმდინარე',
-  'Delete chat: {0}': 'ჩატის წაშლა: {0}',
-  'Delete this chat': 'ამ ჩატის წაშლა',
+  'Delete chat: {0}': 'საუბრის წაშლა: {0}',
+  'Delete this chat': 'ამ საუბრის წაშლა',
   'Could not open that chat (no connection). Staying on the current chat.':
-    'ეს ჩატი ვერ გაიხსნა (კავშირი არ არის). რჩებით მიმდინარე ჩატში.',
+    'ეს საუბარი ვერ გაიხსნა (კავშირი არ არის). რჩებით მიმდინარე საუბარში.',
   'Delete the chat "{0}"? This cannot be undone.':
-    'წავშალოთ ჩატი „{0}“? ამის გაუქმება შეუძლებელია.',
+    'წავშალოთ საუბარი „{0}“? ამის გაუქმება შეუძლებელია.',
   'Remove photo {0}': 'ფოტოს მოშორება: {0}',
   'At most {0} photos per message.': 'ერთ შეტყობინებაში მაქსიმუმ {0} ფოტო.',
-  'Could not read the photo {0}; skipped.': 'ფოტო {0} ვერ წაიკითხა და გამოტოვდა.',
+  'Could not read the photo {0}; skipped.': 'ფოტო {0}-ის წაკითხვა ვერ მოხერხდა; გამოტოვდა.',
   'Thinking…': 'ვფიქრობ…',
-  'Chat updated from another device.': 'ჩატი განახლდა სხვა მოწყობილობიდან.',
+  'Chat updated from another device.': 'საუბარი განახლდა სხვა მოწყობილობიდან.',
   'Thinking · step {0}…': 'ვფიქრობ · ნაბიჯი {0}…',
   'The request was declined.': 'მოთხოვნა უარყოფილია.',
   'The answer was cut off; say "continue" to get the rest.':
@@ -1074,8 +1074,8 @@ export default {
   'Hide password': 'პაროლის დამალვა',
   '(Stopped after 30 steps. Say "continue" to go on.)':
     '(30 ნაბიჯის შემდეგ გაჩერდა. გასაგრძელებლად დაწერეთ „გააგრძელე“.)',
-  'Chat saved on this device only': 'ჩატი ინახება მხოლოდ ამ მოწყობილობაზე',
-  'Chat password (the same as the assistant):': 'ჩატის პაროლი (იგივე, რაც ასისტენტის):',
+  'Chat saved on this device only': 'საუბარი ინახება მხოლოდ ამ მოწყობილობაზე',
+  'Chat password (the same as the assistant):': 'საუბრის პაროლი (იგივე, რაც ასისტენტის):',
   // Names found by the browser test
   fast: 'სწრაფი',
   'most capable': 'ყველაზე ძლიერი',
@@ -1147,4 +1147,6 @@ export default {
   // Units
   m: 'მ',
   'm²': 'მ²',
+  // Surfaces part names
+  'part:Ceiling': 'ჭერი',
 };

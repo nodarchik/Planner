@@ -18,7 +18,7 @@ const NAMES = {
 export const PART_NAMES = {
   Floor: msg('Floor'),
   Walls: msg('Walls'),
-  Ceiling: msg('Ceiling'),
+  Ceiling: msg('part:Ceiling'),
   Skirting: msg('Skirting'),
 };
 // base or accent paint: one finish per colour ("wall:#rrggbb"), plain "wall" without a colour
