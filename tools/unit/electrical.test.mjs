@@ -125,3 +125,13 @@ test('inventory counts sockets, switches and lights per room and in total, inclu
   assert.equal(inv.rooms.find((r) => r.id === 'a').sockets, 2);
   assert.equal(links(ents).length, 1);
 });
+
+test('entities: text in number fields never reaches the drawing', () => {
+  const bad = '"><img src=x>';
+  const plan = miniPlan();
+  plan.items.push({ id: 'l1', type: 'light', sym: bad, pos: [1, 1], h: bad, lm: bad, k: bad });
+  const e = entities(plan).find((q) => q.id === 'l1');
+  assert.equal(e.h, 0);
+  assert.equal(e.lm, 0);
+  assert.equal(e.k, undefined);
+});

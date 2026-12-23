@@ -110,7 +110,7 @@ const symOf = (e) =>
       ? SYM.switch(e.gang, e.way)
       : e.sym === 'wall'
         ? SYM.wall(!!e.a)
-        : SYM[e.sym]();
+        : (Object.hasOwn(SYM, e.sym) ? SYM[e.sym] : SYM.ceiling)();
 
 const current = () => {
   ents = entities(plan, fixedLamps());
@@ -125,13 +125,17 @@ function extent() {
 function wallSvg(w, rects) {
   const g = wallGeom(w);
   rects.push(...g.pieces);
-  const line = (a, b, k, cls = 'w1') =>
-    `<path class="${cls}" d="M${g.ax === 'x' ? `${a},${k}L${b},${k}` : `${k},${a}L${k},${b}`}"/>`;
+  const line = (...v) => {
+    const [a, b, k] = v.map(Number), // plan values: numbers only in the markup
+      cls = v[3] || 'w1';
+    return `<path class="${cls}" d="M${g.ax === 'x' ? `${a},${k}L${b},${k}` : `${k},${a}L${k},${b}`}"/>`;
+  };
   let out = '';
   for (const m of g.marks) {
     if (m.leaf) {
-      const { H, tip, cl, sw } = m.leaf,
-        w = m.o.w;
+      const [H, tip, cl] = [m.leaf.H, m.leaf.tip, m.leaf.cl].map((p) => p.map(Number)),
+        sw = m.leaf.sw,
+        w = Number(m.o.w);
       out += `<path class="w1" d="M${H}L${tip}"/><path class="w1 arc" d="M${tip}A${w},${w} 0 0 ${sw} ${cl}"/>`;
     } else out += m.ks.map((k) => line(m.o.a, m.o.b, k, m.dash ? 'w1 dash' : 'w1')).join('');
   }
@@ -234,11 +238,14 @@ function build(ents) {
   let out = plan.balconies
     .map(
       (q) =>
-        `<rect class="balc" x="${Math.min(q.inner, q.outer)}" y="${q.from}" width="${f(Math.abs(q.outer - q.inner))}" height="${f(q.to - q.from)}"/>`,
+        `<rect class="balc" x="${Math.min(q.inner, q.outer)}" y="${Number(q.from)}" width="${f(Math.abs(q.outer - q.inner))}" height="${f(q.to - q.from)}"/>`,
     )
     .join('');
   out += plan.rooms
-    .map((r) => `<polygon class="room" points="${r.poly.map((p) => p.join(',')).join(' ')}"/>`)
+    .map(
+      (r) =>
+        `<polygon class="room" points="${r.poly.map((p) => p.map(Number).join(',')).join(' ')}"/>`,
+    )
     .join('');
   try {
     for (const fp of footprints(plan, G))
@@ -528,7 +535,7 @@ const opt = (list, cur) =>
     )
     .join('');
 const num = (k, label, v, step = 0.01) =>
-  `<label>${label}<input type="number" data-k="${k}" step="${step}" value="${v ?? ''}"></label>`;
+  `<label>${label}<input type="number" data-k="${k}" step="${step}" value="${esc(v ?? '')}"></label>`;
 const plateBox = (it) =>
   `<label>${t('3D plate')}<input type="checkbox" data-k="plate"${it.plate === false ? '' : ' checked'}></label>`;
 const nm = (id) => {

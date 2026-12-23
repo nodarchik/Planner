@@ -135,6 +135,9 @@ export function endDistance(plan, a, wallId) {
 }
 
 // every fitting and light of the drawing; `fixed` = built lamps [{ x, y, h, lm, k, owner }] that no `light` / `sconce` item makes
+// plan values can be any JSON: heights and counts become numbers
+const toNum = (v, d) => (v != null && Number.isFinite(+v) ? +v : d);
+
 export function entities(plan, fixed = []) {
   const G = planGeom(plan),
     out = [],
@@ -151,9 +154,9 @@ export function entities(plan, fixed = []) {
           id: it.id,
           cat: it.type,
           kind: it.kind || 'double',
-          gang: it.gang || 1,
-          way: it.way || 1,
-          h: it.h ?? (it.type === 'socket' ? 0.3 : DOOR_H),
+          gang: Math.min(toNum(it.gang, 1) || 1, 3),
+          way: toNum(it.way, 1) || 1,
+          h: toNum(it.h, it.type === 'socket' ? 0.3 : DOOR_H),
           note: it.note,
           ctrl: it.ctrl || [],
           wall: it.wall,
@@ -167,7 +170,14 @@ export function entities(plan, fixed = []) {
       );
     } else if (it.type === 'light')
       put(
-        { id: it.id, cat: 'light', sym: lightSym(it), h: it.h, lm: it.lm ?? 0, k: it.k },
+        {
+          id: it.id,
+          cat: 'light',
+          sym: lightSym(it),
+          h: toNum(it.h, 0),
+          lm: toNum(it.lm, 0),
+          k: toNum(it.k, undefined),
+        },
         it.pos[0],
         it.pos[1],
       );
@@ -178,7 +188,7 @@ export function entities(plan, fixed = []) {
           id: it.id,
           cat: 'light',
           sym: 'wall',
-          h: (it.h[0] + it.h[1]) / 2,
+          h: (toNum(it.h[0], 0) + toNum(it.h[1], 0)) / 2,
           lm: sconceLm,
           wall: it.wall,
           side: a.side,

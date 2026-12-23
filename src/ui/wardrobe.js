@@ -649,7 +649,7 @@ function elevation(run, o) {
       const z = p.z * 1000,
         [z1, z2] = ext(p),
         isel = on && o.sel.part === j,
-        cls = `wr-p wr-${p.type}${isel ? ' sel' : ''}`;
+        cls = `wr-p wr-${esc(p.type)}${isel ? ' sel' : ''}`;
       if (p.type === 'shelf')
         vis.push(
           `<rect class="${cls}" x="${r1(xl)}" y="${r1(Y(z2))}" width="${r1(w)}" height="${r1(Math.max(z2 - z1, 1.5 / sc))}"/>`,
@@ -1004,7 +1004,7 @@ function sync() {
     `<thead><tr><th>Part</th><th>W × D × H, m</th><th>Count</th></tr></thead><tbody>${sumRows(rows)
       .map(
         (r) =>
-          `<tr><td>${NAME[r.type] || r.type}</td><td>${rowSize(r)}</td><td>${r.count}</td></tr>`,
+          `<tr><td>${esc(NAME[r.type] || r.type)}</td><td>${rowSize(r)}</td><td>${r.count}</td></tr>`,
       )
       .join('')}</tbody>`;
 }
@@ -1202,7 +1202,7 @@ function printHtml() {
   const tot = totals(it, bb),
     rows = sumRows(partsList(it, bb));
   pages.push(`<section class="wrp-page">${head('Totals and parts')}<div class="wr-tot">${totCells(tot)}</div>
-    <div class="wrp-cols">${(rows.length > 14 ? [rows.slice(0, Math.ceil(rows.length / 2)), rows.slice(Math.ceil(rows.length / 2))] : [rows]).map((rs) => `<table class="wr-rows"><thead><tr><th>Part</th><th>W × D × H, m</th><th>Count</th></tr></thead><tbody>${rs.map((r) => `<tr><td>${NAME[r.type] || r.type}</td><td>${rowSize(r)}</td><td>${r.count}</td></tr>`).join('')}</tbody></table>`).join('')}</div></section>`);
+    <div class="wrp-cols">${(rows.length > 14 ? [rows.slice(0, Math.ceil(rows.length / 2)), rows.slice(Math.ceil(rows.length / 2))] : [rows]).map((rs) => `<table class="wr-rows"><thead><tr><th>Part</th><th>W × D × H, m</th><th>Count</th></tr></thead><tbody>${rs.map((r) => `<tr><td>${esc(NAME[r.type] || r.type)}</td><td>${rowSize(r)}</td><td>${r.count}</td></tr>`).join('')}</tbody></table>`).join('')}</div></section>`);
   return pages.join('');
 }
 function printPrepare() {
