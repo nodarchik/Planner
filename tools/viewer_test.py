@@ -97,7 +97,7 @@ async def main():
             mode['v'] = m; calls.clear(); loaded.clear()
             await pg.goto('about:blank'); await pg.goto(url + link); await pg.wait_for_selector('#loader .gate', timeout=30000)
             text = await pg.inner_text('#loader')
-            check(f'{name} link: a clear message, no app, no password sent', want in text.lower() and TOKEN not in text and not await pg.query_selector('#loader form') and not [u for u in loaded if '/main-' in u] and all('x-chat-password' not in h for _, _, h in calls), text)
+            check(f'{name} link: a clear message, no app, no password sent', want in text.lower() and TOKEN not in text and not await pg.query_selector('#loader form') and await pg.evaluate('!window.__editor') and all('x-chat-password' not in h for _, _, h in calls), text)
             if shots and name == 'revoked': await pg.screenshot(path=f'{shots}/viewer_revoked.png')
         # a link pasted into a tab that already shows the app (only the fragment changes)
         mode['v'] = 'ok'; await pg.goto('about:blank'); await pg.goto(url + '#s=' + TOKEN); await ready()
