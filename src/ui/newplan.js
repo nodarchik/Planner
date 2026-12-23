@@ -286,11 +286,7 @@ function offerFile(id, why) {
 }
 
 async function invalid(plan) {
-  const [{ default: Ajv }, { default: schema }] = await Promise.all([
-    import('ajv'),
-    import('../plan/schema.json'),
-  ]);
-  const check = new Ajv({ allErrors: true, strict: false }).compile(schema);
+  const { default: check } = await import('virtual:plan-schema');
   check(plan);
   return planErrors(plan, check.errors, new Set()); // a new plan has no shop products
 }
@@ -301,7 +297,17 @@ async function create() {
   const id = val(dlg, 'id');
   if (result.errors.length || idError()) return;
   // the same checks as npm run validate: a plan that fails them never reaches the store
-  const bad = await invalid(result.plan).catch((e) => [e.message]);
+  let bad;
+  try {
+    bad = await invalid(result.plan);
+  } catch (e) {
+    return say(
+      t(
+        'The plan check could not run, so nothing was saved. Reload the page and try again. Detail: {0}',
+        e.message,
+      ),
+    );
+  }
   if (bad.length)
     return say(
       t(

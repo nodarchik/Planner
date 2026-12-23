@@ -1,9 +1,11 @@
 import { defineConfig } from 'vite';
 import { viteSingleFile } from 'vite-plugin-singlefile';
 import { fileURLToPath } from 'node:url';
+import { readFileSync } from 'node:fs';
+import Ajv from 'ajv';
+import standalone from 'ajv/dist/standalone/index.js';
 
 const root = fileURLToPath(new URL('.', import.meta.url)).replace(/\/$/, '');
-
 // PLANS=demo (comma list) picks the built-in plans a build ships; default all. The first of them opens without ?p=, palace1 if it is there.
 const BUILT_IN = ['palace1', 'demo'],
   ship = (process.env.PLANS || BUILT_IN.join()).split(',').map((s) => s.trim()),
@@ -45,19 +47,38 @@ const preloadApp = {
   },
 };
 
+// The plan schema compiled at build time (the CSP forbids Ajv's `new Function` in the browser), from schema.json so it cannot go stale.
+const planSchema = {
+  name: 'plan-schema',
+  resolveId: (id) => (id === 'virtual:plan-schema' ? '\0plan-schema' : undefined),
+  load(id) {
+    if (id !== '\0plan-schema') return;
+    const file = root + '/src/plan/schema.json';
+    this.addWatchFile(file);
+    const ajv = new Ajv({ allErrors: true, strict: false, code: { source: true, esm: true } });
+    const code = standalone(ajv, ajv.compile(JSON.parse(readFileSync(file, 'utf8')))).replaceAll(
+      'require("ajv/dist/runtime/ucs2length").default',
+      '((s) => [...s].length)',
+    );
+    if (code.includes('require('))
+      this.error('plan-schema: the schema needs an Ajv runtime helper');
+    return code;
+  },
+};
+
 // `npm run build` → dist/ for Vercel (code + public/ assets).
 // `npm run build:single` → dist-single/index.html, one self-contained file for the Claude artifact:
 // no external models, scanned maps or sky (the procedural fallbacks are used), fonts still come from Google Fonts.
 export default defineConfig(({ mode }) =>
   mode === 'single'
     ? {
-        plugins: [stripPalace1, viteSingleFile()],
+        plugins: [stripPalace1, planSchema, viteSingleFile()],
         publicDir: false,
         define: { ...plansDefine, 'import.meta.env.VITE_NO_ASSETS': '"1"' },
         build: { outDir: 'dist-single', chunkSizeWarningLimit: 4000 },
       }
     : {
-        plugins: [stripPalace1, preloadApp],
+        plugins: [stripPalace1, planSchema, preloadApp],
         define: plansDefine,
         build: {
           chunkSizeWarningLimit: 1200,
