@@ -15,7 +15,10 @@ function fillViews(select) {
     return;
   }
   select.replaceChildren(
-    ...Object.entries(plan.views).map(([k, v]) => new Option(viewName(plan.meta, k, v), k)),
+    ...Object.entries(plan.views).map(([k, v]) => {
+      const label = v.label || plan.meta.viewLabels?.[k]; // palace1 keeps its English names in meta
+      return new Option(viewName(plan.meta, k, { ...v, label }), k);
+    }),
   );
 }
 

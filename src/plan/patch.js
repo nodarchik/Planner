@@ -3,7 +3,7 @@ import { productLabel } from './products.js';
 const LISTS = ['rooms', 'walls', 'blocks', 'items'],
   WHOLE = ['balconies', 'slabs', 'floors', 'ceilings']; // WHOLE: no ids, stored as the whole list
 // meta keys an older export lacks: missing is not a removal
-export const KEEP_META = ['ka'];
+export const KEEP_META = ['ka', 'viewLabels'];
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const show = (v) =>
   typeof v === 'number' ? (Number.isInteger(v) ? String(v) : v.toFixed(2)) : JSON.stringify(v);

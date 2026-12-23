@@ -69,6 +69,7 @@
     "layout": {
      "type": "string"
     },
+    "viewLabels": { "type": "object", "additionalProperties": { "type": "string" } },
     "ka": {
      "type": "object",
      "description": "Georgian names shown when the interface is Georgian; ids and labels are the keys",

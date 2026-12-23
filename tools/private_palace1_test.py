@@ -26,6 +26,8 @@ async def run(url):
         check('title and heading from the plan', await pg.title() == 'Palace 1' and await pg.inner_text('h1') == 'Palace 1', await pg.title())
         n = await pg.evaluate("document.querySelectorAll('#view option').length")
         check('camera list from the plan', n == len(data['views']), n)
+        texts = await pg.evaluate("[...document.getElementById('view').options].map(o => [o.value, o.text])")
+        check('camera list has names, not ids', all(text == data['meta']['viewLabels'].get(key) for key, text in texts), texts)
         await pg.click('#move'); await pg.click('#addBtn'); await pg.wait_for_timeout(500)
         check('edits stay under the palace1- keys', bool(await pg.evaluate("localStorage.getItem('palace1-plan-patch-v1')")))
         check('no page errors', not errs, errs[:5])
