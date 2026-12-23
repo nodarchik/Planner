@@ -21,7 +21,7 @@ async def main():
         # field edit through the panel
         await ev("__editor.select({kind:'item', id:'wardrobe-b2'})")
         check('panel lists fields', await ev("document.querySelectorAll('#selfields .fld').length") >= 6)
-        await ev("""(() => { const row = [...document.querySelectorAll('#selfields .fld')].find(r => r.firstChild.textContent === 'to'); const i = row.querySelector('input'); i.value = '4.60'; i.dispatchEvent(new Event('change')); })()""")
+        await ev("""(() => { const row = [...document.querySelectorAll('#selfields .fld')].find(r => r.dataset.key === 'to'); const i = row.querySelector('input'); i.value = '4.60'; i.dispatchEvent(new Event('change')); })()""")
         check('typing a value changes the plan', await ev("__editor.plan.items.find(i => i.id === 'wardrobe-b2').to") == 4.6)
         check('change summary', await ev("__editor.describe()") == ['wardrobe-b2: to 5.55 → 4.60'], await ev("__editor.describe()"))
         # the five one-value edits from PLAN.md Phase 3
@@ -74,8 +74,8 @@ async def main():
         check('summary names the product', any('Nightstand Montana' in l for l in await ev("__editor.describe()")))
         await pg.click('#prodChange'); await pg.fill('#pickQ', 'corner sofa'); second = await ev("+document.querySelector('#pickList .pick-row').dataset.id"); await pg.click('#pickList .pick-row')
         check('Change swaps the product in place', await ev("__editor.plan.items[__editor.plan.items.length - 1].product") == second and await ev("__editor.plan.items.length") == n1 + 1)
-        check('corner sofa shows chaise field', await ev("document.getElementById('selfields').textContent.includes('chaise')"))
-        setf = lambda name, val: ev("([n, v]) => { const r = [...document.querySelectorAll('#selfields .fld')].find(r => r.firstChild.textContent === n), i = r.querySelector('input,select'); i.value = v; i.dispatchEvent(new Event('change')); return i.tagName + ':' + (i.placeholder || ''); }", [name, val])
+        check('corner sofa shows chaise field', await ev("document.getElementById('selfields').textContent.includes('Chaise side')"))
+        setf = lambda name, val: ev("([n, v]) => { const r = [...document.querySelectorAll('#selfields .fld')].find(r => r.dataset.key === n), i = r.querySelector('input,select'); i.value = v; i.dispatchEvent(new Event('change')); return i.tagName + ':' + (i.placeholder || ''); }", [name, val])
         last = "__editor.plan.items[__editor.plan.items.length - 1]"; await setf('color', '#336699'); check('colour is set', await ev(last + '.color') == '#336699')
         r = await setf('color', ''); check('clearing the colour removes the key and keeps the colour field', await ev("!('color' in " + last + ")") and r.startswith('INPUT:#rrggbb'), r)
         await setf('chaise', 'L'); r = await setf('chaise', 'R'); check('chaise stays an L/R choice', r.startswith('SELECT') and await ev(last + '.chaise') == 'R', r)

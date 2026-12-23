@@ -798,6 +798,7 @@ function renderPanel() {
       row = document.createElement(f.kind === 'nums' ? 'div' : 'label');
     row.className = 'fld';
     const name = document.createElement('span');
+    row.dataset.key = fname;
     name.textContent = fieldLabel(f.p);
     row.appendChild(name);
     if (f.kind === 'nums') {
