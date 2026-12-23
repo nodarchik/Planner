@@ -58,13 +58,15 @@ function removeButton(row) {
   b.onclick = () => {
     const i = roomRows().indexOf(row);
     if (i >= 0)
-      // rows that point at rooms after the removed one keep their room
-      for (const o of openings.children)
-        for (const s of o.querySelectorAll('select[name="room"], select[name="to"]')) {
-          const n = Number(s.value);
-          if (s.value === '' || SIDES.includes(s.value) || n < i) continue;
-          s.dataset.want = n === i ? '' : String(n - 1);
-        }
+      // doors and windows of the removed room go with it; the others keep their rooms
+      for (const o of [...openings.children]) {
+        const picks = [...o.querySelectorAll('select[name="room"], select[name="to"]')];
+        if (picks.some((s) => s.value === String(i))) o.remove();
+        else
+          for (const s of picks)
+            if (s.value !== '' && !SIDES.includes(s.value) && Number(s.value) > i)
+              s.dataset.want = String(Number(s.value) - 1);
+      }
     row.remove();
     update();
   };
@@ -283,8 +285,6 @@ function offerFile(id, why) {
   );
 }
 
-async function create() {
-  tried = true;
 async function invalid(plan) {
   const [{ default: Ajv }, { default: schema }] = await Promise.all([
     import('ajv'),
@@ -295,11 +295,11 @@ async function invalid(plan) {
   return planErrors(plan, check.errors, new Set()); // a new plan has no shop products
 }
 
+async function create() {
+  tried = true;
   update();
   const id = val(dlg, 'id');
   if (result.errors.length || idError()) return;
-  const noStore = t('There is no shared storage here.');
-  if (import.meta.env.VITE_NO_ASSETS) return offerFile(id, noStore);
   // the same checks as npm run validate: a plan that fails them never reaches the store
   const bad = await invalid(result.plan).catch((e) => [e.message]);
   if (bad.length)
@@ -309,6 +309,8 @@ async function invalid(plan) {
         bad[0],
       ),
     );
+  const noStore = t('There is no shared storage here.');
+  if (import.meta.env.VITE_NO_ASSETS) return offerFile(id, noStore);
   const call = () =>
     fetch(`/api/project?p=${id}`, {
       method: 'PUT',
