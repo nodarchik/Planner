@@ -4,6 +4,7 @@ import { plan } from '../plan/plan.js';
 import { isPin, pinNumber } from '../plan/notes.js';
 import { addLabel, labels } from './dims.js';
 import { loadMode } from './lazy.js';
+import { t } from '../i18n.js';
 
 let mine = [];
 function clear() {
@@ -30,7 +31,7 @@ function rebuild() {
     L.el.dataset.note = p.id;
     L.el.classList.toggle('done', !!p.done);
     L.el.classList.toggle('picked', state.noteSel === p.id);
-    L.el.title = (p.text || 'Note') + (p.done ? ' (done)' : '');
+    L.el.title = (p.text || t('Note')) + (p.done ? ` ${t('(done)')}` : '');
     L.el.onclick = async () => {
       if (!state.openNote) await loadMode('lists');
       state.openNote(p.id);

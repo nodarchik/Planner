@@ -1,12 +1,14 @@
 // Walk mode: first-person camera at eye height with 2D collision against the plan (src/plan/walk.js).
 import { setHint, resetHint, WALK_HINT } from './hint.js';
 import { camera, controls, renderer, state } from '../scene.js';
-import { plan } from '../plan/plan.js';
+import { bbox, plan } from '../plan/plan.js';
+import { DEFAULT_ID, PROJECT } from '../plan/project.js';
 import { pointInPoly } from '../plan/geom.js';
 import { moveCircle, overlaps, walkSolids } from '../plan/walk.js';
 import { setPhoto } from '../pathtracer.js';
 import { applyCut } from './toolbar.js';
 import { setMove } from './editor.js';
+import { t } from '../i18n.js';
 
 const $ = (id) => document.getElementById(id),
   EYE = 1.6,
@@ -59,7 +61,9 @@ function place() {
 }
 // stand where a plan view's camera is (or its target, or the hall) and look the way it looks
 export function teleport(name) {
-  const v = plan.views[name] || plan.views.entrance,
+  const all = Object.values(plan.views),
+    door = plan.views.entrance || all.find((w) => w.cam[1] < plan.meta.ceiling) || all[0],
+    v = plan.views[name] || door,
     c = [v.cam[0], v.cam[2]],
     t = [v.target[0], v.target[2]],
     at = [c, moveCircle(c, [0, 0], RADIUS, solids()), t, nearestFree(t[0], t[1], 2.5)].find(
@@ -69,8 +73,9 @@ export function teleport(name) {
     pos = [...at];
     face(c, t);
   } else {
-    pos = [5.7, 6.4];
-    face(pos, [plan.views.entrance.target[0], plan.views.entrance.target[2]]);
+    const [x0, y0, x1, y1] = bbox(plan.rooms[0].poly);
+    pos = PROJECT === DEFAULT_ID ? [5.7, 6.4] : [(x0 + x1) / 2, (y0 + y1) / 2];
+    face(pos, [door.target[0], door.target[2]]);
   }
   pitch = Math.max(
     -0.6,
@@ -130,17 +135,17 @@ export function enter() {
   state.walk = true;
   document.body.classList.add('walking');
   $('walk').setAttribute('aria-pressed', 'true');
-  photoBtn.textContent = 'Take photo (P)';
-  photoBtn.title = 'Photo render from here (P)';
+  photoBtn.textContent = t('Take photo (P)');
+  photoBtn.title = t('Photo render from here (P)');
   setHint(WALK_HINT);
-  const t = controls.target;
+  const tgt = controls.target;
   pitch = 0;
   keys.clear();
   joy[0] = joy[1] = 0;
   state.anim = null;
   controls.enabled = false;
-  if (free(t.x, t.z)) {
-    pos = [t.x, t.z];
+  if (free(tgt.x, tgt.z)) {
+    pos = [tgt.x, tgt.z];
     face([camera.position.x, camera.position.z], pos);
     if (Math.hypot(pos[0] - camera.position.x, pos[1] - camera.position.z) < 0.3) yaw = 0;
     dirty = true;
@@ -157,8 +162,8 @@ function resume() {
   state.walk = true;
   document.body.classList.add('walking');
   $('walk').setAttribute('aria-pressed', 'true');
-  photoBtn.textContent = 'Take photo (P)';
-  photoBtn.title = 'Photo render from here (P)';
+  photoBtn.textContent = t('Take photo (P)');
+  photoBtn.title = t('Photo render from here (P)');
   setHint(WALK_HINT);
   keys.clear();
   joy[0] = joy[1] = 0;

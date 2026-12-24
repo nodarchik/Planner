@@ -41,6 +41,8 @@ import { bindingsInfo } from './bindings.js';
 import { PRODUCTS, ensureProducts, productSize } from '../plan/products.js';
 import { setFast } from '../fast.js';
 import { shrink } from './shrink.js';
+import { PROJECT } from '../plan/project.js';
+import { lang, msg, t } from '../i18n.js';
 
 const $ = (id) => document.getElementById(id),
   panel = $('chatpanel'),
@@ -74,6 +76,7 @@ const keysByType = () => {
 };
 const context = () =>
   [
+    `The page is shown in ${lang === 'ka' ? 'Georgian' : 'English'}. Answer in the language the user writes in.`,
     'Furniture catalog (type → variant index: design; opts = extra fields in the item "opts" object, W = overall width in m):',
     ...Object.entries(DESIGNS).map(
       ([t, d]) =>
@@ -163,10 +166,10 @@ function add(cls, text, by, thumbs) {
   if (thumbs && thumbs.length) {
     const row = document.createElement('div');
     row.className = 'thumbs';
-    for (const t of thumbs) {
+    for (const src of thumbs) {
       const im = document.createElement('img');
-      im.alt = 'attached photo';
-      im.src = t;
+      im.alt = t('attached photo');
+      im.src = src;
       row.appendChild(im);
     }
     d.appendChild(row);
@@ -427,8 +430,8 @@ function runTool(block) {
           : null;
       say(
         err ? 'note error' : 'note',
-        (done.length ? 'View: ' + done.join(', ') : 'No change.') +
-          (err ? ' Rejected: ' + err : ''),
+        (done.length ? t('View: {0}', done.join(', ')) : t('No change.')) +
+          (err ? ' ' + t('Rejected: {0}', err) : ''),
       );
       return {
         type: 'tool_result',
@@ -439,7 +442,7 @@ function runTool(block) {
           : JSON.stringify({ applied: done }),
       };
     } catch (e) {
-      say('note error', 'Rejected: ' + e.message);
+      say('note error', t('Rejected: {0}', e.message));
       return { type: 'tool_result', tool_use_id: block.id, is_error: true, content: e.message };
     }
   }
@@ -447,7 +450,7 @@ function runTool(block) {
     const { action, steps: st } = block.input || {},
       steps = st ?? 1,
       fail = (m) => {
-        say('note error', 'Rejected: ' + m);
+        say('note error', t('Rejected: {0}', m));
         return { type: 'tool_result', tool_use_id: block.id, is_error: true, content: m };
       };
     if (!['undo', 'redo', 'reset'].includes(action))
@@ -455,10 +458,26 @@ function runTool(block) {
     if (!Number.isInteger(steps) || steps < 1 || steps > 100)
       return fail('steps must be an integer 1 to 100');
     const r = editHistory(action, steps),
-      msg = r.steps
+      note = r.steps
         ? `${action}: ${r.steps} step${r.steps > 1 ? 's' : ''}\n${r.lines.join('\n') || 'no net change'}`
         : `Nothing to ${action === 'reset' ? 'reset: the plan equals the published one' : action}.`;
-    say('note', msg);
+    const shown = !r.steps
+      ? t(
+          {
+            undo: msg('Nothing to undo.'),
+            redo: msg('Nothing to redo.'),
+            reset: msg('Nothing to reset: the plan equals the published one.'),
+          }[action],
+        )
+      : `${t(
+          {
+            undo: msg('Undone steps: {0}'),
+            redo: msg('Redone steps: {0}'),
+            reset: msg('Reset steps: {0}'),
+          }[action],
+          r.steps,
+        )}\n${r.lines.join('\n') || t('no net change')}`;
+    say('note', shown);
     return {
       type: 'tool_result',
       tool_use_id: block.id,
@@ -467,7 +486,7 @@ function runTool(block) {
         changes: r.lines,
         undo_left: r.left.undo,
         redo_left: r.left.redo,
-        note: r.steps ? undefined : msg,
+        note: r.steps ? undefined : note,
       }),
     };
   }
@@ -475,7 +494,7 @@ function runTool(block) {
     const { query, kind, limit: lim } = block.input || {},
       limit = lim ?? 20,
       fail = (m) => {
-        say('note error', 'Rejected: ' + m);
+        say('note error', t('Rejected: {0}', m));
         return { type: 'tool_result', tool_use_id: block.id, is_error: true, content: m };
       };
     if (typeof query !== 'string') return fail('query must be text (may be empty)');
@@ -491,7 +510,7 @@ function runTool(block) {
     const kinds = [...new Set([...PRODUCTS.values()].map((p) => p.kind))],
       badKind = kind && !kinds.some((k) => k.toLowerCase() === kind.toLowerCase());
     const shown = hit.slice(0, limit);
-    say('note', `Shop products: ${hit.length} match${hit.length === 1 ? '' : 'es'}.`);
+    say('note', t('Shop products found: {0}', hit.length));
     return {
       type: 'tool_result',
       tool_use_id: block.id,
@@ -506,7 +525,7 @@ function runTool(block) {
       ids = roomIds(plan);
     if (!ids.includes(room)) {
       const m = `no room "${room}"; valid rooms: ${ids.join(', ')}`;
-      say('note error', 'Rejected: ' + m);
+      say('note error', t('Rejected: {0}', m));
       return { type: 'tool_result', tool_use_id: block.id, is_error: true, content: m };
     }
     const items = roomItems(room);
@@ -524,7 +543,7 @@ function runTool(block) {
   if (block.name === 'get_items') {
     const { ids } = block.input || {},
       fail = (m) => {
-        say('note error', 'Rejected: ' + m);
+        say('note error', t('Rejected: {0}', m));
         return { type: 'tool_result', tool_use_id: block.id, is_error: true, content: m };
       };
     if (
@@ -555,7 +574,7 @@ function runTool(block) {
   const empty = !(block.input.changes || []).length; // nothing to apply: no undo step, no rebuild
   const err = empty ? null : tryEdit(() => applyBatch(block.input.changes));
   if (err) {
-    say('note error', 'Rejected: ' + err);
+    say('note error', t('Rejected: {0}', err));
     return {
       type: 'tool_result',
       tool_use_id: block.id,
@@ -568,7 +587,7 @@ function runTool(block) {
       .filter((c) => c.severity !== 'ok')
       .map(fmtCheck),
     newFindings = findings.filter((f) => !beforeChecks.has(f));
-  if (!empty) say('note', lines.length ? lines.join('\n') : 'No change.');
+  if (!empty) say('note', lines.length ? lines.join('\n') : t('No change.'));
   return {
     type: 'tool_result',
     tool_use_id: block.id,
@@ -589,7 +608,9 @@ async function post(messages) {
   if (pw) headers['x-chat-password'] = pw;
   const kept = dropPhotos(messages);
   if (!kept)
-    throw new Error('The photos are too large to send together: attach fewer or smaller photos.');
+    throw new Error(
+      t('The photos are too large to send together: attach fewer or smaller photos.'),
+    );
   let r;
   try {
     r = await fetch('/api/chat', {
@@ -598,10 +619,10 @@ async function post(messages) {
       body: JSON.stringify({ messages: kept, model }),
     });
   } catch (e) {
-    throw new Error('Could not reach the assistant.', { cause: e });
+    throw new Error(t('Could not reach the assistant.'), { cause: e });
   }
   if (r.status === 404)
-    throw new Error('The assistant runs only on the deployed site (Vercel), not in this build.');
+    throw new Error(t('The assistant runs only on the deployed site (Vercel), not in this build.'));
   const data = await r.json().catch(() => ({ error: `HTTP ${r.status}` }));
   if (r.status === 401) {
     try {
@@ -609,7 +630,7 @@ async function post(messages) {
     } catch (e) {}
     $('chatpw').hidden = false;
     $('chatpwinput').focus();
-    throw new Error('Enter the chat password below, then send again.');
+    throw new Error(t('Enter the chat password below, then send again.'));
   }
   if (!r.ok) throw new Error(data.error || `HTTP ${r.status}`);
   return data;
@@ -630,7 +651,7 @@ function drawList(chats) {
   if (!chats.length) {
     const n = document.createElement('div');
     n.className = 'msg note';
-    n.textContent = 'No saved chats yet.';
+    n.textContent = t('No saved chats yet.');
     box.appendChild(n);
     return;
   }
@@ -638,23 +659,31 @@ function drawList(chats) {
     const row = document.createElement('div'),
       open = document.createElement('button'),
       del = document.createElement('button'),
-      t = document.createElement('span'),
+      title = document.createElement('span'),
       d = document.createElement('span'),
       now = c.id === chatId();
     row.className = 'chatitem' + (now ? ' current' : '');
     open.type = del.type = 'button';
     open.className = 'chatopen';
     del.className = 'chatdel';
-    t.className = 'title';
+    title.className = 'title';
     d.className = 'when';
-    t.textContent = c.title;
-    d.textContent = `${new Date(c.updated).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })} · ${c.count} request${c.count === 1 ? '' : 's'}${now ? ' · current' : ''}`;
+    const named = c.title === 'New chat' || c.title === 'Photo' ? t(c.title) : c.title; // stored in English
+    title.textContent = named;
+    d.textContent = [
+      new Date(c.updated).toLocaleString(lang === 'ka' ? 'ka-GE' : [], {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+      }),
+      c.count === 1 ? t('{0} request', c.count) : t('{0} requests', c.count),
+      ...(now ? [t('current')] : []),
+    ].join(' · ');
     if (now) open.setAttribute('aria-current', 'true');
-    open.append(t, d);
+    open.append(title, d);
     open.onclick = () => openChat(c.id);
     del.textContent = '✕';
-    del.setAttribute('aria-label', 'Delete chat: ' + c.title);
-    del.title = 'Delete this chat';
+    del.setAttribute('aria-label', t('Delete chat: {0}', named));
+    del.title = t('Delete this chat');
     del.onclick = () => removeChat(c);
     row.append(open, del);
     box.appendChild(row);
@@ -671,7 +700,7 @@ async function openChat(id) {
     if (d === false) {
       say(
         'note error',
-        'Could not open that chat (no connection). Staying on the current chat.',
+        t('Could not open that chat (no connection). Staying on the current chat.'),
         false,
       );
       return;
@@ -684,7 +713,7 @@ async function openChat(id) {
   }
 } // restore: the next message carries the full plan again
 async function removeChat(c) {
-  if (busy || !confirm(`Delete the chat "${c.title}"? This cannot be undone.`)) return;
+  if (busy || !confirm(t('Delete the chat "{0}"? This cannot be undone.', c.title))) return;
   busy = true;
   lock(true);
   try {
@@ -714,7 +743,7 @@ function drawPending() {
     im.alt = p.name;
     x.type = 'button';
     x.textContent = '✕';
-    x.setAttribute('aria-label', 'Remove photo ' + p.name);
+    x.setAttribute('aria-label', t('Remove photo {0}', p.name));
     x.onclick = () => {
       pending.splice(i, 1);
       drawPending();
@@ -726,19 +755,19 @@ function drawPending() {
 async function addPhotos(files) {
   for (const f of [...files].filter((f) => f.type.startsWith('image/'))) {
     if (pending.length >= MAX_PHOTOS) {
-      say('note error', `At most ${MAX_PHOTOS} photos per message.`, false);
+      say('note error', t('At most {0} photos per message.', MAX_PHOTOS), false);
       break;
     }
     try {
       const p = await shrink(f);
       if (pending.length >= MAX_PHOTOS) {
-        say('note error', `At most ${MAX_PHOTOS} photos per message.`, false);
+        say('note error', t('At most {0} photos per message.', MAX_PHOTOS), false);
         break;
       }
       pending.push(p);
       drawPending();
     } catch (e) {
-      say('note error', `Could not read the photo ${f.name || ''}; skipped.`, false);
+      say('note error', t('Could not read the photo {0}; skipped.', f.name || ''), false);
     }
   }
 }
@@ -757,13 +786,13 @@ async function send() {
     req = text || '(see the attached photos)';
   pending = [];
   drawPending();
-  const pre = [add('user', text, '', thumbs), add('note', 'Thinking…')]; // shown at once; the check below can take up to 2 s
+  const pre = [add('user', text, '', thumbs), add('note', t('Thinking…'))]; // shown at once; the check below can take up to 2 s
   const [other] = await Promise.all([fresh(), ensureProducts()]);
   pre.forEach((n) => n.remove());
   if (other) {
     other.commit();
     restore(other.data);
-    say('note', 'Chat updated from another device.', false);
+    say('note', t('Chat updated from another device.'), false);
   } // another device changed the chat since this one loaded
   const userLine = say('user', text, true, '', thumbs),
     userEntry = entries[entries.length - 1];
@@ -781,7 +810,7 @@ async function send() {
     if (history.length) history = dropPlanCopies(history);
     sent.clear();
     if (focus) sent.add(focus);
-    content = `[[CONTEXT]]\n${context()}\n\nCurrent plan (palace1.json), the state right now${history.length ? '; any plan or edit list earlier in this conversation is outdated' : ''}:\n${planIndex()}${focus && roomItems(focus).length ? '\n\n' + roomBlock(focus) : ''}\n[[/CONTEXT]]\n\nRequest: ${req}`;
+    content = `[[CONTEXT]]\n${context()}\n\nCurrent plan (${PROJECT}.json), the state right now${history.length ? '; any plan or edit list earlier in this conversation is outdated' : ''}:\n${planIndex()}${focus && roomItems(focus).length ? '\n\n' + roomBlock(focus) : ''}\n[[/CONTEXT]]\n\nRequest: ${req}`;
   } else {
     const manual = describe(JSON.parse(synced), plan),
       pre = manual.length
@@ -803,11 +832,11 @@ async function send() {
     ];
   const base = history.slice(); // base = the conversation to fall back to if this request fails
   history = [...base, { role: 'user', content }];
-  const wait = say('note', 'Thinking…', false);
+  const wait = say('note', t('Thinking…'), false);
   try {
     let last = '';
     for (let turn = 0; turn < 30; turn++) {
-      wait.textContent = turn > 0 ? `Thinking · step ${turn + 1}…` : 'Thinking…';
+      wait.textContent = turn > 0 ? t('Thinking · step {0}…', turn + 1) : t('Thinking…');
       log.appendChild(wait);
       log.scrollTop = log.scrollHeight;
       const r = await post(history);
@@ -817,22 +846,22 @@ async function send() {
         if (b.type === 'text' && b.text.trim())
           say('bot', b.text.trim(), true, labelOf(r.model || model));
       if (r.stop_reason === 'refusal') {
-        say('note error', 'The request was declined.');
+        say('note error', t('The request was declined.'));
         break;
       }
       if (r.stop_reason === 'max_tokens') {
-        say('note error', 'The answer was cut off; say "continue" to get the rest.');
+        say('note error', t('The answer was cut off; say "continue" to get the rest.'));
         break;
       }
       if (r.stop_reason !== 'tool_use') break;
       const tools = r.content.filter((b) => b.type === 'tool_use');
-      wait.textContent = `Applying ${tools.map((t) => t.name).join(', ')}…`;
+      wait.textContent = t('Applying {0}…', tools.map((b) => b.name).join(', '));
       log.appendChild(wait);
       log.scrollTop = log.scrollHeight;
       history.push({ role: 'user', content: tools.map(runTool) });
     } // all results of one turn in a single message
     if (last === 'tool_use') {
-      say('note', STOP_TEXT);
+      say('note', t(STOP_TEXT));
       history.push({ role: 'assistant', content: [{ type: 'text', text: STOP_TEXT }] });
     } // close the turn: the stored conversation ends with an assistant message
     history = repair(history); // never keep an unanswered tool_use
@@ -849,7 +878,9 @@ async function send() {
     if (history.length > base.length + 1)
       say(
         'note',
-        'This request was left out of the conversation; the plan keeps the edits already applied.',
+        t(
+          'This request was left out of the conversation; the plan keeps the edits already applied.',
+        ),
       );
     history = base;
     sent.clear();
@@ -876,13 +907,21 @@ function setChatOpen(open) {
   }
 }
 
+export const MODEL_WORDS = [msg('fast'), msg('most capable')];
 if ($('chatBtn')) {
   const off = !!import.meta.env.VITE_NO_ASSETS;
   $('chatBtn').hidden = off;
   $('chatBtn').setAttribute('aria-controls', 'chatpanel');
   $('chatBtn').setAttribute('aria-expanded', String(!panel.hidden));
   const pick = $('chatmodel');
-  CHAT_MODELS.forEach((m) => pick.add(new Option(m.label, m.id)));
+  CHAT_MODELS.forEach((m) =>
+    pick.add(
+      new Option(
+        m.label.replace(/\((fast|most capable)\)/, (_, w) => `(${t(w)})`),
+        m.id,
+      ),
+    ),
+  );
   pick.value = model;
   pick.onchange = () => {
     model = pick.value;
@@ -946,7 +985,7 @@ if ($('chatBtn')) {
     ev.preventDefault();
     const f = imgs(ev.dataTransfer);
     if (f.length) addPhotos(f);
-    else say('note error', 'Only photos can be attached.', false);
+    else say('note error', t('Only photos can be attached.'), false);
   }); // any file drop is handled here, never navigated to
   $('chatnew').onclick = () => {
     if (busy) return;
@@ -980,8 +1019,8 @@ if ($('chatBtn')) {
     $('chatpwinput').type = 'password';
     if ($('chatpwtoggle')) {
       $('chatpwtoggle').setAttribute('aria-pressed', 'false');
-      $('chatpwtoggle').setAttribute('aria-label', 'Show password');
-      $('chatpwtoggle').textContent = 'Show';
+      $('chatpwtoggle').setAttribute('aria-label', t('Show password'));
+      $('chatpwtoggle').textContent = t('Show');
     }
     input.focus();
   };
@@ -997,8 +1036,8 @@ if ($('chatBtn')) {
         show = inp.type === 'password';
       inp.type = show ? 'text' : 'password';
       $('chatpwtoggle').setAttribute('aria-pressed', String(show));
-      $('chatpwtoggle').setAttribute('aria-label', show ? 'Hide password' : 'Show password');
-      $('chatpwtoggle').textContent = show ? 'Hide' : 'Show';
+      $('chatpwtoggle').setAttribute('aria-label', show ? t('Hide password') : t('Show password'));
+      $('chatpwtoggle').textContent = show ? t('Hide') : t('Show');
     };
   $('chatpwinput').onkeydown = (ev) => {
     if (ev.key !== 'Escape') ev.stopPropagation();

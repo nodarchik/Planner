@@ -27,6 +27,8 @@ import { applySun, loadSky } from './ui/toolbar.js';
 import { setView } from './ui/views.js';
 import { step as walkStep } from './ui/walk.js';
 import './ui/lazy.js';
+import './ui/share.js';
+import './ui/operator.js';
 import { nudge } from './ui/electrical3d.js';
 import { orbitKeyStep } from './ui/bindings.js';
 import { hasEdits, holdEdits, loadEdits, reselect } from './ui/editor.js';
@@ -35,6 +37,7 @@ import { loadStyle } from './ui/style.js';
 import './products-hook.js';
 import { initFast } from './fast.js';
 import { focalFov, photoTick, rebuildPT } from './pathtracer.js';
+import { t } from './i18n.js';
 
 // extent of the ceilings: the camera counts as inside (wide lens, ceiling shown) within it
 const ROOF = bbox(
@@ -49,7 +52,7 @@ async function build() {
   await frame();
   await buildTextures();
   buildMaterials();
-  loader.textContent = 'Building apartment…';
+  loader.textContent = t('Building apartment…');
   await frame();
   const init = () => {
     loadStyle();
@@ -245,5 +248,5 @@ build()
   .then(() => requestAnimationFrame(tick))
   .catch((err) => {
     console.error(err);
-    loader.textContent = 'Could not build the 3D scene: ' + err.message;
+    loader.textContent = `${t('Could not build the 3D scene:')} ${err.message}`;
   });

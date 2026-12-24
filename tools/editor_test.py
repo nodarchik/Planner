@@ -18,10 +18,37 @@ async def main():
         await load(); await pg.click('#move')
         check('edit bar shown', await ev("!document.getElementById('editbar').hidden"))
         n0 = await ev("__editor.plan.items.length")
+        # a wall moves by dragging only after a click selected it: a drag that starts on it just orbits
+        await pg.select_option('#view', 'top'); await pg.wait_for_timeout(2500)
+        wx = "__editor.plan.walls.find(w => w.id === 'w-b2-east').from[0]"; x0 = await ev(wx)
+        shut = "document.getElementById('selpanel').hidden"
+        cdp = await ctx.new_cdp_session(pg)
+        async def at(x): return await ev(f"__editor.screen({x}, 6.3, 2.8)")
+        async def mouse(a, b):
+            await pg.mouse.move(*a); await pg.mouse.down(); await pg.mouse.move(*b, steps=6); await pg.mouse.up(); await pg.wait_for_timeout(1500)
+        async def touch(a, b):
+            point = lambda i: [{'x': a[0] + (b[0] - a[0]) * i / 6, 'y': a[1] + (b[1] - a[1]) * i / 6}]
+            await cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': point(0)})
+            for i in range(1, 7): await cdp.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': point(i)})
+            await cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []}); await pg.wait_for_timeout(1500)
+        for name, drag in (('mouse', mouse), ('touch', touch)):
+            cam0 = await ev('__bindings.cam'); seen = []
+            for _ in range(2):
+                (px, py), (qx, _y) = await at(5.6), await at(6.0)
+                await drag((px, py), (qx, py - 60)); seen.append((await ev(wx), await ev(shut)))
+            cam1 = await ev('__bindings.cam')
+            check(f'{name}: two orbit drags from the same wall leave it in place and unselected', seen == [(x0, True)] * 2 and sum(abs(a - b) for a, b in zip(cam0, cam1)) > 0.5, [seen, cam0, cam1])
+            await pg.select_option('#view', 'bed1'); await pg.select_option('#view', 'top'); await pg.wait_for_timeout(2500)
+        (px, py), (qx, _y) = await at(5.6), await at(6.0)
+        await pg.mouse.click(px, py); await pg.wait_for_timeout(600)
+        check('a click on a wall selects it and does not move it', not await ev(shut) and await ev(wx) == x0, [x0, await ev(wx)])
+        await mouse((px, py), (qx, py)); check('a selected wall moves by dragging', await ev(wx) > x0 + 0.2, [x0, await ev(wx)])
+        await ev("__editor.undo()"); check('undo puts the dragged wall back', await ev(wx) == x0)
+        await ev("__editor.select(null)")
         # field edit through the panel
         await ev("__editor.select({kind:'item', id:'wardrobe-b2'})")
         check('panel lists fields', await ev("document.querySelectorAll('#selfields .fld').length") >= 6)
-        await ev("""(() => { const row = [...document.querySelectorAll('#selfields .fld')].find(r => r.firstChild.textContent === 'to'); const i = row.querySelector('input'); i.value = '4.60'; i.dispatchEvent(new Event('change')); })()""")
+        await ev("""(() => { const row = [...document.querySelectorAll('#selfields .fld')].find(r => r.dataset.key === 'to'); const i = row.querySelector('input'); i.value = '4.60'; i.dispatchEvent(new Event('change')); })()""")
         check('typing a value changes the plan', await ev("__editor.plan.items.find(i => i.id === 'wardrobe-b2').to") == 4.6)
         check('change summary', await ev("__editor.describe()") == ['wardrobe-b2: to 5.55 → 4.60'], await ev("__editor.describe()"))
         # the five one-value edits from PLAN.md Phase 3
@@ -74,8 +101,8 @@ async def main():
         check('summary names the product', any('Nightstand Montana' in l for l in await ev("__editor.describe()")))
         await pg.click('#prodChange'); await pg.fill('#pickQ', 'corner sofa'); second = await ev("+document.querySelector('#pickList .pick-row').dataset.id"); await pg.click('#pickList .pick-row')
         check('Change swaps the product in place', await ev("__editor.plan.items[__editor.plan.items.length - 1].product") == second and await ev("__editor.plan.items.length") == n1 + 1)
-        check('corner sofa shows chaise field', await ev("document.getElementById('selfields').textContent.includes('chaise')"))
-        setf = lambda name, val: ev("([n, v]) => { const r = [...document.querySelectorAll('#selfields .fld')].find(r => r.firstChild.textContent === n), i = r.querySelector('input,select'); i.value = v; i.dispatchEvent(new Event('change')); return i.tagName + ':' + (i.placeholder || ''); }", [name, val])
+        check('corner sofa shows chaise field', await ev("document.getElementById('selfields').textContent.includes('Chaise side')"))
+        setf = lambda name, val: ev("([n, v]) => { const r = [...document.querySelectorAll('#selfields .fld')].find(r => r.dataset.key === n), i = r.querySelector('input,select'); i.value = v; i.dispatchEvent(new Event('change')); return i.tagName + ':' + (i.placeholder || ''); }", [name, val])
         last = "__editor.plan.items[__editor.plan.items.length - 1]"; await setf('color', '#336699'); check('colour is set', await ev(last + '.color') == '#336699')
         r = await setf('color', ''); check('clearing the colour removes the key and keeps the colour field', await ev("!('color' in " + last + ")") and r.startswith('INPUT:#rrggbb'), r)
         await setf('chaise', 'L'); r = await setf('chaise', 'R'); check('chaise stays an L/R choice', r.startswith('SELECT') and await ev(last + '.chaise') == 'R', r)

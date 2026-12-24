@@ -1,17 +1,18 @@
 // Notes pinned in the plan (items of type "pin"): ids, rows for the Notes list and its CSV. Pure data, also used in Node.
 import { roomAt, roomNear } from './rooms.js';
 import { roomLabel } from './lists.js';
+import { msg, t } from '../i18n.js';
 
 export const MAX_TEXT = 500,
   MAX_PHOTOS = 6;
 export const COLUMNS = [
-  { key: 'n', title: 'Number' },
-  { key: 'roomName', title: 'Room' },
-  { key: 'text', title: 'Note' },
-  { key: 'doneText', title: 'Done' },
-  { key: 'photoCount', title: 'Photos' },
-  { key: 'x', title: 'X (m)', m: true },
-  { key: 'y', title: 'Y (m)', m: true },
+  { key: 'n', title: msg('Number') },
+  { key: 'roomName', title: msg('Room') },
+  { key: 'text', title: msg('Note') },
+  { key: 'doneText', title: msg('Done') },
+  { key: 'photoCount', title: msg('Photos') },
+  { key: 'x', title: msg('X (m)'), m: true },
+  { key: 'y', title: msg('Y (m)'), m: true },
 ];
 const NUM = /^pin-(\d+)$/;
 // a synced value that is not an array counts as no photos
@@ -41,7 +42,7 @@ export function notesRows(plan, { openOnly = false } = {}) {
         roomName: roomLabel(plan, room),
         text: p.text || '',
         done: !!p.done,
-        doneText: p.done ? 'yes' : 'no',
+        doneText: p.done ? t('yes') : t('no'),
         photos: photosOf(p),
         photoCount: photosOf(p).length,
         x: r2(p.pos[0]),

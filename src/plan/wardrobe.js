@@ -1,3 +1,4 @@
+import { msg, t } from '../i18n.js';
 // Wardrobe interiors as data (pure, no three.js; builder: src/items/wardrobe.js): run { depth, height, sections: [{ id?, w, parts: [{ type, z, h? }] }] }, z = underside (rod height for a rail), m.
 
 export const BOARD = 0.025,
@@ -17,7 +18,16 @@ export const SHOE_PITCH = 0.22,
   DEFAULT_HEIGHT = 2.6,
   TOL = 0.005;
 export const DOOR_T = 0.021; // door front + gap of a hinged wardrobe: its interior is that much shallower than the item
-export const PART_TYPES = ['shelf', 'rail', 'drawer', 'tray', 'shoe', 'basket', 'bench', 'hooks'];
+export const PART_TYPES = [
+  msg('shelf'),
+  msg('rail'),
+  msg('drawer'),
+  msg('tray'),
+  msg('shoe'),
+  msg('basket'),
+  msg('bench'),
+  msg('hooks'),
+];
 const CLOSET_FRONT = 0.02,
   CLOSET_END = { east: 0.015, west: 0.025 }; // wall offsets of the walk-in closet runs (north back sits 0.02 off the wall)
 
@@ -221,7 +231,7 @@ export function findings(item, bb) {
         'error',
         run,
         undefined,
-        `section widths add up to ${sum.toFixed(3)}, the run is ${run.length.toFixed(3)}`,
+        t('section widths add up to {0}, the run is {1}', sum.toFixed(3), run.length.toFixed(3)),
       );
     run.sections.forEach((s, i) => {
       const ps = (s.parts || []).map((p, k) => ({
@@ -231,16 +241,26 @@ export function findings(item, bb) {
         hi: p.type === 'rail' ? p.z + RAIL_H / 2 : p.z + partH(p) + (p.type === 'bench' ? 0.46 : 0),
       }));
       if (s.w < MIN_W - 1e-9)
-        f('warn', run, i, `section is ${s.w.toFixed(2)} wide, narrower than ${MIN_W.toFixed(2)}`);
+        f(
+          'warn',
+          run,
+          i,
+          t('section is {0} wide, narrower than {1}', s.w.toFixed(2), MIN_W.toFixed(2)),
+        );
       if (s.w > MAX_SPAN + 1e-9 && ps.some((p) => p.type === 'shelf'))
-        f('warn', run, i, `shelf span ${s.w.toFixed(2)} is more than ${MAX_SPAN.toFixed(2)}`);
+        f(
+          'warn',
+          run,
+          i,
+          t('shelf span {0} is more than {1}', s.w.toFixed(2), MAX_SPAN.toFixed(2)),
+        );
       for (const p of ps) {
         if (!PART_TYPES.includes(p.type)) {
-          f('error', run, i, `unknown part type "${p.type}"`, p.k);
+          f('error', run, i, t('unknown part type "{0}"', p.type), p.k);
           continue;
         }
         if (!Number.isFinite(p.z)) {
-          f('error', run, i, `${p.type} has no height z`, p.k);
+          f('error', run, i, t('{0} has no height z', t(p.type)), p.k);
           continue;
         }
         if (p.lo < -1e-9 || p.hi > run.height - BOARD + 1e-9)
@@ -248,11 +268,22 @@ export function findings(item, bb) {
             'error',
             run,
             i,
-            `${p.type} at ${p.z.toFixed(2)} is outside the space 0-${(run.height - BOARD).toFixed(2)} under the top board`,
+            t(
+              '{0} at {1} is outside the space 0-{2} under the top board',
+              t(p.type),
+              p.z.toFixed(2),
+              (run.height - BOARD).toFixed(2),
+            ),
             p.k,
           );
         if (['drawer', 'tray', 'basket'].includes(p.type) && p.hi > MAX_TOP + 1e-9)
-          f('warn', run, i, `${p.type} top ${p.hi.toFixed(2)} is above ${MAX_TOP.toFixed(2)}`, p.k);
+          f(
+            'warn',
+            run,
+            i,
+            t('{0} top {1} is above {2}', t(p.type), p.hi.toFixed(2), MAX_TOP.toFixed(2)),
+            p.k,
+          );
         if (p.type === 'rail') {
           const below = Math.max(
               0,
@@ -264,13 +295,17 @@ export function findings(item, bb) {
               'warn',
               run,
               i,
-              `hanging space under the rail is ${clear.toFixed(2)}, less than ${MIN_HANG.toFixed(2)}`,
+              t(
+                'hanging space under the rail is {0}, less than {1}',
+                clear.toFixed(2),
+                MIN_HANG.toFixed(2),
+              ),
               p.k,
             );
         }
         for (const q of ps)
           if (q.k > p.k && p.lo < q.hi - 1e-9 && q.lo < p.hi - 1e-9)
-            f('warn', run, i, `${p.type} and ${q.type} overlap in height`, p.k);
+            f('warn', run, i, t('{0} and {1} overlap in height', t(p.type), t(q.type)), p.k);
       }
     });
   }

@@ -3,13 +3,16 @@ import { state } from '../scene.js';
 import { M, P, T, textured } from '../materials.js';
 import { fastOne } from '../fast.js';
 import { disposeMaterial } from '../dispose.js';
+import { VIEWER } from '../plan/access.js';
 import { plan } from '../plan/plan.js';
+import { storageKey } from '../plan/project.js';
 import { rebuildPT } from '../pathtracer.js';
 import { itemGroups } from '../items/index.js';
 import { edit, tryEdit } from './editor.js';
+import { msg, t } from '../i18n.js';
 
 /* ================= colours, finishes and style presets ================= */
-const SKEY = 'palace1-style-v3',
+const SKEY = storageKey('style-v3'),
   DS = THREE.DoubleSide;
 const CAT = {};
 [
@@ -33,37 +36,59 @@ const CAT = {};
   (k) => (CAT[k] = 'stone'),
 );
 const PART_NAME = {
-  boucle: 'Main upholstery',
-  boucleOat: 'Seat cushion',
-  linenWhite: 'White linen',
-  linenSand: 'Sand linen',
-  linenSage: 'Sage linen',
-  linenOut: 'Outdoor cushions',
-  velvetTerra: 'Accent fabric',
-  velvetSage: 'Second accent',
-  velvetToffee: 'Third accent',
-  velvetChoco: 'Throw',
-  towel: 'Towels',
-  rattan: 'Woven seat',
-  walnut: 'Wood',
-  oakFurn: 'Light wood',
-  rattanDark: 'Rattan frame',
-  lacquerCream: 'Fronts',
-  lacquerChoco: 'Fronts',
-  brass: 'Metal details',
-  steel: 'Steel',
-  steelDark: 'Steel',
-  blackMetal: 'Black metal',
-  frame: 'Frame',
-  trav: 'Top / stone',
-  travSmall: 'Stone',
-  marble: 'Marble',
-  resin: 'Solid surface',
-  ceramic: 'Ceramic',
-  stoneware: 'Stoneware',
-  stonewareDark: 'Stoneware',
-  quartz: 'Stone top',
+  boucle: msg('Main upholstery'),
+  boucleOat: msg('Seat cushion'),
+  linenWhite: msg('White linen'),
+  linenSand: msg('Sand linen'),
+  linenSage: msg('Sage linen'),
+  linenOut: msg('Outdoor cushions'),
+  velvetTerra: msg('Accent fabric'),
+  velvetSage: msg('Second accent'),
+  velvetToffee: msg('Third accent'),
+  velvetChoco: msg('Throw'),
+  towel: msg('Towels'),
+  rattan: msg('Woven seat'),
+  walnut: msg('Wood'),
+  oakFurn: msg('Light wood'),
+  rattanDark: msg('Rattan frame'),
+  lacquerCream: msg('Fronts'),
+  lacquerChoco: msg('Fronts'),
+  brass: msg('Metal details'),
+  steel: msg('Steel'),
+  steelDark: msg('Steel'),
+  blackMetal: msg('Black metal'),
+  frame: msg('Frame'),
+  trav: msg('Top / stone'),
+  travSmall: msg('Stone'),
+  marble: msg('Marble'),
+  resin: msg('Solid surface'),
+  ceramic: msg('Ceramic'),
+  stoneware: msg('Stoneware'),
+  stonewareDark: msg('Stoneware'),
+  quartz: msg('Stone top'),
 };
+export const FIN_LABELS = [
+  msg('Bouclé'),
+  msg('Velvet'),
+  msg('Linen'),
+  msg('Leather'),
+  msg('Rattan'),
+  msg('Walnut'),
+  msg('Oak'),
+  msg('Ash'),
+  msg('Black oak'),
+  msg('Gloss'),
+  msg('Matte'),
+  msg('Veneer'),
+  msg('Brass'),
+  msg('Chrome'),
+  msg('Black'),
+  msg('Bronze'),
+  msg('Travertine'),
+  msg('Red marble'),
+  msg('Concrete'),
+  msg('Solid white'),
+];
 const FIN = {
   fab: ['Bouclé', 'Velvet', 'Linen', 'Leather', 'Rattan'],
   wood: ['Walnut', 'Oak', 'Ash', 'Black oak'],
@@ -373,6 +398,7 @@ function resetLook(g) {
     );
 }
 function saveStyle() {
+  if (VIEWER) return;
   try {
     localStorage.setItem(SKEY, JSON.stringify({ preset: curPreset }));
   } catch (e) {}
@@ -380,7 +406,7 @@ function saveStyle() {
 export function loadStyle() {
   let d = null;
   try {
-    d = JSON.parse(localStorage.getItem(SKEY) || 'null');
+    if (!VIEWER) d = JSON.parse(localStorage.getItem(SKEY) || 'null');
   } catch (e) {}
   applyPreset((d && d.preset) || plan.meta.style.preset);
   metaSeen = plan.meta.style.preset;
@@ -437,7 +463,7 @@ export function renderParts(g) {
     wrap.className = 'part';
     const h = document.createElement('h3');
     h.id = 'part-h-' + key;
-    h.textContent = PART_NAME[key] + ' · ' + fin;
+    h.textContent = t(PART_NAME[key]) + ' · ' + t(fin);
     wrap.appendChild(h);
     const chips = document.createElement('div');
     chips.className = 'chips';
@@ -446,7 +472,7 @@ export function renderParts(g) {
     FIN[cat].forEach((f) => {
       const b = document.createElement('button');
       b.type = 'button';
-      b.textContent = f;
+      b.textContent = t(f);
       b.setAttribute('aria-pressed', f === fin);
       b.onclick = () => {
         applyPart(g, key, f, FIN_COLOR[f] || color);
@@ -465,7 +491,7 @@ export function renderParts(g) {
       b.className = 'sw';
       b.style.background = c;
       b.title = c;
-      b.setAttribute('aria-label', `${PART_NAME[key]} colour ${c}`);
+      b.setAttribute('aria-label', t('{0} colour {1}', t(PART_NAME[key]), c));
       b.setAttribute('aria-pressed', c.toLowerCase() === color.toLowerCase());
       b.onclick = () => {
         applyPart(g, key, fin, c);
@@ -476,9 +502,9 @@ export function renderParts(g) {
     const inp = document.createElement('input');
     inp.type = 'color';
     inp.value = color;
-    inp.title = 'Custom colour';
+    inp.title = t('Custom colour');
     inp.id = 'col-' + key;
-    inp.setAttribute('aria-label', `${PART_NAME[key]} custom colour`);
+    inp.setAttribute('aria-label', t('{0} custom colour', t(PART_NAME[key])));
     inp.oninput = () => applyPart(g, key, fin, inp.value, false);
     inp.onchange = () => {
       applyPart(g, key, fin, inp.value);

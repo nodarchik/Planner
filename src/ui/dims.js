@@ -4,6 +4,8 @@ import { V3, scene, state } from '../scene.js';
 import { H, plan, bbox, area, fmt } from '../plan/plan.js';
 import { itemGroups } from '../items/index.js';
 import { productLabel } from '../plan/products.js';
+import { faceTo } from '../catalog.js';
+import { itemName, roomName, shortName, t } from '../i18n.js';
 
 export const labelsEl = document.getElementById('labels'),
   labels = [];
@@ -108,16 +110,28 @@ export function setupOverlays() {
         r.labelAt[0],
         r.labelAt[1],
         0.05,
-        [elTag('b', r.short || r.name), `≈${a.toFixed(1)} m²`],
+        [elTag('b', shortName(plan.meta, r)), `≈${a.toFixed(1)} ${t('m²')}`],
         '',
         'room',
       );
-    addLabel((x1 + x2) / 2, (y1 + y2) / 2, 0.6, [elTag('b', r.name), `${size} m`], 'dim', 'dim');
+    addLabel(
+      (x1 + x2) / 2,
+      (y1 + y2) / 2,
+      0.6,
+      [elTag('b', roomName(plan.meta, r)), `${size} ${t('m')}`],
+      'dim',
+      'dim',
+    );
     dim(x1, y1 + Math.min(0.3, d / 3), x2, y1 + Math.min(0.3, d / 3), fmt(w));
     dim(x1 + Math.min(0.2, w / 3), y1, x1 + Math.min(0.2, w / 3), y2, fmt(d));
-    rows.push([r.name, `${size} · ${a.toFixed(1)} m²`]);
+    rows.push([roomName(plan.meta, r), `${size} · ${a.toFixed(1)} ${t('m²')}`]);
   }
-  fillTable('roomSizeTable', ['Room', 'Size · area'], rows, 'Rooms by length, width and area');
+  fillTable(
+    'roomSizeTable',
+    [t('Room'), t('Size · area')],
+    rows,
+    t('Rooms by length, width and area'),
+  );
   state.rebuildElec3d?.();
   state.rebuildNotes3d?.();
 }
@@ -129,14 +143,48 @@ function builtBox(id) {
   groups.forEach((g) => bb.expandByObject(g));
   return { bb, groups };
 }
+// how far the item is turned from the plan axes (three.js yaw), so width is measured along its own front
+function yawOf(it) {
+  const w = it.type === 'kitchenL' ? it.north : it,
+    side = w.side || it.anchor?.side,
+    turn = (-(it.rot || 0) * Math.PI) / 180;
+  if (w.wall || w.axis || it.anchor) {
+    const across = side ? side === 'E' || side === 'W' : w.axis === 'y';
+    return (across ? Math.PI / 2 : 0) + (it.anchor ? 0 : turn);
+  }
+  return it.lookAt ? faceTo(...it.pos, ...it.lookAt) : turn;
+}
+// [width, depth, height] of the built groups in the item's own frame
+function ownSize(groups, yaw) {
+  const undo = new THREE.Matrix4().makeRotationY(-yaw),
+    m = new THREE.Matrix4(),
+    all = new THREE.Box3(),
+    part = new THREE.Box3();
+  for (const g of groups) {
+    g.updateWorldMatrix(true, true);
+    g.traverse((o) => {
+      if (!o.geometry) return;
+      const src = o.isInstancedMesh ? o : o.geometry;
+      if (!src.boundingBox) src.computeBoundingBox();
+      all.union(part.copy(src.boundingBox).applyMatrix4(m.multiplyMatrices(undo, o.matrixWorld)));
+    });
+  }
+  const s = all.getSize(new V3());
+  return [s.x, s.z, s.y];
+}
+// a free strip or track (slender `parts`) has no front: its longer side is the width; other parts keep local x and y
+function sizeOf(it, groups) {
+  const [w, d, h] = ownSize(groups, yawOf(it)),
+    strip = it.type === 'parts' && !it.wall && Math.min(w, d) <= 0.12;
+  return strip && d > w ? [d, w, h] : [w, d, h];
+}
 // id -> [w, d, h] in metres measured from the built groups (the Lists mode and the Furniture table use the same numbers)
 export function builtSizes() {
   const m = new Map();
   for (const it of plan.items) {
     const b = builtBox(it.id);
     if (!b) continue;
-    const s = b.bb.getSize(new V3());
-    m.set(it.id, [s.x, s.z, s.y]);
+    m.set(it.id, sizeOf(it, b.groups));
   }
   return m;
 }
@@ -144,21 +192,21 @@ export function builtSizes() {
 export function furnitureLabels() {
   const rows = [];
   for (const it of plan.items) {
-    const label = it.label || productLabel(it);
-    if (!label) continue;
+    const named = it.label || productLabel(it);
+    if (!named) continue;
+    const label = itemName(plan.meta, named);
     const b = builtBox(it.id);
     if (!b) continue;
     const { bb, groups } = b;
-    const s = bb.getSize(new V3()),
-      c = bb.getCenter(new V3()),
-      size = `${fmt(s.x)} × ${fmt(s.z)} × ${fmt(s.y)}`;
+    const c = bb.getCenter(new V3()),
+      size = sizeOf(it, groups).map(fmt).join(' × ');
     const L = addLabel(c.x, c.z, bb.max.y + 0.05, [label, elTag('i', size)], 'furn', 'furn');
     L.top = bb.max.y + 0.05;
     L.grp = groups[0];
     L.local = groups[0].worldToLocal(L.p.clone());
     rows.push([label, size]);
   }
-  fillTable('furnTable', ['Item', 'W × D × H (m)'], rows, 'Furniture dimensions');
+  fillTable('furnTable', [t('Item'), t('W × D × H (m)')], rows, t('Furniture dimensions'));
 }
 export function refreshFurnitureLabels() {
   for (let i = labels.length - 1; i >= 0; i--)

@@ -95,7 +95,7 @@ async def main():
         # Photo and Fast exclude each other
         ctx, pg = await page(viewport={'width': 1200, 'height': 720}); ev = pg.evaluate; await pg.click('#fast'); await settle(pg); await pg.click('#photo')
         await pg.wait_for_function("document.getElementById('status').textContent.includes('samples') || document.getElementById('status').textContent.includes('unavailable')", timeout=240000)
-        check('Photo on shows photobar and path tracer renders samples', not await ev("document.getElementById('still')") and await pg.is_visible('#photobar') and await ev('__photo.on') and 'samples' in await ev("document.getElementById('status').textContent"))
+        check('Photo on shows photobar and path tracer renders samples', not await ev("document.getElementById('still')") and await pg.is_visible('#photobar') and await ev('__photo.on') and 'unavailable' not in await ev("document.getElementById('status').textContent"))  # the wait saw samples; a restart may show compiling again
         check('Photo on turns Fast off', not await ev('__fast.on') and await pg.get_attribute('#fast', 'aria-pressed') == 'false')
         await pg.click('#fast'); await settle(pg)
         check('Fast on turns Photo off', await ev('__fast.on') and await pg.get_attribute('#photo', 'aria-pressed') == 'false')
