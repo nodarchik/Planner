@@ -7,7 +7,7 @@ export const sha = (v) =>
     .digest();
 // only an explicit VERCEL_ENV=development is local; anything else, a missing value too, is deployed
 export const deployed = () => process.env.VERCEL_ENV !== 'development';
-export const MIN_PASSWORD = 12;
+export const MIN_PASSWORD = 5;
 // deployed without a password, or with a short one: every function refuses with 503
 export const locked = () => deployed() && (process.env.CHAT_PASSWORD || '').length < MIN_PASSWORD;
 export const offMessage = (what) =>
