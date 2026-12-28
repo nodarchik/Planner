@@ -266,8 +266,8 @@ delete process.env.VERCEL_ENV;
 r = await call({ messages: msgs });
 check('no VERCEL_ENV counts as deployed: chat gives 503 without a password', r.code === 503);
 for (const [value, code] of [
-  ['a'.repeat(11), 503],
-  ['a'.repeat(12), 401],
+  ['a'.repeat(4), 503],
+  ['a'.repeat(5), 401],
 ]) {
   process.env.VERCEL_ENV = 'production';
   process.env.CHAT_PASSWORD = value;
