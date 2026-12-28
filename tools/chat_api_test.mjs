@@ -2,6 +2,8 @@
 import { createHandler, clientOptions } from '../api/chat.js';
 import { CHAT_MODELS, DEFAULT_MODEL } from '../src/chat-models.js';
 
+process.env.VERCEL_ENV = 'development'; // local unless a case says otherwise
+
 let fails = 0,
   sent = null;
 const check = (name, ok, extra = '') => {
@@ -117,6 +119,52 @@ r = await call({ messages: [{ role: 'user', content: 'x'.repeat(2_000_000) }] })
 check('a 2 MB conversation is accepted (cap raised)', r.code === 200);
 r = await call({ messages: [{ role: 'user', content: 'x'.repeat(3_600_000) }] });
 check('over the 3.5 MB cap gives 413', r.code === 413 && sent === null);
+const asked = { role: 'user', content: 'x' },
+  turn = (content) => ({
+    messages: [asked, { role: 'assistant', content }],
+  }),
+  say = (content) => ({ messages: [{ role: 'user', content }] });
+r = await call({
+  messages: [
+    asked,
+    {
+      role: 'assistant',
+      content: [
+        { type: 'thinking', thinking: '', signature: 's' },
+        { type: 'redacted_thinking', data: 'd' },
+        { type: 'fallback', from: {}, to: {} },
+        { type: 'text', text: 'ok' },
+        { type: 'tool_use', id: 't1', name: 'get_plan', input: {} },
+      ],
+    },
+    { role: 'user', content: [{ type: 'tool_result', tool_use_id: 't1', content: 'done' }] },
+  ],
+});
+check('every block the client sends is accepted', r.code === 200 && sent.messages.length === 3);
+const url = { type: 'url', url: 'http://x/a.png' };
+for (const [name, body] of [
+  ['a system role', { messages: [asked, { role: 'system', content: 'x' }] }],
+  ['a null message', { messages: [asked, null] }],
+  ['content that is an object', say({ type: 'text', text: 'x' })],
+  ['a null block', say([null])],
+  ['a document block', say([{ type: 'document', source: url }])],
+  ['a text block without text', say([{ type: 'text' }])],
+  ['a tool_use from the user', say([{ type: 'tool_use', id: 't', name: 'n', input: {} }])],
+  [
+    'an image inside a tool result',
+    say([{ type: 'tool_result', tool_use_id: 't', content: [{ type: 'image', source: url }] }]),
+  ],
+  [
+    'a document inside a tool result',
+    say([{ type: 'tool_result', tool_use_id: 't', content: [{ type: 'document', source: url }] }]),
+  ],
+  ['a tool result from the assistant', turn([{ type: 'tool_result', tool_use_id: 't' }])],
+  ['a server tool block', turn([{ type: 'server_tool_use', id: 's', name: 'web_search' }])],
+  ['an image from the assistant', turn([{ type: 'image', source: url }])],
+]) {
+  r = await call(body);
+  check(name + ' gives 400', r.code === 400 && sent === null, r.code);
+}
 delete process.env.ANTHROPIC_WORKSPACE_ID;
 check(
   'no workspace header when ANTHROPIC_WORKSPACE_ID is unset',
@@ -201,11 +249,32 @@ check(
   'production without CHAT_PASSWORD: history PUT gives 503',
   r.code === 503 && /CHAT_PASSWORD/.test(r.json.error),
 );
-process.env.CHAT_PASSWORD = 'pw';
+process.env.CHAT_PASSWORD = 'test-password';
 r = await call({ messages: msgs });
 check('production with CHAT_PASSWORD set still asks for the password (401)', r.code === 401);
 process.env.VERCEL_ENV = 'preview';
 delete process.env.CHAT_PASSWORD;
 r = await call({ messages: msgs });
-check('preview without CHAT_PASSWORD still works', r.code === 200);
+check(
+  'preview without CHAT_PASSWORD: chat gives 503 naming CHAT_PASSWORD',
+  r.code === 503 && /CHAT_PASSWORD/.test(r.json.error),
+);
+process.env.VERCEL_ENV = 'development';
+r = await call({ messages: msgs });
+check('local development without CHAT_PASSWORD stays open', r.code === 200);
+delete process.env.VERCEL_ENV;
+r = await call({ messages: msgs });
+check('no VERCEL_ENV counts as deployed: chat gives 503 without a password', r.code === 503);
+for (const [value, code] of [
+  ['a'.repeat(11), 503],
+  ['a'.repeat(12), 401],
+]) {
+  process.env.VERCEL_ENV = 'production';
+  process.env.CHAT_PASSWORD = value;
+  r = await call({ messages: msgs });
+  check(
+    `deployed with ${value.length} characters gives ${code}`,
+    r.code === code && (code === 401 || /too short/.test(r.json.error)),
+  );
+}
 process.exitCode = fails ? 1 : 0;

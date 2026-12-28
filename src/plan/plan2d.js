@@ -3,6 +3,7 @@ import { area, bbox, openingsOf, planGeom, pointInPoly, wallAxis, wallRect } fro
 import { footprints } from './footprints.js';
 import { wallEdges } from './surfaces.js';
 import { pinNumber, pins } from './notes.js';
+import { roomName, t } from '../i18n.js';
 
 export const LAYERS = ['WALLS', 'OPENINGS', 'DOORS', 'FURNITURE', 'DIMS', 'TEXT', 'BALCONY'];
 export const NORMAL = { N: [0, -1], S: [0, 1], E: [1, 0], W: [-1, 0] };
@@ -91,7 +92,9 @@ const ovl = (p, q) =>
   Math.max(0, Math.min(p[3], q[3]) - Math.max(p[1], q[1]));
 // text width estimate: 0.65 x height per character (a little over the 0.6 average, so boxes stay clear of the real glyphs)
 const TW = 0.65;
-export const textW = (s, h) => s.length * h * TW;
+// Georgian glyphs are wider than Latin ones
+export const wide = (s) => (/[\u10a0-\u10ff]/.test(s) ? 1.25 : 1);
+export const textW = (s, h) => s.length * h * TW * wide(s);
 // box of a text primitive { at (baseline point), s, h, rot }
 export function textBox(p) {
   const w = textW(p.s, p.h);
@@ -571,8 +574,8 @@ export function drawing(plan, opts = {}) {
     ...fur.map((b) => [b, 1]),
   ];
   for (const r of plan.rooms) {
-    const nm = r.name || r.id,
-      a = (r.area ?? area(r.poly)).toFixed(2) + ' m²',
+    const nm = roomName(plan.meta, r),
+      a = (r.area ?? area(r.poly)).toFixed(2) + ` ${t('m²')}`,
       sp = nm.lastIndexOf(' ', nm.length / 2 + 3),
       two = sp > 0 ? [nm.slice(0, sp), nm.slice(sp + 1)] : [nm],
       [bx1, , bx2] = bbox(r.poly);
@@ -592,7 +595,7 @@ export function drawing(plan, opts = {}) {
       const p = { t: 'text', at: [f(x), f(yy)], s, h: hs[i], rot: 0, anchor: 'middle', room: r.id };
       L.TEXT.push(p);
       texts.push(textBox(p));
-      yy += 0.04;
+      yy += wide(s) > 1 ? 0.08 : 0.04; // Georgian descenders are deeper
     });
   }
 
@@ -693,20 +696,20 @@ export function drawing(plan, opts = {}) {
         [...B],
       ),
       front = Math.min(B[1], ...lines.map((b) => b[1])) - 0.6;
-    putText(mkDim([B[0], B[1]], [B[2], B[1]], front - B[1], 'outer walls'));
+    putText(mkDim([B[0], B[1]], [B[2], B[1]], front - B[1], t('outer walls')));
     if (A[2] - A[0] > B[2] - B[0] + 0.005)
-      putText(mkDim([A[0], B[1]], [A[2], B[1]], front - 0.6 - B[1], 'incl. balconies'));
+      putText(mkDim([A[0], B[1]], [A[2], B[1]], front - 0.6 - B[1], t('incl. balconies')));
     const wx = Math.min(A[0], B[0]) - 0.6,
       west = solids.filter((r) => r[0] < B[0] + 0.3 * (B[2] - B[0])),
       mainBottom = Math.max(...west.map((r) => r[3]));
     if (B[3] - mainBottom > 0.005)
-      putText(mkDim([B[0], B[1]], [B[0], mainBottom], wx - B[0], 'main block'));
+      putText(mkDim([B[0], B[1]], [B[0], mainBottom], wx - B[0], t('main block')));
     putText(
       mkDim(
         [B[0], B[1]],
         [B[0], B[3]],
         wx - (B[3] - mainBottom > 0.005 ? 0.6 : 0) - B[0],
-        'full depth',
+        t('full depth'),
       ),
     );
   }

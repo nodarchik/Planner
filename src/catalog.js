@@ -22,6 +22,7 @@ import {
 import { cab } from './furniture/storage.js';
 import { book, vase } from './furniture/decor.js';
 import { barStool, shellChair, taskChair } from './furniture/chairs.js';
+import { msg } from './i18n.js';
 
 /* ================= furniture designs (Swap designs mode) ================= */
 // every design is built around (0,0) in plan; the sitter / front faces -y (north) at rotation 0
@@ -40,11 +41,11 @@ function cylAlong(axis, x, y, h, r, len, m) {
 }
 export const DESIGNS = {
   sofa: {
-    label: 'Sofa',
+    label: msg('Sofa'),
     items: [
       {
-        name: 'Bouclé modern',
-        info: '2.20 × 0.90 · 3 seats',
+        name: msg('Bouclé modern'),
+        info: msg('2.20 × 0.90 · 3 seats'),
         opts: ['W'],
         build: (o) => {
           const W = o.W || 2.2,
@@ -70,8 +71,8 @@ export const DESIGNS = {
         },
       },
       {
-        name: 'Chesterfield',
-        info: '2.10 × 0.92 · tufted velvet',
+        name: msg('Chesterfield'),
+        info: msg('2.10 × 0.92 · tufted velvet'),
         opts: ['W'],
         build: (o) => {
           const W = o.W || 2.1,
@@ -122,8 +123,8 @@ export const DESIGNS = {
         },
       },
       {
-        name: 'Mid-century',
-        info: '1.90 × 0.85 · on walnut legs',
+        name: msg('Mid-century'),
+        info: msg('1.90 × 0.85 · on walnut legs'),
         opts: ['W'],
         build: (o) => {
           const W = o.W || 1.9,
@@ -155,8 +156,8 @@ export const DESIGNS = {
         },
       },
       {
-        name: 'Cloud modular',
-        info: '2.30 × 1.05 · deep & low',
+        name: msg('Cloud modular'),
+        info: msg('2.30 × 1.05 · deep & low'),
         opts: ['W'],
         build: (o) => {
           const W = o.W || 2.3,
@@ -194,8 +195,8 @@ export const DESIGNS = {
         },
       },
       {
-        name: 'Corner chaise (L)',
-        info: '2.20 × 2.10 · chaise on the left',
+        name: msg('Corner chaise (L)'),
+        info: msg('2.20 × 2.10 · chaise on the left'),
         build: (o) => {
           const x1 = -1.1,
             x2 = 1.1,
@@ -226,8 +227,8 @@ export const DESIGNS = {
         },
       },
       {
-        name: 'Curved',
-        info: '2.30 wide · arc back',
+        name: msg('Curved'),
+        info: msg('2.30 wide · arc back'),
         build: () => {
           const cy = -1.7,
             A = 0.62,
@@ -255,8 +256,8 @@ export const DESIGNS = {
         },
       },
       {
-        name: 'Corner chaise (R)',
-        info: '2.20 × 2.10 · chaise on the right',
+        name: msg('Corner chaise (R)'),
+        info: msg('2.20 × 2.10 · chaise on the right'),
         opts: ['W'],
         build: (o) => {
           const X = (v) => -v,
@@ -299,10 +300,10 @@ export const DESIGNS = {
     ],
   },
   coffee: {
-    label: 'Coffee table',
+    label: msg('Coffee table'),
     items: [
       {
-        name: 'Travertine slab',
+        name: msg('Travertine slab'),
         info: '0.80 × 0.45 × 0.38',
         build: () => {
           B(-0.34, -0.165, 0.34, 0.165, 0.01, 0.3, M.walnut);
@@ -312,7 +313,7 @@ export const DESIGNS = {
         },
       },
       {
-        name: 'Round marble',
+        name: msg('Round marble'),
         info: 'Ø0.70 × 0.38',
         build: () => {
           lathe(
@@ -346,7 +347,7 @@ export const DESIGNS = {
         },
       },
       {
-        name: 'Oval walnut',
+        name: msg('Oval walnut'),
         info: '1.00 × 0.55 × 0.36',
         build: () => {
           lathe(
@@ -371,7 +372,7 @@ export const DESIGNS = {
         },
       },
       {
-        name: 'Glass & brass',
+        name: msg('Glass & brass'),
         info: '0.90 × 0.50 × 0.40',
         build: () => {
           const x = 0.45,
@@ -395,7 +396,7 @@ export const DESIGNS = {
         },
       },
       {
-        name: 'Nesting pair',
+        name: msg('Nesting pair'),
         info: 'Ø0.55 + Ø0.40',
         build: () => {
           [
@@ -418,7 +419,7 @@ export const DESIGNS = {
         },
       },
       {
-        name: 'Bouclé ottoman',
+        name: msg('Bouclé ottoman'),
         info: '0.80 × 0.60 × 0.42',
         build: () => {
           RB(-0.4, -0.3, 0.4, 0.3, 0.03, 0.42, 0.1, M.boucleOat, { seg: 6 });
@@ -427,7 +428,7 @@ export const DESIGNS = {
         },
       },
       {
-        name: 'Rect travertine 1.20',
+        name: msg('Rect travertine 1.20'),
         info: '1.20 × 0.60 × 0.38',
         build: () => {
           B(-0.5, -0.22, -0.38, 0.22, 0.01, 0.3, M.walnut);
@@ -454,11 +455,11 @@ export const DESIGNS = {
     ],
   },
   dining: {
-    label: 'Dining table',
+    label: msg('Dining table'),
     items: [
       {
-        name: 'Tulip, travertine',
-        info: 'Ø0.90 · seats 4',
+        name: msg('Tulip, travertine'),
+        info: msg('Ø0.90 · seats 4'),
         build: () => {
           lathe(
             [
@@ -495,8 +496,8 @@ export const DESIGNS = {
         },
       },
       {
-        name: 'Square oak',
-        info: '0.85 × 0.85 · seats 4',
+        name: msg('Square oak'),
+        info: msg('0.85 × 0.85 · seats 4'),
         build: () => {
           RB(-0.425, -0.425, 0.425, 0.425, 0.72, 0.75, 0.008, M.oakFurn);
           legs4(-0.425, -0.425, 0.425, 0.425, 0.72, 0.025, M.oakFurn, 0.05);
@@ -505,8 +506,8 @@ export const DESIGNS = {
         },
       },
       {
-        name: 'Marble pedestal',
-        info: 'Ø1.00 · seats 4–5',
+        name: msg('Marble pedestal'),
+        info: msg('Ø1.00 · seats 4–5'),
         build: () => {
           lathe(
             [
@@ -538,8 +539,8 @@ export const DESIGNS = {
         },
       },
       {
-        name: 'Walnut X-base',
-        info: '0.90 × 0.90 · seats 4',
+        name: msg('Walnut X-base'),
+        info: msg('0.90 × 0.90 · seats 4'),
         build: () => {
           RB(-0.45, -0.45, 0.45, 0.45, 0.72, 0.76, 0.01, M.walnut);
           [Math.PI / 4, -Math.PI / 4].forEach((a) => {
@@ -551,8 +552,8 @@ export const DESIGNS = {
         },
       },
       {
-        name: 'Round oak trestle',
-        info: 'Ø0.90 · 3 legs',
+        name: msg('Round oak trestle'),
+        info: msg('Ø0.90 · 3 legs'),
         build: () => {
           lathe(
             [
@@ -581,8 +582,8 @@ export const DESIGNS = {
         },
       },
       {
-        name: 'Rect travertine 1.40',
-        info: '1.40 × 0.80 · seats 4–6',
+        name: msg('Rect travertine 1.40'),
+        info: msg('1.40 × 0.80 · seats 4–6'),
         build: () => {
           RB(-0.7, -0.4, 0.7, 0.4, 0.71, 0.75, 0.008, M.trav);
           [
@@ -598,12 +599,16 @@ export const DESIGNS = {
     ],
   },
   chair: {
-    label: 'Dining chair',
+    label: msg('Dining chair'),
     items: [
-      { name: 'Shell velvet', info: 'Ø0.48 · swivel base', build: () => shellChair(0, 0, 0, -1) },
       {
-        name: 'Wishbone',
-        info: '0.55 × 0.51 · oak + cord',
+        name: msg('Shell velvet'),
+        info: msg('Ø0.48 · swivel base'),
+        build: () => shellChair(0, 0, 0, -1),
+      },
+      {
+        name: msg('Wishbone'),
+        info: msg('0.55 × 0.51 · oak + cord'),
         build: () => {
           legs4(-0.25, -0.23, 0.25, 0.23, 0.45, 0.016, M.oakFurn, 0.03);
           RB(-0.25, -0.24, 0.25, 0.2, 0.43, 0.46, 0.01, M.rattan);
@@ -636,8 +641,8 @@ export const DESIGNS = {
         },
       },
       {
-        name: 'Parsons',
-        info: '0.47 × 0.55 · upholstered',
+        name: msg('Parsons'),
+        info: msg('0.47 × 0.55 · upholstered'),
         build: () => {
           legs4(-0.23, -0.25, 0.23, 0.27, 0.38, 0.018, M.walnut, 0.03);
           RB(-0.235, -0.27, 0.235, 0.23, 0.38, 0.48, 0.03, M.linenSand);
@@ -645,8 +650,8 @@ export const DESIGNS = {
         },
       },
       {
-        name: 'Cantilever',
-        info: '0.48 × 0.58 · chrome',
+        name: msg('Cantilever'),
+        info: msg('0.48 × 0.58 · chrome'),
         build: () => {
           [-0.21, 0.21].forEach((x) =>
             tube(
@@ -680,8 +685,8 @@ export const DESIGNS = {
         },
       },
       {
-        name: 'Rattan bistro',
-        info: '0.50 × 0.52 · woven',
+        name: msg('Rattan bistro'),
+        info: msg('0.50 × 0.52 · woven'),
         build: () => {
           legs4(-0.23, -0.24, 0.23, 0.22, 0.45, 0.014, M.rattanDark, 0.03);
           C(0, -0.01, 0.24, 0.42, 0.46, M.rattan, { seg: 40 });
@@ -701,10 +706,10 @@ export const DESIGNS = {
     ],
   },
   armchair: {
-    label: 'Armchair',
+    label: msg('Armchair'),
     items: [
       {
-        name: 'Bouclé tub',
+        name: msg('Bouclé tub'),
         info: '0.78 × 0.74',
         build: () => {
           lathe(
@@ -739,8 +744,8 @@ export const DESIGNS = {
         },
       },
       {
-        name: 'Wingback',
-        info: '0.80 × 0.82 · velvet',
+        name: msg('Wingback'),
+        info: msg('0.80 × 0.82 · velvet'),
         build: () => {
           legs4(-0.36, -0.36, 0.36, 0.38, 0.14, 0.022, M.walnut, 0.05, 0.015);
           RB(-0.36, -0.38, 0.36, 0.32, 0.14, 0.44, 0.03, M.velvetSage);
@@ -753,8 +758,8 @@ export const DESIGNS = {
         },
       },
       {
-        name: 'Mid-century lounge',
-        info: '0.74 × 0.80 · walnut frame',
+        name: msg('Mid-century lounge'),
+        info: msg('0.74 × 0.80 · walnut frame'),
         build: () => {
           [-0.33, 0.33].forEach((x) =>
             tube(
@@ -777,7 +782,7 @@ export const DESIGNS = {
         },
       },
       {
-        name: 'Barrel swivel',
+        name: msg('Barrel swivel'),
         info: 'Ø0.76',
         build: () => {
           C(0, 0, 0.25, 0, 0.03, M.brass, { seg: 40 });
@@ -823,7 +828,7 @@ export const DESIGNS = {
         },
       },
       {
-        name: 'Rattan lounge',
+        name: msg('Rattan lounge'),
         info: '0.80 × 0.78',
         build: () => {
           legs4(-0.34, -0.34, 0.34, 0.34, 0.16, 0.02, M.rattanDark, 0.04);
@@ -836,12 +841,12 @@ export const DESIGNS = {
     ],
   },
   stool: {
-    label: 'Bar stool',
+    label: msg('Bar stool'),
     items: [
-      { name: 'Velvet pedestal', info: 'Ø0.40 · seat 0.65', build: () => barStool(0, 0) },
+      { name: msg('Velvet pedestal'), info: msg('Ø0.40 · seat 0.65'), build: () => barStool(0, 0) },
       {
-        name: 'Oak saddle',
-        info: '0.40 × 0.36 · seat 0.65',
+        name: msg('Oak saddle'),
+        info: msg('0.40 × 0.36 · seat 0.65'),
         build: () => {
           [
             [-0.15, -0.13],
@@ -864,8 +869,8 @@ export const DESIGNS = {
         },
       },
       {
-        name: 'Low-back stool',
-        info: 'Ø0.42 · seat 0.65',
+        name: msg('Low-back stool'),
+        info: msg('Ø0.42 · seat 0.65'),
         build: () => {
           C(0, 0, 0.2, 0, 0.015, M.blackMetal);
           C(0, 0, 0.022, 0.015, 0.62, M.blackMetal, { seg: 16 });
@@ -889,8 +894,8 @@ export const DESIGNS = {
         },
       },
       {
-        name: 'Cane seat',
-        info: '0.38 × 0.38 · seat 0.65',
+        name: msg('Cane seat'),
+        info: msg('0.38 × 0.38 · seat 0.65'),
         build: () => {
           legs4(-0.17, -0.17, 0.17, 0.17, 0.63, 0.016, M.rattanDark, 0.02);
           B(-0.15, -0.15, 0.15, 0.15, 0.28, 0.3, M.rattanDark, { clamp: false });
@@ -898,8 +903,8 @@ export const DESIGNS = {
         },
       },
       {
-        name: 'Hairpin metal',
-        info: 'Ø0.36 · seat 0.65',
+        name: msg('Hairpin metal'),
+        info: msg('Ø0.36 · seat 0.65'),
         build: () => {
           [0, 2.09, 4.19].forEach((a) =>
             tube(
@@ -918,10 +923,10 @@ export const DESIGNS = {
     ],
   },
   sidetable: {
-    label: 'Side table',
+    label: msg('Side table'),
     items: [
       {
-        name: 'Travertine drum',
+        name: msg('Travertine drum'),
         info: 'Ø0.45 × 0.50',
         build: () => {
           lathe(
@@ -945,10 +950,10 @@ export const DESIGNS = {
     ],
   },
   floorlamp: {
-    label: 'Floor lamp',
+    label: msg('Floor lamp'),
     items: [
       {
-        name: 'Linen drum lamp',
+        name: msg('Linen drum lamp'),
         info: 'Ø0.45 × 1.60',
         build: () => {
           C(0, 0, 0.15, 0, 0.025, M.blackMetal);
@@ -972,10 +977,10 @@ export const DESIGNS = {
     ],
   },
   desk: {
-    label: 'Desk',
+    label: msg('Desk'),
     items: [
       {
-        name: 'Oak writing desk',
+        name: msg('Oak writing desk'),
         info: '0.90 × 0.60 × 0.75',
         build: () => {
           RB(-0.45, -0.3, 0.45, 0.3, 0.72, 0.75, 0.008, M.oakFurn);
@@ -1029,7 +1034,7 @@ export const DESIGNS = {
         },
       },
       {
-        name: 'Long oak desk + monitor',
+        name: msg('Long oak desk + monitor'),
         info: '1.40 × 0.70 × 0.75',
         build: () => {
           RB(-0.7, -0.35, 0.7, 0.35, 0.72, 0.75, 0.008, M.oakFurn);
@@ -1086,13 +1091,20 @@ export const DESIGNS = {
     ],
   },
   deskchair: {
-    label: 'Desk chair',
+    label: msg('Desk chair'),
     items: [
-      { name: 'Swivel task chair', info: 'Ø0.60', build: () => taskChair(0, 0, -Math.PI / 2) },
+      { name: msg('Swivel task chair'), info: 'Ø0.60', build: () => taskChair(0, 0, -Math.PI / 2) },
     ],
   },
 };
 // model designs: a procedural design of the same type stands in until the GLB has loaded
+export const MODEL_NAMES = [
+  msg('Modern coffee table'),
+  msg('Modern armchair'),
+  msg('Side table'),
+  msg('Dining chair'),
+  msg('Bar chair'),
+];
 const MODEL_DESIGNS = {
   coffee: [['modern_coffee_table_01', 6]],
   armchair: [['modern_arm_chair_01', 3]],
@@ -1105,6 +1117,7 @@ for (const [type, list] of Object.entries(MODEL_DESIGNS))
     const m = MODELS[id];
     DESIGNS[type].items.push({
       name: m.name + ' (3D model)',
+      base: m.name,
       info: `${m.size[0].toFixed(2)} × ${m.size[1].toFixed(2)} × ${m.size[2].toFixed(2)}`,
       model: id,
       build: DESIGNS[type].items[standIn].build,

@@ -1,6 +1,6 @@
 {
  "$schema": "http://json-schema.org/draft-07/schema#",
- "title": "Palace 1 plan",
+ "title": "Apartment plan",
  "definitions": {
   "wardrobePart": {
    "type": "object",
@@ -68,6 +68,21 @@
     },
     "layout": {
      "type": "string"
+    },
+    "viewLabels": { "type": "object", "additionalProperties": { "type": "string" } },
+    "ka": {
+     "type": "object",
+     "description": "Georgian names shown when the interface is Georgian; ids and labels are the keys",
+     "additionalProperties": false,
+     "properties": {
+      "name": { "type": "string" },
+      "layout": { "type": "string" },
+      "rooms": { "type": "object", "additionalProperties": { "type": "string" } },
+      "short": { "type": "object", "additionalProperties": { "type": "string" } },
+      "views": { "type": "object", "additionalProperties": { "type": "string" } },
+      "labels": { "type": "object", "additionalProperties": { "type": "string" } },
+      "notes": { "type": "object", "additionalProperties": { "type": "string" } }
+     }
     },
     "ceiling": {
      "type": "number"
@@ -883,7 +898,7 @@
        "type": "object",
        "required": ["key", "w", "h"],
        "properties": {
-        "key": { "type": "string", "pattern": "^photos/pin-[a-z0-9-]{1,40}/[a-f0-9]{16}\\.jpg$" },
+        "key": { "type": "string", "pattern": "^photos/([a-z0-9][a-z0-9-]{0,39}/)?pin-[a-z0-9-]{1,40}/[a-f0-9]{16}\\.jpg$" },
         "w": { "type": "integer", "minimum": 1 },
         "h": { "type": "integer", "minimum": 1 }
        }
@@ -1021,7 +1036,8 @@
     ],
     "additionalProperties": false,
     "properties": {
-     "cam": {
+     "label": { "type": "string", "description": "name in the camera select (default: the view name)" },
+      "cam": {
       "type": "array",
       "items": {
        "type": "number"

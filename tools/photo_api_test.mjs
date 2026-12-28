@@ -2,6 +2,8 @@
 import { Readable } from 'node:stream';
 import { createHandler } from '../api/photo.js';
 
+process.env.VERCEL_ENV = 'development'; // local unless a case says otherwise
+
 class BlobStoreNotFoundError extends Error {}
 let fails = 0;
 const check = (name, ok, extra = '') => {
@@ -31,6 +33,7 @@ const stub = {
   },
 };
 const handler = createHandler(stub);
+const k2Of = (all) => all.find((p) => /^photos\/pin-/.test(p) && store.has(p));
 const jpeg = (n = 1000) =>
   Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(n, 7)]);
 const call = async (method, query = {}, body = null, headers = {}) => {
@@ -126,7 +129,7 @@ check('POST gives 405', r.code === 405);
 r = await call('DELETE', { key });
 check('DELETE removes that photo', r.code === 200 && dels[0] === key && !store.has(key));
 
-process.env.CHAT_PASSWORD = 'pw';
+process.env.CHAT_PASSWORD = 'test-password';
 const n0 = puts.length;
 r = await call('PUT', { id: 'pin-3' }, jpeg());
 check('PUT needs the password when set', r.code === 401 && puts.length === n0);
@@ -135,7 +138,7 @@ r = await call('GET', { key: k2 });
 check('GET needs the password when set', r.code === 401);
 r = await call('DELETE', { key: k2 });
 check('DELETE needs the password when set', r.code === 401 && store.has(k2));
-const pw = { 'x-chat-password': 'pw' };
+const pw = { 'x-chat-password': 'test-password' };
 r = await call('PUT', { id: 'pin-3' }, jpeg(), pw);
 check('PUT with the password works', r.code === 200);
 r = await call('GET', { key: r.json.key }, null, pw);
@@ -154,7 +157,7 @@ check(
 );
 r = await call('GET', { key });
 check('production without CHAT_PASSWORD: GET gives 503', r.code === 503);
-delete process.env.VERCEL_ENV;
+process.env.VERCEL_ENV = 'development';
 
 // attack cases
 r = await call('GET', { key: 'photos/pin-1/0123456789abcdef.jpg\n' });
@@ -206,25 +209,25 @@ check('repeated id parameter gives 400', r.code === 400);
 r = await call('GET', { key: [key, key] });
 check('repeated key parameter gives 400', r.code === 400);
 
-// no password on a deployed environment: writes are refused, reads follow the old rule
+// no password on a deployed environment: everything is refused
 process.env.VERCEL_ENV = 'preview';
 {
   const n0 = puts.length;
   r = await call('PUT', { id: 'pin-3' }, jpeg());
   check(
     'preview without CHAT_PASSWORD: PUT gives 503 naming the password',
-    r.code === 503 && /password/.test(r.json.error) && puts.length === n0,
+    r.code === 503 && /CHAT_PASSWORD/.test(r.json.error) && puts.length === n0,
   );
   r = await call('DELETE', { key });
   check('preview without CHAT_PASSWORD: DELETE gives 503', r.code === 503);
   r = await call('GET', { key: puts.at(-1) });
-  check('preview without CHAT_PASSWORD: GET still works', r.code === 200);
-  process.env.CHAT_PASSWORD = 'pw';
-  r = await call('PUT', { id: 'pin-3' }, jpeg(), { 'x-chat-password': 'pw' });
+  check('preview without CHAT_PASSWORD: GET gives 503', r.code === 503);
+  process.env.CHAT_PASSWORD = 'test-password';
+  r = await call('PUT', { id: 'pin-3' }, jpeg(), { 'x-chat-password': 'test-password' });
   check('preview with CHAT_PASSWORD: PUT works', r.code === 200);
   delete process.env.CHAT_PASSWORD;
 }
-delete process.env.VERCEL_ENV;
+process.env.VERCEL_ENV = 'development';
 
 throwOnPut = new BlobStoreNotFoundError();
 r = await call('PUT', { id: 'pin-3' }, jpeg());
@@ -239,4 +242,24 @@ check(
   'no token or store id gives 503',
   r.code === 503 && r.json.error === 'storage not configured',
 );
+delete process.env.CHAT_PASSWORD;
+process.env.VERCEL_ENV = 'development';
+process.env.BLOB_READ_WRITE_TOKEN = 'test';
+// per apartment: its own folder, and no reading another apartment's photos
+r = await call('PUT', { id: 'pin-3', p: 'demo' }, jpeg());
+const dk = r.json.key;
+check(
+  'PUT for another apartment uses its folder',
+  /^photos\/demo\/pin-3\/[a-f0-9]{16}\.jpg$/.test(dk),
+);
+r = await call('GET', { key: dk, p: 'demo' });
+check('GET with the same apartment returns it', r.code === 200);
+r = await call('GET', { key: dk });
+check('palace1 cannot read it', r.code === 400);
+r = await call('GET', { key: k2Of(puts), p: 'demo' });
+check('another apartment cannot read a palace1 photo', r.code === 400);
+r = await call('PUT', { id: 'pin-3', p: '../x' }, jpeg());
+check('invalid apartment id gives 400', r.code === 400);
+r = await call('DELETE', { key: dk, p: 'demo' });
+check('DELETE for that apartment removes it', r.code === 200 && !store.has(dk));
 process.exitCode = fails ? 1 : 0;

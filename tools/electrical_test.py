@@ -21,12 +21,18 @@ async def main():
         check('off by default', not await ev('__elec.on'))
         await pg.click('#electrical'); await pg.wait_for_selector('#elecui:not([hidden])')
         check('open', await ev('__elec.on') and await pg.get_attribute('#electrical', 'aria-pressed') == 'true')
-        check('language defaults to Georgian', await ev('__elec.lang()') == 'ka' and 'პირობითი' in await pg.inner_text('#elegend h3'), await pg.inner_text('#elegend h3'))
+        async def loaded():
+            await pg.wait_for_selector('#loader[hidden]', state='attached', timeout=240000); await pg.wait_for_function('window.__assetsReady !== false', timeout=240000)
+        async def switch(l):  # reloads the page; the mode that was open comes back
+            async with pg.expect_navigation(): await pg.click(f'#elecui [data-lang={l}]')
+            await loaded(); await pg.wait_for_selector('#elecui:not([hidden])', timeout=60000)
+        legend = lambda: pg.inner_text('#elegend h3')
+        check('language follows an English browser', await ev('__elec.lang()') == 'en' and (await legend()).strip().lower() == 'legend', await legend())
+        await switch('ka'); check('KA switch', await ev('__elec.lang()') == 'ka' and 'პირობითი' in await legend(), await legend())
         check('Georgian room name in the schedule', 'აბაზანა' in await pg.inner_text('#esched'))
-        await pg.click('[data-lang=en]'); check('EN switch changes the legend back', (await pg.inner_text('#elegend h3')).strip().lower() == 'legend' and 'Bathroom' in await pg.inner_text('#esched'))
-        await pg.reload(); await pg.wait_for_selector('#loader[hidden]', state='attached', timeout=240000); await pg.wait_for_function('window.__assetsReady !== false', timeout=240000); await pg.click('#electrical'); await pg.wait_for_selector('#elecui:not([hidden])')
-        check('language survives a reload', await ev('__elec.lang()') == 'en' and (await pg.inner_text('#elegend h3')).strip().lower() == 'legend')
-        await pg.click('[data-lang=ka]'); check('KA switch', 'პირობითი' in await pg.inner_text('#elegend h3'))
+        await pg.reload(); await loaded(); await pg.click('#electrical'); await pg.wait_for_selector('#elecui:not([hidden])')
+        check('language survives a reload', await ev('__elec.lang()') == 'ka' and 'პირობითი' in await legend())
+        await switch('en'); check('EN switch changes the legend back', (await legend()).strip().lower() == 'legend' and 'Bathroom' in await pg.inner_text('#esched'))
         c = await ev('__elec.counts()'); t = c['total']
         check('socket count matches the plan file', t['sockets'] == n_sock, (t['sockets'], n_sock))
         check('switch count = items + door switches', t['switches'] == n_sw + doors, (t['switches'], n_sw, doors))

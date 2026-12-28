@@ -3,7 +3,7 @@ import { state } from '../scene.js';
 import { plan } from '../plan/plan.js';
 import { bbox, planGeom, pointInPoly } from '../plan/geom.js';
 import { footprints } from '../plan/footprints.js';
-import { coreExtent, wallGeom } from '../plan/plan2d.js';
+import { coreExtent, wallGeom, wide } from '../plan/plan2d.js';
 import {
   LIGHT_SYMS,
   attach,
@@ -21,9 +21,19 @@ import { applyCut } from './toolbar.js';
 import { ELEC_HINT, resetHint, setHint } from './hint.js';
 import { setPhoto } from '../pathtracer.js';
 import { showToast } from './toast.js';
-import { getLang, roomName, setLang, t, tn } from './electrical-i18n.js';
+import { DISCLAIMER_SHORT } from '../plan/disclaimer.js';
+import {
+  lang,
+  markLang,
+  msg,
+  noteText as tn,
+  roomName as namedRoom,
+  t,
+  planName,
+} from '../i18n.js';
 import { count3d, fixedLamps, info3d, setRoomOnly, setShow3d } from './electrical3d.js';
 
+const roomName = (r) => namedRoom(plan.meta, r);
 const $ = (id) => document.getElementById(id),
   f = (v) => +v.toFixed(3),
   esc = (s) =>
@@ -33,33 +43,33 @@ const $ = (id) => document.getElementById(id),
     );
 const ANG = { S: 0, N: 180, E: -90, W: 90 },
   KIND_NAME = {
-    single: 'Socket, single',
-    double: 'Socket, double',
-    ip44: 'Socket, IP44 (wet area / outdoor)',
-    tv: 'TV / aerial socket',
-    data: 'Data (network) socket',
+    single: msg('Socket, single'),
+    double: msg('Socket, double'),
+    ip44: msg('Socket, IP44 (wet area / outdoor)'),
+    tv: msg('TV / aerial socket'),
+    data: msg('Data (network) socket'),
   };
 const SYM_NAME = {
-  ceiling: 'Ceiling light',
-  down: 'Recessed downlight',
-  pendant: 'Pendant / chandelier',
-  strip: 'LED strip',
-  track: 'Track light (spots)',
-  wall: 'Wall light',
-  fixed: 'Built-in lamp (made by an item, not editable here)',
+  ceiling: msg('Ceiling light'),
+  down: msg('Recessed downlight'),
+  pendant: msg('Pendant / chandelier'),
+  strip: msg('LED strip'),
+  track: msg('Track light (spots)'),
+  wall: msg('Wall light'),
+  fixed: msg('Built-in lamp (made by an item, not editable here)'),
 };
 const SWITCH_TYPES = {
-  g1: ['1-gang switch', 1, 1],
-  g2: ['2-gang switch', 2, 1],
-  g3: ['3-gang switch', 3, 1],
-  w1: ['Two-way switch', 1, 2],
+  g1: [msg('1-gang switch'), 1, 1],
+  g2: [msg('2-gang switch'), 2, 1],
+  g3: [msg('3-gang switch'), 3, 1],
+  w1: [msg('Two-way switch'), 1, 2],
 };
 const LAYERS = [
-  ['sockets', 'Sockets'],
-  ['switches', 'Switches'],
-  ['lights', 'Lights'],
-  ['fur', 'Furniture'],
-  ['dims', 'Dimensions'],
+  ['sockets', msg('Sockets')],
+  ['switches', msg('Switches')],
+  ['lights', msg('Lights')],
+  ['fur', msg('Furniture')],
+  ['dims', msg('Dimensions')],
 ];
 let root = null,
   svg = null,
@@ -110,7 +120,7 @@ const symOf = (e) =>
       ? SYM.switch(e.gang, e.way)
       : e.sym === 'wall'
         ? SYM.wall(!!e.a)
-        : SYM[e.sym]();
+        : (Object.hasOwn(SYM, e.sym) ? SYM[e.sym] : SYM.ceiling)();
 
 const current = () => {
   ents = entities(plan, fixedLamps());
@@ -118,20 +128,34 @@ const current = () => {
 };
 
 /* ---------- the drawing ---------- */
+// the walls' extent, grown to the labels of the last build(): call it after build()
+let labelBoxes = [];
 function extent() {
-  const [x0, y0, x1, y1] = coreExtent(plan);
+  const [x0, y0, x1, y1] = labelBoxes.reduce(
+    (a, [bx0, by0, bx1, by1]) => [
+      Math.min(a[0], bx0 - 0.05),
+      Math.min(a[1], by0 - 0.05),
+      Math.max(a[2], bx1 + 0.05),
+      Math.max(a[3], by1 + 0.05),
+    ],
+    coreExtent(plan).map(Number),
+  );
   return [x0, y0, f(x1 - x0), f(y1 - y0)];
 }
 function wallSvg(w, rects) {
   const g = wallGeom(w);
   rects.push(...g.pieces);
-  const line = (a, b, k, cls = 'w1') =>
-    `<path class="${cls}" d="M${g.ax === 'x' ? `${a},${k}L${b},${k}` : `${k},${a}L${k},${b}`}"/>`;
+  const line = (...v) => {
+    const [a, b, k] = v.map(Number), // plan values: numbers only in the markup
+      cls = v[3] || 'w1';
+    return `<path class="${cls}" d="M${g.ax === 'x' ? `${a},${k}L${b},${k}` : `${k},${a}L${k},${b}`}"/>`;
+  };
   let out = '';
   for (const m of g.marks) {
     if (m.leaf) {
-      const { H, tip, cl, sw } = m.leaf,
-        w = m.o.w;
+      const [H, tip, cl] = [m.leaf.H, m.leaf.tip, m.leaf.cl].map((p) => p.map(Number)),
+        sw = m.leaf.sw,
+        w = Number(m.o.w);
       out += `<path class="w1" d="M${H}L${tip}"/><path class="w1 arc" d="M${tip}A${w},${w} 0 0 ${sw} ${cl}"/>`;
     } else out += m.ks.map((k) => line(m.o.a, m.o.b, k, m.dash ? 'w1 dash' : 'w1')).join('');
   }
@@ -234,11 +258,14 @@ function build(ents) {
   let out = plan.balconies
     .map(
       (q) =>
-        `<rect class="balc" x="${Math.min(q.inner, q.outer)}" y="${q.from}" width="${f(Math.abs(q.outer - q.inner))}" height="${f(q.to - q.from)}"/>`,
+        `<rect class="balc" x="${Math.min(q.inner, q.outer)}" y="${Number(q.from)}" width="${f(Math.abs(q.outer - q.inner))}" height="${f(q.to - q.from)}"/>`,
     )
     .join('');
   out += plan.rooms
-    .map((r) => `<polygon class="room" points="${r.poly.map((p) => p.join(',')).join(' ')}"/>`)
+    .map(
+      (r) =>
+        `<polygon class="room" points="${r.poly.map((p) => p.map(Number).join(',')).join(' ')}"/>`,
+    )
     .join('');
   try {
     for (const fp of footprints(plan, G))
@@ -270,10 +297,15 @@ function build(ents) {
                 ]
               : [nm];
         let ln = [nm],
-          [x, y, ok] = nameSpot(r.poly, nm.length * 0.09, 0.15, placed);
+          [x, y, ok] = nameSpot(r.poly, nm.length * 0.09 * wide(nm), 0.15, placed);
         if (!ok && two.length > 1) {
           ln = two;
-          [x, y] = nameSpot(r.poly, Math.max(...two.map((l) => l.length)) * 0.09, 0.3, placed);
+          [x, y] = nameSpot(
+            r.poly,
+            Math.max(...two.map((l) => l.length)) * 0.09 * wide(nm),
+            0.3,
+            placed,
+          );
         }
         return `<text class="rname" x="${f(x)}" y="${f(y)}">${ln.map((l, i) => `<tspan x="${f(x)}" dy="${i ? 0.17 : 0}">${esc(l)}</tspan>`).join('')}</text>`;
       })
@@ -307,6 +339,7 @@ function build(ents) {
       ].map(Number),
     );
   // symbols first (so labels keep clear of them), then labels
+  labelBoxes = [];
   const lab = [];
   for (const e of ents) {
     const at = e.a,
@@ -355,7 +388,7 @@ function build(ents) {
       px = u.reduce((t, q) => t + q.x, 0) / u.length,
       py = u.reduce((t, q) => t + q.y, 0) / u.length,
       lines = u.map(text),
-      w = Math.max(...lines.map((l) => l.length)) * 0.062,
+      w = Math.max(...lines.map((l) => l.length * wide(l))) * 0.062,
       hgt = lines.length * LH,
       n = e.a ? [e.a.nx, e.a.ny] : null,
       poly = plan.rooms.find((r) => r.id === e.room)?.poly;
@@ -412,6 +445,7 @@ function build(ents) {
       if (!best || sc < best.sc) best = { ...c, sc };
     }
     placed.push(best.b);
+    labelBoxes.push(best.b);
     const b = best.b,
       key = e.cat === 'light' ? 'lights' : e.cat === 'socket' ? 'sockets' : 'switches',
       x = best.an === 'middle' ? (b[0] + b[2]) / 2 : best.an === 'start' ? b[0] : b[2];
@@ -477,47 +511,79 @@ function legend(ents) {
   );
   return `<h3>${t('Legend')}</h3><div class="elgs">${rows.join('')}</div><p>${esc(t('h = mounting height in metres above finished floor (centre). Small figures along a wall = distance to the nearer wall end or door frame (m). Switches marked "auto (door)" sit beside the door leaf.'))}</p>`;
 }
-function scheduleHtml(inv) {
-  const cols = [
-      ['Sgl', 'Single', (r) => r.socketKinds.single],
-      ['Dbl', 'Double', (r) => r.socketKinds.double],
-      ['IP44', 'IP44', (r) => r.socketKinds.ip44],
-      ['TV', 'TV', (r) => r.socketKinds.tv],
-      ['Data', 'Data', (r) => r.socketKinds.data],
-      ['Sw', 'Switches', (r) => r.switches],
+function scheduleHtml(inv, trim = false) {
+  let cols = [
+      [msg('Sgl'), msg('Single'), (r) => r.socketKinds.single],
+      [msg('Dbl'), msg('Double'), (r) => r.socketKinds.double],
+      [msg('IP44'), msg('IP44'), (r) => r.socketKinds.ip44],
+      [msg('TV'), msg('TV'), (r) => r.socketKinds.tv],
+      [msg('Data'), msg('Data'), (r) => r.socketKinds.data],
+      [msg('Sw'), msg('Switches'), (r) => r.switches],
       ...[...LIGHT_SYMS, 'fixed'].map((s) => {
         const n = {
-          ceiling: 'Ceiling',
-          down: 'Recessed',
-          pendant: 'Pendant',
-          strip: 'LED',
-          track: 'Track',
-          wall: 'Wall',
-          fixed: 'Built-in',
+          ceiling: msg('Ceiling'),
+          down: msg('Recessed'),
+          pendant: msg('Pendant'),
+          strip: msg('LED'),
+          track: msg('Track'),
+          wall: msg('light:Wall'),
+          fixed: msg('Built-in'),
         }[s];
         return [
           {
-            ceiling: 'Ceil',
-            down: 'Down',
-            pendant: 'Pend',
-            strip: 'Strip',
-            track: 'Track',
-            wall: 'Wall',
-          }[s] || 'Built',
+            ceiling: msg('Ceil'),
+            down: msg('Down'),
+            pendant: msg('Pend'),
+            strip: msg('Strip'),
+            track: msg('Track'),
+            wall: msg('light:Wall'),
+          }[s] || msg('Built'),
           n,
           (r) => r.lightSyms[s],
         ];
       }),
-      ['lm', 'Lumens', (r) => Math.round(r.lm)],
+      [msg('lm'), msg('Lumens'), (r) => Math.round(r.lm)],
     ],
     cell = (v) => `<td>${v || ''}</td>`;
+  if (trim) cols = cols.filter((c) => c[2](inv.total)); // the client pack drops empty columns
   return `<h3>${t('Schedule')}</h3><div class="escroll"><table><thead><tr><th>${t('Room')}</th>${cols.map((c) => `<th><span class="ab">${t(c[0])}</span><span class="fu">${t(c[1])}</span></th>`).join('')}</tr></thead><tbody>${inv.rooms.map((r) => `<tr><th>${esc(r.id ? roomName(r) : t('Outside rooms'))}</th>${cols.map((c) => cell(c[2](r))).join('')}</tr>`).join('')}</tbody>
     <tfoot><tr><th>${t('Total')}</th>${cols.map((c) => cell(c[2](inv.total))).join('')}</tr></tfoot></table></div><p><span class="escr">${esc(t('Sgl/Dbl = single/double sockets, Sw = switch plates.'))} </span>${esc(t('Switches count wall plates. Lights: ceiling, recessed, pendant, strip, track and wall points; "Built-in" are lamps made inside other items (mirror bars, shelf lighting, ...).'))}</p>`;
 }
 const titleHtml = (
   inv,
-) => `<table class="tb"><tr><th colspan="2">${t('Palace 1 — electrical plan')}</th></tr><tr><td>${t('Date')}</td><td>${new Date().toISOString().slice(0, 10)}</td></tr><tr><td>${t('Scale')}</td><td>${t('1:50 (A3 landscape)')}</td></tr>
-  <tr><td>${t('Heights')}</td><td>${t('metres above finished floor')}</td></tr><tr><td>${t('Totals')}</td><td>${t('{0} sockets · {1} switches · {2} light points', inv.total.sockets, inv.total.switches, inv.total.lights)}</td></tr></table>`;
+  half,
+  paper = 'A3',
+) => `<table class="tb"><tr><th colspan="2">${esc(t('{0} — electrical plan', planName(plan.meta)))}</th></tr><tr><td>${t('Date')}</td><td>${new Date().toISOString().slice(0, 10)}</td></tr><tr><td>${t('Scale')}</td><td>${half ? t('1:100 (A3 landscape)') : paper === 'A4' ? t('1:50 (A4 landscape)') : t('1:50 (A3 landscape)')}</td></tr>
+  <tr><td>${t('Heights')}</td><td>${t('metres above finished floor')}</td></tr><tr><td>${t('Totals')}</td><td>${t('{0} sockets · {1} switches · {2} light points', inv.total.sockets, inv.total.switches, inv.total.lights)}</td></tr><tr><td colspan="2">${esc(t(DISCLAIMER_SHORT))}</td></tr></table>`;
+
+// the drawing, legend, schedule and title of the printed sheet, for the client pack
+export function printSheet() {
+  const es = current(),
+    inv = inventory(plan, es),
+    keep = sel;
+  sel = null;
+  const drawn = build(es),
+    box = extent(),
+    [w, h] = [box[2] * 20, box[3] * 20],
+    half = w > 400 || h > 264, // too big for A3 even alone with its caption
+    // beside the legend (75 mm) on A4 or A3; else the drawing has the sheet and the rest follows
+    paper = !half && w <= 200 && h <= 188 ? 'A4' : 'A3',
+    split = !half && (w > 312 || h > 264),
+    sheet = {
+      box,
+      mm: half ? 10 : 20, // paper mm per metre
+      paper,
+      split,
+      caption: `${planName(plan.meta)} · ${t('1:50 (A3 landscape)')} · ${t(DISCLAIMER_SHORT)}`,
+      svg: drawn.replace(/<title>[^<]*<\/title>/g, ''), // ids stay off paper
+      legend: legend(es),
+      schedule: scheduleHtml(inv, true),
+      title: titleHtml(inv, half, paper),
+      empty: !es.length,
+    };
+  sel = keep;
+  return sheet;
+}
 
 /* ---------- selection panel ---------- */
 const opt = (list, cur) =>
@@ -528,7 +594,7 @@ const opt = (list, cur) =>
     )
     .join('');
 const num = (k, label, v, step = 0.01) =>
-  `<label>${label}<input type="number" data-k="${k}" step="${step}" value="${v ?? ''}"></label>`;
+  `<label>${label}<input type="number" data-k="${k}" step="${step}" value="${esc(v ?? '')}"></label>`;
 const plateBox = (it) =>
   `<label>${t('3D plate')}<input type="checkbox" data-k="plate"${it.plate === false ? '' : ' checked'}></label>`;
 const nm = (id) => {
@@ -551,7 +617,7 @@ function panel() {
     wall = e.wall
       ? `${e.wall} · ${e.side}${e.a ? ` · ${t('along')} ${(e.a.axis === 'x' ? e.a.x : e.a.y).toFixed(2)}` : ''}`
       : `${e.x.toFixed(2)}, ${e.y.toFixed(2)}`;
-  let h = `<h3>${esc(t(e.fixed ? 'Built-in lamp' : e.auto ? 'Door switch (auto)' : e.cat === 'socket' ? 'Socket' : e.cat === 'switch' ? 'Switch' : 'Light'))}</h3><div class="muted">${e.fixed ? esc(t('made by {0} · {1} lm', '\u0001', Math.round(e.lm))).replace('\u0001', e.owner ? nm(e.owner) : esc(t('the room'))) : esc(e.id)}<br>${esc(wall)}</div>`;
+  let h = `<h3>${esc(t(e.fixed ? msg('Built-in lamp') : e.auto ? msg('Door switch (auto)') : e.cat === 'socket' ? msg('Socket') : e.cat === 'switch' ? msg('Switch') : msg('Light')))}</h3><div class="muted">${e.fixed ? esc(t('made by {0} · {1} lm', '\u0001', Math.round(e.lm))).replace('\u0001', e.owner ? nm(e.owner) : esc(t('the room'))) : esc(e.id)}<br>${esc(wall)}</div>`;
   if (e.auto)
     h += `<p class="muted">${esc(t('Placed by the door leaf. Delete sets leaf.switch to false on this opening.'))}</p>`;
   else if (e.fixed)
@@ -576,7 +642,7 @@ function panel() {
       ],
       e.way,
     )}</select></label>${num('h', t('Height (m)'), e.h)}
-    ${plateBox(it)}<button type="button" id="elink" aria-pressed="${linking}">${t(linking ? 'Linking: click lights, Esc ends' : 'Link lights')}</button><div class="muted">${esc(t('Controls'))}: ${e.ctrl.length ? e.ctrl.map(nm).join(', ') : esc(t('nothing linked'))}</div>`;
+    ${plateBox(it)}<button type="button" id="elink" aria-pressed="${linking}">${t(linking ? msg('Linking: click lights, Esc ends') : msg('Link lights'))}</button><div class="muted">${esc(t('Controls'))}: ${e.ctrl.length ? e.ctrl.map(nm).join(', ') : esc(t('nothing linked'))}</div>`;
   else if (it && it.type === 'light')
     h += `<label>${t('Symbol')}<select data-k="sym">${opt(
       LIGHT_SYMS.map((s) => [s, t(SYM_NAME[s])]),
@@ -604,11 +670,12 @@ function draw() {
   const es = current(),
     inv = inventory(plan, es);
   if (sel && !entOf(sel)) sel = null;
+  const drawn = build(es);
   ext = extent();
   svg.setAttribute('viewBox', ext.join(' '));
   root.style.setProperty('--ew', ext[2]);
   root.style.setProperty('--eh', ext[3]);
-  zg.innerHTML = build(es);
+  zg.innerHTML = drawn;
   applyView();
   panel();
   $('elegend').innerHTML = legend(es);
@@ -954,11 +1021,12 @@ function setTool(tl) {
   }
   $('ehint').textContent = `${t(
     {
-      select:
+      select: msg(
         'Click a symbol · drag to move · Delete removes · wheel zooms · drag empty space pans',
-      socket: 'Click near a wall to add a socket',
-      switch: 'Click near a wall to add a switch',
-      light: 'Click in a room to add a light',
+      ),
+      socket: msg('Click near a wall to add a socket'),
+      switch: msg('Click near a wall to add a switch'),
+      light: msg('Click in a room to add a light'),
     }[tl],
   )} · ${t('Esc closes')}`;
   draw();
@@ -967,24 +1035,23 @@ function mount() {
   root = document.createElement('div');
   root.id = 'elecui';
   root.hidden = true;
-  const T = (k) => `data-t="${esc(k)}"`,
-    B = (id, k) => `<button type="button" id="${id}" ${T(k)}>${t(k)}</button>`;
-  root.innerHTML = `<div id="etool" data-ta="Electrical plan tools" aria-label="${t('Electrical plan tools')}"><b ${T('Electrical plan')}>${t('Electrical plan')}</b>
-    <div class="seg" role="group" data-ta="Language" aria-label="${t('Language')}"><button type="button" data-lang="ka">KA</button><button type="button" data-lang="en">EN</button></div>
-    <div class="seg" role="group" data-ta="Tool" aria-label="${t('Tool')}">${[
-      ['select', 'Select'],
-      ['socket', '+ Socket'],
-      ['switch', '+ Switch'],
-      ['light', '+ Light'],
+  const B = (id, k) => `<button type="button" id="${id}">${t(k)}</button>`;
+  root.innerHTML = `<div id="etool" aria-label="${t('Electrical plan tools')}"><b>${t('Electrical plan')}</b>
+    <div class="seg" role="group" aria-label="${t('Language')}"><button type="button" data-lang="ka">KA</button><button type="button" data-lang="en">EN</button></div>
+    <div class="seg" role="group" aria-label="${t('Tool')}">${[
+      ['select', msg('Select')],
+      ['socket', msg('+ Socket')],
+      ['switch', msg('+ Switch')],
+      ['light', msg('+ Light')],
     ]
       .map(
         ([k, n]) =>
-          `<button type="button" data-tool="${k}" aria-pressed="${k === 'select'}" ${T(n)}>${t(n)}</button>`,
+          `<button type="button" data-tool="${k}" aria-pressed="${k === 'select'}">${t(n)}</button>`,
       )
       .join('')}</div>
-    <select id="esub" class="sel" data-ta="Type to add" aria-label="${t('Type to add')}" hidden></select>
-    ${LAYERS.map(([k, n]) => `<label class="lay-chk"><input type="checkbox" data-layer="${k}"${layers[k] ? ' checked' : ''}> <span ${T(n)}>${t(n)}</span></label>`).join('')}
-    ${B('eundo', 'Undo')}${B('eredo', 'Redo')}${B('efit', 'Fit')}${B('eprint', 'Print')}${B('e3d', '3D view')}<button type="button" id="eclose" title="Esc" ${T('✕ Close / დახურვა')}>✕ Close / დახურვა</button>
+    <select id="esub" class="sel" aria-label="${t('Type to add')}" hidden></select>
+    ${LAYERS.map(([k, n]) => `<label class="lay-chk"><input type="checkbox" data-layer="${k}"${layers[k] ? ' checked' : ''}> <span>${t(n)}</span></label>`).join('')}
+    ${B('eundo', msg('Undo'))}${B('eredo', msg('Redo'))}${B('efit', msg('Fit'))}${B('eprint', msg('Print'))}${B('e3d', msg('3D view'))}<button type="button" id="eclose" title="Esc">${t('✕ Close')}</button>
     <span class="status" id="ehint" role="status" aria-live="polite"></span></div>
     <div id="emain"><div id="eview"><svg id="esvg" xmlns="http://www.w3.org/2000/svg"><g id="ezoom"></g></svg></div>
     <aside id="eside"><section id="esel"></section><section id="elegend"></section><section id="etitle"></section><section id="esched"></section></aside></div>`;
@@ -1021,6 +1088,9 @@ function mount() {
   };
   $('efit').onclick = fit;
   $('eclose').onclick = () => close();
+  // ids stay off paper: the hover titles go before printing and come back after
+  addEventListener('beforeprint', () => svg.querySelectorAll('title').forEach((n) => n.remove()));
+  addEventListener('afterprint', draw);
   $('eprint').onclick = () => {
     sel = null;
     linking = false;
@@ -1046,30 +1116,10 @@ function mount() {
     close();
     setShow3d(true);
   };
-  root.querySelectorAll('[data-lang]').forEach((b) => {
-    b.onclick = () => {
-      setLang(b.dataset.lang);
-      retext();
-      setTool(tool);
-      state.rebuildElec3d?.();
-    };
-  });
   addEventListener('keydown', onKey);
   syncLayers();
-  retext();
-}
-// language switch: texts of the static toolbar, the page class (font) and the pressed state of KA | EN
-function retext() {
-  root.querySelectorAll('[data-t]').forEach((el) => {
-    el.textContent = t(el.dataset.t);
-  });
-  root
-    .querySelectorAll('[data-ta]')
-    .forEach((el) => el.setAttribute('aria-label', t(el.dataset.ta)));
-  root.classList.toggle('ka', getLang() === 'ka');
-  root
-    .querySelectorAll('[data-lang]')
-    .forEach((b) => b.setAttribute('aria-pressed', b.dataset.lang === getLang()));
+  root.classList.toggle('ka', lang === 'ka');
+  markLang(root);
 }
 function syncLayers() {
   for (const [k] of LAYERS) svg.classList.toggle(`no-${k}`, !layers[k]);
@@ -1164,7 +1214,7 @@ window.__elec = {
     return count3d();
   },
   count3d,
-  lang: () => getLang(),
+  lang: () => lang,
   screen: (x, y) => {
     const p = svg.createSVGPoint();
     p.x = x * view.s + view.tx;

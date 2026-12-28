@@ -1,3 +1,4 @@
+import { t } from '../i18n.js';
 /** Create and display a dismissible live-region toast banner. */
 export function showToast(text, { id, cls = '', ms = 0 } = {}) {
   const n = document.createElement('div');
@@ -43,7 +44,7 @@ export function showPanel(text, actions, { id, cls = '', chip } = {}) {
   };
   for (const [label, onClick] of actions) button(label, onClick);
   if (chip) {
-    button('Hide', () => n.classList.add('mini'));
+    button(t('Hide'), () => n.classList.add('mini'));
     button(chip, () => n.classList.remove('mini'), 'toast-chip');
   }
   document.body.appendChild(n);

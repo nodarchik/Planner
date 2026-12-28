@@ -80,7 +80,8 @@ async def main():
         await pg.keyboard.press('n'); check('key toggles night back', await pg.get_attribute('#mnight', 'aria-pressed') == 'false')
         await pg.keyboard.press('Shift+V'); check('key switches view', await ev("document.getElementById('view').value") == 'top')
         await view('bed1'); s0 = await st(); await pg.keyboard.press('ArrowRight'); await settle(); s1 = await st(); check('key pans the camera', move(s0['t'], s1['t']) > .05, move(s0['t'], s1['t']))
-        await pg.click('#chatBtn'); await pg.focus('#chatinput'); await pg.keyboard.type('n')
+        await ev("__loadMode('chat')"); await pg.click('#chatBtn'); await pg.wait_for_selector('#chatinput', state='visible'); await pg.focus('#chatinput')
+        check('the chat input has the focus', await ev("document.activeElement.id") == 'chatinput'); await pg.keyboard.type('n')
         check('key ignored while typing in an input', await pg.get_attribute('#mnight', 'aria-pressed') == 'false' and await ev("document.getElementById('chatinput').value") == 'n')
         await pg.click('#chatBtn'); await ev('document.activeElement.blur()')
         # walk mode: off

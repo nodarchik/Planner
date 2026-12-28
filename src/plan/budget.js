@@ -2,15 +2,16 @@
 import { itemRooms } from './rooms.js';
 import { productLabel } from './products.js';
 import { roomLabel } from './lists.js';
+import { itemName, msg, roomName, t } from '../i18n.js';
 
 export const BUDGET_COLUMNS = [
-  { key: 'room', title: 'Room' },
-  { key: 'label', title: 'Item' },
-  { key: 'shop', title: 'Shop' },
-  { key: 'unit', title: 'Unit price (GEL)' },
-  { key: 'qty', title: 'Qty' },
-  { key: 'total', title: 'Total (GEL)' },
-  { key: 'bought', title: 'Bought' },
+  { key: 'room', title: msg('Room') },
+  { key: 'label', title: msg('Item') },
+  { key: 'shop', title: msg('Shop') },
+  { key: 'unit', title: msg('Unit price (GEL)') },
+  { key: 'qty', title: msg('Qty') },
+  { key: 'total', title: msg('Total (GEL)') },
+  { key: 'bought', title: msg('Bought') },
 ];
 
 const r2 = (v) => Math.round(v * 100) / 100,
@@ -22,7 +23,7 @@ export const money = (v) =>
 // products: Map id -> catalog record; rows grouped by room in plan order, unpriced items included when they have a label
 export function budgetRows(plan, products) {
   const rooms = itemRooms(plan),
-    order = [...plan.rooms.map((r) => r.name || r.id), 'Other'],
+    order = [...plan.rooms.map((r) => roomName(plan.meta, r)), t('Other')],
     rows = [];
   for (const it of plan.items) {
     const own = num(it.price),
@@ -35,7 +36,7 @@ export function budgetRows(plan, products) {
     rows.push({
       id: it.id,
       room: roomLabel(plan, rooms.get(it.id)?.room),
-      label: label || it.id,
+      label: label ? itemName(plan.meta, label) : it.id,
       shop: it.shop || '',
       unit,
       qty,
@@ -73,4 +74,5 @@ export function budgetTotals(rows) {
 }
 
 // rows as the CSV takes them: bought as yes / no
-export const budgetCsvRows = (rows) => rows.map((r) => ({ ...r, bought: r.bought ? 'yes' : 'no' }));
+export const budgetCsvRows = (rows) =>
+  rows.map((r) => ({ ...r, bought: r.bought ? t('yes') : t('no') }));

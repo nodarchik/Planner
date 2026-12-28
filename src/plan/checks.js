@@ -3,6 +3,7 @@
 import { planGeom, bbox, wallRect, wallAxis, openingsOf, PASSABLE, solids, fmt } from './geom.js';
 import { footprints } from './footprints.js';
 import { findings as wardrobeFindings } from './wardrobe.js';
+import { msg } from '../i18n.js';
 
 const CELL = 0.05,
   CLOSET_MAX = 0.5;
@@ -48,7 +49,7 @@ export function runChecks(plan) {
       add(
         f.closet.D > CLOSET_MAX + 1e-9 ? 'error' : 'ok',
         f.id,
-        'Closet unit depth',
+        msg('Closet unit depth'),
         fmt(f.closet.D),
         '≤ ' + fmt(CLOSET_MAX),
       );
@@ -56,7 +57,7 @@ export function runChecks(plan) {
         add(
           f.closet.Dn > CLOSET_MAX + 1e-9 ? 'error' : 'ok',
           f.id,
-          'Closet end unit depth',
+          msg('Closet end unit depth'),
           fmt(f.closet.Dn),
           '≤ ' + fmt(CLOSET_MAX),
         );
@@ -64,11 +65,11 @@ export function runChecks(plan) {
         add(
           f.closet.Dw > CLOSET_MAX + 1e-9 ? 'error' : 'ok',
           f.id,
-          'Closet shelf depth',
+          msg('Closet shelf depth'),
           fmt(f.closet.Dw),
           '≤ ' + fmt(CLOSET_MAX),
         );
-      add(grade(f.closet.aisle, 0.6), f.id, 'Closet aisle', fmt(f.closet.aisle), '≥ 0.60');
+      add(grade(f.closet.aisle, 0.6), f.id, msg('Closet aisle'), fmt(f.closet.aisle), '≥ 0.60');
     }
   for (const it of plan.items) {
     const r = it.room && G.roomById(it.room);
@@ -76,7 +77,7 @@ export function runChecks(plan) {
       add(
         f.level,
         it.id,
-        'Wardrobe',
+        msg('Wardrobe'),
         `${f.run}${f.section !== undefined ? ' ' + (f.section + 1) : ''}`,
         '',
         f.text,
@@ -89,7 +90,7 @@ export function runChecks(plan) {
       for (const s of fixed) {
         const [ox, oy] = inter(r, s);
         if (ox > 0.03 && oy > 0.03) {
-          add('error', f.id, 'Overlaps a wall', fmt(Math.min(ox, oy)), '0.00', f.name);
+          add('error', f.id, msg('Overlaps a wall'), fmt(Math.min(ox, oy)), '0.00', f.name);
           break;
         }
       }
@@ -151,7 +152,7 @@ export function runChecks(plan) {
         add(
           grade(v, NEED.kitchen),
           f.id,
-          'Worktop front clear',
+          msg('Worktop front clear'),
           shown(v),
           '≥ ' + fmt(NEED.kitchen),
         );
@@ -165,7 +166,7 @@ export function runChecks(plan) {
       add(
         grade(v, NEED[f.type]),
         f.id,
-        'Front clear',
+        msg('Front clear'),
         shown(v),
         '≥ ' + fmt(NEED[f.type]),
         f.name,
@@ -175,7 +176,7 @@ export function runChecks(plan) {
     if (f.type === 'wardrobe') {
       const leaf = f.sp.len / f.doors,
         v = freeDepth(f.rects[0], f.front, obstacles([f.id], true));
-      add(grade(v, leaf), f.id, 'Door leaf swing clear', shown(v), '≥ ' + fmt(leaf), f.name);
+      add(grade(v, leaf), f.id, msg('Door leaf swing clear'), shown(v), '≥ ' + fmt(leaf), f.name);
     }
     if (f.bed) {
       const { sp, w, l } = f.bed,
@@ -191,7 +192,7 @@ export function runChecks(plan) {
         add(
           grade(v, NEED.bedSide),
           f.id,
-          `Bed side (${dir[0] ? (dir[0] > 0 ? 'east' : 'west') : dir[1] > 0 ? 'south' : 'north'})`,
+          `Bed side (${dir[0] ? (dir[0] > 0 ? msg('east') : msg('west')) : dir[1] > 0 ? msg('south') : msg('north')})`,
           shown(v),
           '≥ ' + fmt(NEED.bedSide),
           nm,
@@ -221,10 +222,16 @@ export function runChecks(plan) {
               py = w.axis === 'y' ? along + cl * ca : face + sw * sa;
             hit =
               blockers.find((f) => f.rects.some((rc) => inside(rc, px, py))) ||
-              (fixed.some((rc) => inside(rc, px, py)) ? { id: 'a wall' } : null);
+              (fixed.some((rc) => inside(rc, px, py)) ? { id: msg('a wall') } : null);
             if (hit) break;
           }
-        add(hit ? 'error' : 'ok', id, 'Door swing', hit ? 'hits ' + hit.id : 'free', 'free');
+        add(
+          hit ? 'error' : 'ok',
+          id,
+          msg('Door swing'),
+          hit ? 'hits ' + hit.id : msg('free'),
+          msg('free'),
+        );
       }
       if (o.type === 'balconyDoor') {
         const inSign = w.wall.grow === 'W' || w.wall.grow === 'N' ? 1 : -1,
@@ -243,7 +250,7 @@ export function runChecks(plan) {
         add(
           grade(v, NEED.balconyDoor),
           id,
-          'Balcony door clear inside',
+          msg('Balcony door clear inside'),
           shown(v),
           '≥ ' + fmt(NEED.balconyDoor),
         );
@@ -368,7 +375,7 @@ export function runChecks(plan) {
       add(
         v >= need ? 'ok' : v === 0 ? 'error' : 'warn',
         p.id,
-        'Route from entrance (narrowest point)',
+        msg('Route from entrance (narrowest point)'),
         v === 0 ? '< 0.40' : best === 0 ? '≥ 1.20' : '≈ ' + fmt(v),
         '≥ ' + fmt(need),
         '',

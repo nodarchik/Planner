@@ -2,6 +2,8 @@
 import { createHandler } from '../api/plan.js';
 import { HISTORY } from '../api/history.js';
 
+process.env.VERCEL_ENV = 'development'; // local unless a case says otherwise
+
 class BlobPreconditionFailedError extends Error {}
 class BlobStoreNotFoundError extends Error {}
 let fails = 0;
@@ -111,15 +113,19 @@ r = await call('PUT', { rev: 'x', patch: {} });
 check('bad body gives 400', r.code === 400);
 r = await call('POST', {});
 check('other methods give 405', r.code === 405);
-process.env.CHAT_PASSWORD = 'pw';
+process.env.CHAT_PASSWORD = 'test-password';
 r = await call('PUT', { rev: 11, patch: {}, base: 'b' });
 check('PUT needs the password when set', r.code === 401);
-r = await call('PUT', { rev: 11, patch: {}, base: 'b' }, { 'x-chat-password': 'pw' });
+r = await call('PUT', { rev: 11, patch: {}, base: 'b' }, { 'x-chat-password': 'test-password' });
 check('PUT with the password works', r.code === 200);
 r = await call('PUT', { rev: 11, patch: {}, base: 'b' }, { 'x-chat-password': 'p' });
 check('wrong password of another length gives 401', r.code === 401);
 r = await call('GET');
-check('GET stays open', r.code === 200);
+check('GET needs the password when set', r.code === 401);
+r = await call('GET', null, { 'x-chat-password': 'no' });
+check('GET with a wrong password gives 401', r.code === 401);
+r = await call('GET', null, { 'x-chat-password': 'test-password' });
+check('GET with the password works', r.code === 200);
 delete process.env.CHAT_PASSWORD;
 throwOnGet = new BlobStoreNotFoundError();
 r = await call('GET');
@@ -185,14 +191,14 @@ check(
   check('history: bad data gives 400', r.code === 400);
   r = await hc('PUT', { rev: 3, patch: {} });
   check('history: plan-shaped body gives 400', r.code === 400);
-  process.env.CHAT_PASSWORD = 'pw';
+  process.env.CHAT_PASSWORD = 'test-password';
   r = await hc('PUT', { rev: 3, data: d });
   check('history: PUT needs the password when set', r.code === 401);
-  r = await hc('PUT', { rev: 3, data: d }, { 'x-chat-password': 'pw' });
+  r = await hc('PUT', { rev: 3, data: d }, { 'x-chat-password': 'test-password' });
   check('history: PUT with the password works', r.code === 200);
   r = await hc('GET');
   check('history: GET needs the password when set', r.code === 401);
-  r = await hc('GET', null, { 'x-chat-password': 'pw' });
+  r = await hc('GET', null, { 'x-chat-password': 'test-password' });
   check('history: GET with the password works', r.code === 200 && r.json.rev >= 1);
   delete process.env.CHAT_PASSWORD;
   delete process.env.BLOB_READ_WRITE_TOKEN;
@@ -305,6 +311,90 @@ check(
     'history id: data null clears that chat only',
     r.json.data === null && (await hc('GET', {})).json.data.log[0][1] === 'main',
   );
+  delete process.env.BLOB_READ_WRITE_TOKEN;
+}
+// a deployed environment without CHAT_PASSWORD refuses every plan and history request
+{
+  process.env.BLOB_READ_WRITE_TOKEN = 'test';
+  for (const env of ['production', 'preview']) {
+    process.env.VERCEL_ENV = env;
+    for (const cfg of [undefined, HISTORY])
+      for (const method of ['GET', 'PUT']) {
+        const out = {};
+        await createHandler(stub, cfg)(
+          { method, headers: {}, body: { rev: 0, patch: null, data: null } },
+          {
+            setHeader() {},
+            status(c) {
+              out.code = c;
+              return this;
+            },
+            json(j) {
+              out.json = j;
+              return this;
+            },
+          },
+        );
+        check(
+          `${env} without CHAT_PASSWORD: ${cfg ? 'history' : 'plan'} ${method} gives 503`,
+          out.code === 503 && /CHAT_PASSWORD/.test(out.json.error),
+        );
+      }
+  }
+  process.env.VERCEL_ENV = 'development';
+  delete process.env.BLOB_READ_WRITE_TOKEN;
+}
+// per apartment: ?p=<id> picks the blob paths, palace1 and no id keep the old ones, bad ids 400
+{
+  process.env.BLOB_READ_WRITE_TOKEN = 'test';
+  const seen = [],
+    bl = {
+      ...stub,
+      async get(p) {
+        seen.push(p);
+        return null;
+      },
+    },
+    paths = async (cfg, query) => {
+      const out = {};
+      seen.length = 0;
+      await createHandler(bl, cfg)(
+        { method: 'GET', query, headers: {} },
+        {
+          setHeader() {},
+          status(c) {
+            out.code = c;
+            return this;
+          },
+          json(j) {
+            out.json = j;
+            return this;
+          },
+        },
+      );
+      return { ...out, path: seen.join() };
+    };
+  for (const [cfg, query, want] of [
+    [undefined, {}, 'plan/palace1.json'],
+    [undefined, { p: 'palace1' }, 'plan/palace1.json'],
+    [undefined, { p: 'demo' }, 'plan/demo.json'],
+    [HISTORY, { p: 'palace1' }, 'chat/palace1.json'],
+    [HISTORY, { p: 'palace1', index: '1' }, 'chat/index.json'],
+    [HISTORY, { p: 'demo' }, 'chat/demo/main.json'],
+    [HISTORY, { p: 'demo', id: 'abcdefgh1' }, 'chat/demo/abcdefgh1.json'],
+    [HISTORY, { p: 'demo', index: '1' }, 'chat/demo/index.json'],
+  ]) {
+    const x = await paths(cfg, query);
+    check(`apartment ${JSON.stringify(query)} reads ${want}`, x.code === 200 && x.path === want);
+  }
+  for (const p of ['', '../x', 'Demo', '-a', 'a/b', 'a'.repeat(41), ['demo', 'x']]) {
+    const x = await paths(undefined, { p }),
+      y = await paths(HISTORY, { p });
+    check(
+      'invalid apartment id ' + JSON.stringify(p).slice(0, 24) + ' gives 400 and reads nothing',
+      x.code === 400 && y.code === 400 && !x.path && !y.path,
+    );
+  }
   delete process.env.BLOB_READ_WRITE_TOKEN;
 }
 process.exitCode = fails ? 1 : 0;

@@ -2,9 +2,12 @@
 import * as THREE from 'three';
 import { scene, state } from '../scene.js';
 import { plan } from '../plan/plan.js';
+import { DEFAULT_ID, PROJECT } from '../plan/project.js';
+import { VIEWER } from '../plan/access.js';
 import { runChecks, summary } from '../plan/checks.js';
 import { itemGroups } from '../items/index.js';
 import { rebuildPT } from '../pathtracer.js';
+import { lang, t } from '../i18n.js';
 
 const marks = [];
 function clearMarks() {
@@ -29,10 +32,13 @@ function highlight(id) {
   rebuildPT();
 }
 
-const FIXABLE_ITEMS = new Set(['basin-wc', 'w-east@1.69', 'closet-b1']);
+// palace1's own ids: a build without its plan drops them
+const FIXABLE_ITEMS = new Set(
+  import.meta.env.VITE_SHIP_PALACE1 ? ['basin-wc', 'w-east@1.69', 'closet-b1'] : [],
+);
 function resolveWarnings() {
   const ed = window.__editor;
-  if (!ed) return;
+  if (!import.meta.env.VITE_SHIP_PALACE1 || !ed) return;
   const r2 = (v) => Math.round(v * 100) / 100;
   ed.edit(() => {
     const byId = (id) => plan.items.find((i) => i.id === id);
@@ -72,6 +78,16 @@ function el(tag, cls, text) {
   return e;
 }
 
+// checks.js keeps English (meta.accepted matches by it): translated here
+function said(text) {
+  let m;
+  if (text !== 'Overlaps a wall' && (m = /^Overlaps (.+)$/.exec(text)))
+    return t('Overlaps {0}', m[1]);
+  if ((m = /^Bed side \((\w+)\)$/.exec(text))) return t('Bed side ({0})', t(m[1]));
+  if ((m = /^hits (.+)$/.exec(text))) return t('hits {0}', t(m[1]));
+  return t(text);
+}
+
 function buildChecksTable(items, sevLabel) {
   const tbl = document.createElement('table');
   const cap = el('caption', 'sr-only', sevLabel);
@@ -79,8 +95,8 @@ function buildChecksTable(items, sevLabel) {
   const thead = document.createElement('thead');
   const hr = document.createElement('tr');
   for (const [col, cls] of [
-    ['Item / check', ''],
-    ['Value / limit', ''],
+    [t('Item / check'), ''],
+    [t('Value / limit'), ''],
   ]) {
     const th = el('th', cls, col);
     th.scope = 'col';
@@ -97,14 +113,15 @@ function buildChecksTable(items, sevLabel) {
     btn.type = 'button';
     btn.appendChild(document.createTextNode(String(c.item ?? '')));
     btn.appendChild(document.createElement('br'));
-    btn.appendChild(el('span', '', String(c.check ?? '')));
+    btn.appendChild(el('span', '', said(String(c.check ?? ''))));
     btn.onclick = () => highlight(c.item);
     td1.appendChild(btn);
     const td2 = document.createElement('td');
-    td2.appendChild(document.createTextNode(String(c.value ?? '')));
+    td2.appendChild(document.createTextNode(said(String(c.value ?? ''))));
     td2.appendChild(document.createElement('br'));
-    td2.appendChild(el('span', '', String(c.required ?? '')));
-    if (c.accepted) td2.appendChild(el('span', '', ` accepted: ${c.accepted}`));
+    td2.appendChild(el('span', '', said(String(c.required ?? ''))));
+    if (c.accepted)
+      td2.appendChild(el('span', '', ` ${t('accepted: {0}', ownText(c.accepted, c.accepted))}`));
     tr.append(td1, td2);
     tr.onclick = (ev) => {
       if (ev.target.closest('button') !== btn) highlight(c.item);
@@ -115,6 +132,9 @@ function buildChecksTable(items, sevLabel) {
   return tbl;
 }
 
+const ownText = (key, text = '') =>
+  (lang === 'ka' && (key === 'layout' ? plan.meta.ka?.layout : plan.meta.ka?.notes?.[key])) || text;
+
 export function renderPlanNotes() {
   clearMarks();
   const n = plan.meta.notes || {},
@@ -124,14 +144,20 @@ export function renderPlanNotes() {
   box.replaceChildren();
   const note = el('div', 'note');
   note.append(
-    el('b', '', plan.meta.layout ?? ''),
-    el('span', 'why', n.why ?? ''),
-    el('span', 'met', n.metrics ?? ''),
+    el('b', '', ownText('layout', plan.meta.layout)),
+    el('span', 'why', ownText('why', n.why)),
+    el('span', 'met', ownText('metrics', n.metrics)),
   );
   const h = el(
     'h2',
     '',
-    `Checks · ${s.error} errors · ${s.warn} warnings · ${s.ok} passed · ${s.accepted} accepted`,
+    t(
+      'Checks · {0} errors · {1} warnings · {2} passed · {3} accepted',
+      s.error,
+      s.warn,
+      s.ok,
+      s.accepted,
+    ),
   );
   const activeChecks = [
     ...list.filter((c) => c.severity === 'error'),
@@ -139,29 +165,41 @@ export function renderPlanNotes() {
     ...list.filter((c) => c.severity === 'accepted'),
   ];
   let fixBtn = null;
-  if (activeChecks.some((c) => FIXABLE_ITEMS.has(c.item))) {
-    fixBtn = el('button', 'fix-btn', 'Resolve warnings');
+  if (
+    import.meta.env?.VITE_SHIP_PALACE1 !== false &&
+    PROJECT === DEFAULT_ID &&
+    !VIEWER &&
+    activeChecks.some((c) => FIXABLE_ITEMS.has(c.item))
+  ) {
+    fixBtn = el('button', 'fix-btn', t('Resolve warnings'));
     fixBtn.id = 'fixWarnings';
     fixBtn.type = 'button';
     fixBtn.onclick = resolveWarnings;
   }
   const det = el('details', 'passed');
   det.append(
-    el('summary', '', `Passed (${s.ok})`),
+    el('summary', '', t('Passed ({0})', s.ok)),
     buildChecksTable(
       list.filter((c) => c.severity === 'ok'),
-      'Passed plan checks',
+      t('Passed plan checks'),
     ),
   );
   const p = el(
     'p',
     '',
-    'Computed from the plan data (m): overlaps, clearances, door swings, narrowest point of the route from the entrance. Click a row to outline the item. They do not follow furniture you drag in the page.',
+    t(
+      'Computed from the plan data (m): overlaps, clearances, door swings, narrowest point of the route from the entrance. Click a row to outline the item. They do not follow furniture you drag in the page.',
+    ),
   );
   box.append(
-    ...[note, h, fixBtn, buildChecksTable(activeChecks, 'Plan errors and warnings'), det, p].filter(
-      Boolean,
-    ),
+    ...[
+      note,
+      h,
+      fixBtn,
+      buildChecksTable(activeChecks, t('Plan errors and warnings')),
+      det,
+      p,
+    ].filter(Boolean),
   );
 }
 if (innerWidth < 700) document.getElementById('layouts').open = false;

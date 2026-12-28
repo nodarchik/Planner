@@ -19,7 +19,9 @@ async def main():
             kk = (q[0] - p[0]) / 100
             await ev(f'(() => {{ const v = __elec.view; v.tx = {(40 - p[0]) / kk}; v.ty = {(90 - p[1]) / kk}; __elec.draw(); }})()'); await pg.wait_for_timeout(800)
             await pg.screenshot(path=f'{out}/{name}')
-        await ev('__elec.open()'); await pg.click('[data-lang="ka"]'); await pg.wait_for_timeout(1500)
+        await ev('__elec.open()')
+        async with pg.expect_navigation(): await pg.click('#elecui [data-lang="ka"]')
+        await pg.wait_for_selector('#elecui:not([hidden])', timeout=240000); await pg.wait_for_timeout(1500)
         await pg.screenshot(path=f'{out}/elec_plan.png')
         await frame(7.2, -0.3, 'elec_kitchen.png')
         await frame(9.4, -0.3, 'elec_studio.png')

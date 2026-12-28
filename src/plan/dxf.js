@@ -28,6 +28,7 @@ const esc = (s) => {
 };
 
 export function toDxf(dr) {
+  const georgian = /[\u10a0-\u10ff]/.test(JSON.stringify(dr));
   const out = [],
     g = (code, v) => out.push(String(code), String(v));
   let seed = 0x10;
@@ -230,7 +231,7 @@ export function toDxf(dr) {
     g(50, 0);
     g(71, 0);
     g(42, 0.2);
-    g(3, 'txt');
+    g(3, georgian ? 'sylfaen.ttf' : 'txt'); // txt.shx has no Georgian letters
     g(4, '');
   });
   table('APPID', 1, (o) => {

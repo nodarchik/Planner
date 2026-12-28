@@ -1,19 +1,21 @@
 // Shared plan edits: the patch is also kept on the server (api/plan.js, one rev-checked copy) so every device sees the same apartment. localStorage stays the fallback.
 import { PUBLISHED } from './plan.js';
 import { mergePatch, isEmpty } from './patch.js';
+import { storageKey, withProject } from './project.js';
+import { PWKEY, VIEWER, askPassword } from './access.js';
 import { ensureProducts } from './products.js';
 import { collapsible, showToast, toggleBadge } from '../ui/toast.js';
+import { msg, t } from '../i18n.js';
 
-const PKEY = 'palace1-plan-patch-v1',
-  PWKEY = 'palace1-chat-password',
-  UNSENT = 'palace1-plan-unsent',
-  REVKEY = 'palace1-plan-rev',
-  SYNCKEY = 'palace1-plan-synced',
+const PKEY = storageKey('plan-patch-v1'),
+  UNSENT = storageKey('plan-unsent'),
+  REVKEY = storageKey('plan-rev'),
+  SYNCKEY = storageKey('plan-synced'),
   GOOD = PKEY + '-good', // the last non-empty patch that built here; never removed
-  UNBUILT = 'palace1-plan-unbuilt', // PKEY holds a server copy that has not been built yet
-  URL = '/api/plan',
+  UNBUILT = storageKey('plan-unbuilt'), // PKEY holds a server copy that has not been built yet
+  URL = withProject('/api/plan'),
   DEBOUNCE = 2000,
-  OFF = !!import.meta.env.VITE_NO_ASSETS; // PKEY: same key as ui/editor.js
+  OFF = !!import.meta.env.VITE_NO_ASSETS || VIEWER; // a client link never reads or writes the edits here // PKEY: same key as ui/editor.js
 const hash = (s) => {
   let h = 2166136261;
   for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
@@ -59,7 +61,7 @@ let rev = +ls.get(REVKEY) || 0,
   rounds = 0,
   synced = (() => {
     try {
-      const raw = localStorage.getItem('palace1-plan-synced');
+      const raw = localStorage.getItem(SYNCKEY);
       return raw === null ? undefined : JSON.parse(raw);
     } catch (e) {
       return undefined;
@@ -102,7 +104,8 @@ export function keepCopy(raw) {
 // before Start over: take the current server rev, so the reset replaces the server copy instead of merging with it
 export async function catchUp() {
   if (OFF) return;
-  const { status, j } = await call('GET', null, 5000);
+  let { status, j } = await call('GET', null, 5000);
+  if (status === 401 && askPassword()) ({ status, j } = await call('GET', null, 5000));
   if (status !== 200 || !j) return;
   setRev(j.rev);
   setSynced(j.patch);
@@ -112,9 +115,9 @@ const note = (text, sticky) => {
   if (!OFF) showToast(text, { ms: sticky ? 0 : 4000 });
 };
 const MSG = {
-  saving: 'Saving to shared plan…',
-  local: 'No shared storage here: changes are kept on this device only',
-  big: 'Plan changes too large for the shared plan (limit 256 KB) · not saved to shared plan',
+  saving: msg('Saving to shared plan…'),
+  local: msg('No shared storage here: changes are kept on this device only'),
+  big: msg('Plan changes too large for the shared plan (limit 256 KB) · not saved to shared plan'),
 };
 const retryNow = () => {
   clearTimeout(retryTimer);
@@ -131,15 +134,17 @@ const show = (s) => {
   if (!s) return;
   badge.textContent =
     s === 'retry'
-      ? 'Not saved to shared plan yet · '
+      ? `${t('Not saved to shared plan yet')} · `
       : s === 'locked'
-        ? 'Not saved to shared plan: password needed · '
-        : MSG[s];
-  if (s === 'retry' || s === 'locked') {
+        ? `${t('Not saved to shared plan: password needed')} · `
+        : s === 'needpw'
+          ? `${t('Shared plan not loaded: password needed')} · `
+          : t(MSG[s]);
+  if (s === 'retry' || s === 'locked' || s === 'needpw') {
     const b = document.createElement('button');
     b.type = 'button';
-    b.textContent = 'Retry';
-    b.onclick = retryNow;
+    b.textContent = s === 'needpw' ? t('Enter password') : t('Retry');
+    b.onclick = s === 'needpw' ? () => askPassword() && pullRetry() : retryNow;
     badge.append(b);
   }
   collapsible(badge, s === 'local');
@@ -198,6 +203,11 @@ async function call(method, body, ms = 8000, keepalive = false) {
 export async function pullServer() {
   if (OFF) return;
   const { status, j } = await call('GET', null, 3000);
+  if (status === 401) {
+    pulling = true; // no timer: the pull waits for the password, the device copy is not touched
+    show('needpw');
+    return;
+  }
   if (status !== 200 || !j) {
     if (transient(status)) {
       pulling = true;
@@ -238,7 +248,7 @@ async function resolvePull(j, live) {
   }
   setRev(j.rev);
   setSynced(j.patch);
-  if (differs) ls.del('palace1-plan-base-v1');
+  if (differs) ls.del(storageKey('plan-base-v1'));
   if (j.patch) ls.set(PKEY, JSON.stringify(j.patch));
   else ls.del(PKEY); // a replaced local patch loses its base: the server patch loads like a legacy one
   if (!live && differs && j.patch) ls.set(UNBUILT, '1');
@@ -261,7 +271,8 @@ async function pullRetry() {
     if ((await resolvePull(j, true)) === 'push') push();
     return;
   }
-  if (transient(status)) {
+  if (status === 401) show('needpw');
+  else if (transient(status)) {
     show('retry');
     retryTimer = setTimeout(pullRetry, delay());
   } else {
@@ -300,11 +311,7 @@ async function push(quiet) {
     send = () => call('PUT', { rev, patch, base: BASE }, 8000, quiet === true);
   let { status, j } = await send();
   if (status === 401 && quiet !== true && !noPrompt) {
-    const pw = prompt('Plan password (the same as the assistant):');
-    if (pw) {
-      ls.set(PWKEY, pw);
-      ({ status, j } = await send());
-    }
+    if (askPassword()) ({ status, j } = await send());
     if (status === 401) {
       ls.del(PWKEY);
       noPrompt = true;
@@ -351,7 +358,7 @@ async function push(quiet) {
       busy = true;
       const ok = await adopt(
         j.patch,
-        'Updated from another session; your last edit was replaced',
+        t('Updated from another session; your last edit was replaced'),
         undefined,
         mark,
       );
@@ -392,7 +399,15 @@ async function push(quiet) {
       const ok = await adopt(
         merged,
         conflicts
-          ? `Merged with changes from another device (${conflicts} overlapping value${conflicts > 1 ? 's' : ''} kept yours)`
+          ? conflicts > 1
+            ? t(
+                'Merged with changes from another device ({0} overlapping values kept yours)',
+                conflicts,
+              )
+            : t(
+                'Merged with changes from another device ({0} overlapping value kept yours)',
+                conflicts,
+              )
           : undefined,
         Object.fromEntries(r.renamed.filter((x) => x.list === 'items').map((x) => [x.from, x.to])),
       );
@@ -412,13 +427,13 @@ async function push(quiet) {
   }
   rounds = 0; // not a conflict round (network error, 5xx, 413 ...)
   if (status === 413) return show('big'); // too large: no retry
-  if (status === 401) return show('locked'); // declined password: Retry asks again
+  if (status === 401) return show(pulling ? 'needpw' : 'locked'); // declined password: the button asks again
   if (!transient(status)) return show('local'); // 404 ...: no shared storage, no retry
   show('retry');
   retryTimer = setTimeout(push, delay()); // network error, timeout, 429, 5xx: keep the unsent flag and retry with backoff
 }
 
-async function adopt(patch, text = 'Updated from another session', renames, mark) {
+async function adopt(patch, text = t('Updated from another session'), renames, mark) {
   if (held) return false;
   if (!apply) return true;
   let ok = false;
@@ -459,6 +474,7 @@ if (!OFF) {
   document.addEventListener('visibilitychange', async () => {
     if (document.hidden) return flush();
     if (!ready || busy || held) return;
+    if (pulling) return pullRetry(); // never send or adopt before the first pull got through
     if (dirty) {
       clearTimeout(timer);
       return push();

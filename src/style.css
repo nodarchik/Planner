@@ -9,8 +9,8 @@
   --accent: #ab3d18;
   --dim: #1f56b5;
   --accent-fg: #fff;
-  --f-display: 'Unbounded', system-ui, sans-serif;
-  --f-mono: 'JetBrains Mono', ui-monospace, Menlo, monospace;
+  --f-display: 'Unbounded', 'Noto Sans Georgian', system-ui, sans-serif;
+  --f-mono: 'JetBrains Mono', 'Noto Sans Georgian', ui-monospace, Menlo, monospace;
   accent-color: var(--accent);
 }
 @media (prefers-color-scheme: dark) {
@@ -130,7 +130,7 @@ canvas {
   .bar-tools > #view {
     max-width: 170px;
   }
-  .bar-group[aria-label='Mode controls'] .seg button {
+  .bar-group.bar-modes .seg button {
     padding-inline: 7px;
   }
 }
@@ -145,14 +145,14 @@ canvas {
   letter-spacing: 0.1em;
   color: var(--muted);
 }
-.bar-group[aria-label='Mode controls'] .seg {
+.bar-group.bar-modes .seg {
   border: 2px solid var(--fg);
 }
-.bar-group[aria-label='Mode controls'] .seg button {
+.bar-group.bar-modes .seg button {
   color: var(--fg);
   font-weight: 700;
 }
-.bar-group[aria-label='Mode controls'] .seg button[aria-pressed='true'] {
+.bar-group.bar-modes .seg button[aria-pressed='true'] {
   background: var(--accent);
   color: var(--accent-fg);
 }
@@ -190,6 +190,10 @@ canvas {
 }
 .seg button:only-child {
   border-radius: 999px;
+}
+/* a client link hides the last mode buttons */
+.seg button:has(+ button[hidden]):not([hidden]):not(:first-child) {
+  border-radius: 0 999px 999px 0;
 }
 .pcam {
   display: flex;
@@ -365,6 +369,30 @@ canvas {
   background: color-mix(in srgb, var(--panel) 84%, transparent);
   padding: 2px 8px;
   border-radius: 999px;
+}
+.gate {
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+  padding: 0 24px;
+  text-align: center;
+}
+.gate p {
+  margin: 0;
+}
+.gate form {
+  display: flex;
+  gap: 8px;
+}
+.gate input,
+.gate button {
+  font: inherit;
+  color: var(--fg);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  min-height: 44px;
+  padding: 0 12px;
 }
 #loader {
   position: fixed;
@@ -1071,6 +1099,10 @@ progress.photo-prog::-moz-progress-bar {
   width: 100%;
   margin: 0;
 }
+#sharenote p {
+  overflow-wrap: anywhere;
+  user-select: text;
+}
 .toast-panel .toast-btn {
   border: 1px solid currentColor;
 }
@@ -1266,7 +1298,7 @@ summary:focus-visible,
   .bar-lbl {
     flex: 0 0 100%;
   }
-  .bar-group[aria-label='Mode controls'] .seg {
+  .bar-group.bar-modes .seg {
     border: 0;
   }
   .bar-menu .seg {
@@ -2050,30 +2082,30 @@ dialog.picker::backdrop {
   body.electrical > *:not(#elecui) {
     display: none !important;
   }
-  body.electrical #elecui {
+  :is(body.electrical, .pk-elec) #elecui {
     position: static !important;
     display: block !important;
     background: #fff;
     font-size: 9pt;
   }
-  body.electrical #etool,
-  body.electrical #esel {
+  :is(body.electrical, .pk-elec) #etool,
+  :is(body.electrical, .pk-elec) #esel {
     display: none !important;
   }
-  body.electrical #emain {
+  :is(body.electrical, .pk-elec) #emain {
     display: block;
   }
-  body.electrical #eview {
+  :is(body.electrical, .pk-elec) #eview {
     overflow: visible;
   }
-  body.electrical #esvg {
+  :is(body.electrical, .pk-elec) #esvg {
     width: calc(var(--ew) * 20mm);
     height: calc(var(--eh) * 20mm);
   }
-  body.electrical #ezoom {
+  :is(body.electrical, .pk-elec) #ezoom {
     transform: none !important;
   }
-  body.electrical #eside {
+  :is(body.electrical, .pk-elec) #eside {
     width: auto;
     overflow: visible;
     border: 0;
@@ -2084,56 +2116,56 @@ dialog.picker::backdrop {
     gap: 2mm 8mm;
     margin-top: 2mm;
   }
-  body.electrical #elegend {
+  :is(body.electrical, .pk-elec) #elegend {
     grid-column: 1;
     grid-row: 1;
   }
-  body.electrical #etitle {
+  :is(body.electrical, .pk-elec) #etitle {
     grid-column: 2;
     grid-row: 1;
   }
-  body.electrical #esched {
+  :is(body.electrical, .pk-elec) #esched {
     grid-column: 1/-1;
     break-before: page;
   }
-  body.electrical .elgs {
+  :is(body.electrical, .pk-elec) .elgs {
     grid-template-columns: repeat(4, 1fr);
     gap: 1mm 4mm;
   }
-  body.electrical #esvg .dimall {
+  :is(body.electrical, .pk-elec) #esvg .dimall {
     display: inline !important;
   }
-  body.electrical #esvg .dimsel {
+  :is(body.electrical, .pk-elec) #esvg .dimsel {
     display: inline;
   }
-  body.electrical #esvg .esym.sel .s,
-  body.electrical #esvg .esym.sel .t {
+  :is(body.electrical, .pk-elec) #esvg .esym.sel .s,
+  :is(body.electrical, .pk-elec) #esvg .esym.sel .t {
     stroke: #000;
   }
-  body.electrical #esvg .esym.sel .sf {
+  :is(body.electrical, .pk-elec) #esvg .esym.sel .sf {
     fill: #000;
     stroke: #000;
   }
-  body.electrical #esvg .halo {
+  :is(body.electrical, .pk-elec) #esvg .halo {
     display: none;
   }
-  body.electrical #eside h3 {
+  :is(body.electrical, .pk-elec) #eside h3 {
     margin-top: 0;
     font-size: 9pt;
   }
-  body.electrical #eside table {
+  :is(body.electrical, .pk-elec) #eside table {
     font-size: 8pt;
   }
-  body.electrical #esched .ab {
+  :is(body.electrical, .pk-elec) #esched .ab {
     display: none;
   }
-  body.electrical #esched .fu {
+  :is(body.electrical, .pk-elec) #esched .fu {
     display: inline;
   }
-  body.electrical .escroll {
+  :is(body.electrical, .pk-elec) .escroll {
     overflow: visible;
   }
-  body.electrical .escr {
+  :is(body.electrical, .pk-elec) .escr {
     display: none;
   }
 }
@@ -2967,10 +2999,10 @@ g.wr-hooks {
     border-collapse: collapse;
     table-layout: fixed;
   }
-  #lsprint th:nth-child(3) {
+  #lsprint .lsp-page th:nth-child(3) {
     width: 28mm;
   }
-  #lsprint th.num {
+  #lsprint .lsp-page th.num {
     width: 20mm;
     text-align: right;
   }
@@ -3182,6 +3214,341 @@ g.wr-hooks {
   max-height: 96vh;
   object-fit: contain;
 }
-.bar-group[aria-label='Overlay controls'] .seg button {
+.bar-group.bar-overlays .seg button {
   padding-inline: 9px;
+}
+
+/* Georgian text is longer: let labels wrap and controls grow */
+html:lang(ka) .fld span:first-child,
+html:lang(ka) .bar-menu #sunInfo {
+  white-space: normal;
+}
+html:lang(ka) .editbar .sel {
+  max-width: 230px;
+}
+html:lang(ka) .ls-head .seg {
+  flex-wrap: wrap;
+  overflow: visible;
+  gap: 4px;
+  border: 0;
+}
+html:lang(ka) .ls-head .seg button {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+}
+html:lang(ka) .wr-head .sel {
+  min-width: 20em;
+}
+@media (min-width: 701px) {
+  html:lang(ka) .selpanel {
+    max-height: calc(100dvh - var(--bar-h, 98px) - 60px);
+  }
+}
+/* full-window sheets: new apartment form, client pack */
+dialog.sheet {
+  margin: auto;
+  padding: 12px;
+  width: min(1240px, calc(100dvw - 16px));
+  height: calc(100dvh - 16px);
+  max-height: calc(100dvh - 16px);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+  color: var(--fg);
+  box-sizing: border-box;
+  font: 0.75rem var(--f-mono);
+}
+dialog.sheet[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+dialog.sheet::backdrop {
+  background: rgba(20, 16, 12, 0.45);
+}
+.sheet-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+dialog.sheet button,
+dialog.sheet input,
+dialog.sheet select {
+  font: 600 0.75rem var(--f-mono);
+  min-height: 32px;
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--fg);
+  box-sizing: border-box;
+}
+dialog.sheet button {
+  cursor: pointer;
+}
+dialog.sheet input[type='checkbox'] {
+  min-height: 0;
+}
+dialog.sheet :focus-visible {
+  outline: 2px solid var(--fg);
+  outline-offset: 2px;
+}
+.np-body {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 12px;
+  flex: 1;
+  min-height: 0;
+}
+.np-form,
+.np-side {
+  overflow-y: auto;
+  min-height: 0;
+  padding: 2px;
+}
+.np-side {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.np-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 6px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+.np-row label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1 1 64px;
+  min-width: 0;
+  color: var(--muted);
+}
+.np-top label,
+.np-opening label,
+.np-row label:nth-of-type(-n + 2) {
+  flex-basis: 96px;
+}
+.np-opening label:nth-of-type(3) {
+  flex-basis: 170px;
+}
+.np-row label input,
+.np-row label select {
+  width: 100%;
+}
+.np-row .np-msg {
+  flex-basis: 100%;
+}
+.np-row.np-bad input,
+.np-row.np-bad select {
+  border-color: var(--accent);
+}
+.np-msg {
+  margin: 0;
+  color: var(--accent);
+  font-weight: 700;
+}
+.np-msg:empty {
+  display: none;
+}
+.np-msg.np-warn {
+  color: var(--dim);
+}
+.np-note {
+  color: var(--muted);
+  margin: 0;
+}
+#np-preview svg {
+  width: 100%;
+  height: auto;
+  max-height: 60dvh;
+  background: #fff;
+}
+dialog.sheet #np-create {
+  background: var(--fg);
+  color: var(--panel);
+}
+@media (max-width: 900px) {
+  .np-body {
+    display: block;
+    overflow-y: auto;
+  }
+  .np-form,
+  .np-side {
+    overflow: visible;
+  }
+}
+/* client pack (src/ui/pack.js): printed through #lsprint, A4 pages with A3 for the two plan drawings */
+.pk-dlg {
+  overflow-y: auto;
+}
+dialog.sheet.pk-dlg {
+  width: min(440px, calc(100dvw - 16px));
+  height: auto;
+}
+.pk-dlg label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pk-files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+@media print {
+  .pk-a4 {
+    page: pk-a4;
+    break-before: page;
+  }
+  .pk-a3 {
+    page: pk-a3;
+    break-before: page;
+  }
+  #lsprint .pk-cover {
+    break-before: auto;
+    text-align: center;
+  }
+  #lsprint .pk-cover h1 {
+    font-size: 24pt;
+  }
+  #lsprint .pk-cover img {
+    display: block;
+    max-width: 100%;
+    max-height: 140mm;
+    margin: 6mm auto;
+  }
+  #lsprint .pk-page h2.pk-title {
+    font-size: 14pt;
+    margin-top: 0;
+  }
+  #lsprint .pk-page table {
+    table-layout: auto;
+  }
+  #lsprint .pk-page caption {
+    text-align: left;
+    padding-bottom: 2mm;
+  }
+  #lsprint .pk-page thead {
+    display: table-header-group;
+  }
+  #lsprint .ls-room th {
+    font-weight: 700;
+    padding-top: 3mm;
+  }
+  #lsprint .wrp-page {
+    page: pk-a4;
+    break-before: page;
+    break-after: auto;
+  }
+  #lsprint .wrp-note {
+    margin-top: 3mm;
+    font-size: 8pt;
+  }
+  .pk-elec #elecui {
+    color: #000;
+    background: #fff;
+  }
+  .pk-elec #esvg {
+    display: block;
+  }
+  #lsprint .pk-elec .pk-cap {
+    margin: 2mm 0 0;
+    text-align: center;
+  }
+  #lsprint .pk-elec table {
+    width: 100%;
+    table-layout: auto;
+  }
+  /* drawing centred beside the title and legend; the schedule follows and moves on only when it does not fit */
+  #lsprint .pk-elec #emain {
+    display: flex;
+    gap: 4mm;
+    align-items: center;
+  }
+  #lsprint .pk-elec #eview {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+  }
+  #lsprint .pk-elec #eside {
+    display: block;
+    flex: 0 0 82mm;
+    margin: 0;
+    font-size: 7.5pt;
+    line-height: 1.2;
+  }
+  #lsprint .pk-elec #eside table {
+    font-size: 7.5pt;
+  }
+  #lsprint .pk-elec #eside h3 {
+    margin: 1mm 0;
+  }
+  #lsprint .pk-elec #eside p {
+    margin: 1mm 0 0;
+  }
+  #lsprint .pk-elec .elgs {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.5mm 3mm;
+  }
+  #lsprint .pk-elec .elg {
+    font-size: 7.5pt;
+  }
+  #lsprint .pk-elec .elg svg {
+    width: 26px;
+    height: 20px;
+  }
+  #lsprint .pk-elec #esched {
+    break-before: auto;
+    break-inside: avoid;
+    margin-top: 2mm;
+  }
+  #lsprint .pk-elec #esched p {
+    margin: 1mm 0 0;
+  }
+  #lsprint .lsp-plan.pk-fit {
+    display: flex;
+    gap: 4mm;
+  }
+  #lsprint .lsp-plan.pk-below {
+    flex-direction: column;
+  }
+  #lsprint .pk-below .lsp-title {
+    width: 100%;
+    display: flex;
+    flex-flow: row wrap;
+    align-items: baseline;
+    gap: 0 4mm;
+  }
+  #lsprint .pk-fit .lsp-svg {
+    margin: auto;
+  }
+  #lsprint .pk-fit .lsp-title {
+    position: static;
+    align-self: flex-end;
+    flex: none;
+    box-sizing: border-box;
+  }
+  #lsprint .pk-page th.num {
+    text-align: right;
+  }
+  #lsprint .pk-page h3 {
+    font-size: 11pt;
+    margin: 7mm 0 1mm;
+    break-after: avoid;
+  }
+  #lsprint .pk-disc {
+    break-inside: avoid;
+  }
+  #lsprint table + .pk-disc {
+    margin-top: 12mm;
+  }
+  #lsprint .pk-disc p {
+    font-size: 13pt;
+    max-width: 200mm;
+  }
 }
